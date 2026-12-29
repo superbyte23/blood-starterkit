@@ -34,6 +34,11 @@ test "state transitions are pure and emit no effects" {
     let _ = app.main.on(mut s, app.main.Msg.SelectTab(2u64), ui.Cmds.new<app.main.Msg>())
     assert s.tabs.active == 2u64
 
+    let _ = app.main.on(mut s, app.main.Msg.ToggleSidebar, ui.Cmds.new<app.main.Msg>())
+    assert s.sidebar_collapsed
+    let _ = app.main.on(mut s, app.main.Msg.ToggleSidebar, ui.Cmds.new<app.main.Msg>())
+    assert !s.sidebar_collapsed
+
     let _ = app.main.on(mut s, app.main.Msg.ToggleTasks, ui.Cmds.new<app.main.Msg>())
     assert !s.tasks_open
     let _ = app.main.on(mut s, app.main.Msg.GotoTaskTab(.Done), ui.Cmds.new<app.main.Msg>())
@@ -120,4 +125,9 @@ test "shell renders and sidebar navigation and theme toggle route" {
     let .Some(toggle) = w.a11y.node(toggle_id) else { assert false; return }
     w.input_with(mut app_state, .Activate { id: toggle_id }, app.main.draw, app.main.on)
     assert app_state.mode is .Dark
+
+    let side_toggle_id = ui.key("app_root").child("shell").child("sidebar").child("brand_bar").child("sidebar_toggle").child("action")
+    let .Some(side_toggle) = w.a11y.node(side_toggle_id) else { assert false; return }
+    w.input_with(mut app_state, .Activate { id: side_toggle_id }, app.main.draw, app.main.on)
+    assert app_state.sidebar_collapsed
 }

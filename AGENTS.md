@@ -35,7 +35,8 @@ blood guide            # syntax/laws; `blood guide std` typed stdlib; `blood gui
   active/hover fill on a surface of the same token (nav active states would vanish).
 - Widget keys are stable test handles. Nav/submenu rows are stacks keyed
   `nav_<slug>` / `sub_<slug>` whose clickable node is the `action` child
-  (`task_<i>` switches and `theme_toggle` likewise expose `action`); headless
+  (`task_<i>` switches, `theme_toggle`, and `sidebar_toggle` likewise expose
+  `action`); headless
   tests find nodes via `ui.key(...).child(...)` chains and activate with
   `w.input_with(mut state, .Activate { id }, draw, on)`.
 - Routes: variant + `title`/`slug` arms + `all_routes()` entry + dispatch arm in `draw`.

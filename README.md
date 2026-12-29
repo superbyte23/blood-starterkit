@@ -35,6 +35,11 @@ app/                         # YOUR program
 vendor/blood-ui/             # vendored BloodUI copy (see below)
 ```
 
+The sidebar collapses to a mini icon rail via the toggle in its brand band
+(`State.sidebar_collapsed`); submenu children hide while collapsed and the Tasks
+icon expands the rail instead. Icon tooltips on the rail are a future seam —
+BloodUI ships a `tooltip` component.
+
 ## The BloodUI dependency
 
 `app` depends on `blood_ui` as a workspace member: the kit **vendors** a copy of BloodUI at

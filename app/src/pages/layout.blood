@@ -3,10 +3,14 @@
 /// Nav rows follow blood-ui's docs-sidebar idiom: a full-width `button_box`
 /// ("action") owns hit target, hover/pressed fills, and the focus ring, while a
 /// decorative overlay row paints the icon and label. Labels are left-aligned.
+/// When collapsed (`State.sidebar_collapsed`), the sidebar shrinks to a mini
+/// icon rail; the Tasks icon then expands the rail instead of toggling its group.
 namespace app.pages.layout
 
 pub const SIDEBAR_W: f32 = 216.0
+pub const MINI_W: f32 = 56.0
 pub const SIDEBAR_PAD: f32 = 12.0
+pub const MINI_PAD: f32 = 8.0
 /// Header insets; the routed content reuses them so page titles align under the header title.
 pub const HEADER_PAD_X: f32 = 24.0
 pub const HEADER_PAD_Y: f32 = 14.0
@@ -27,15 +31,17 @@ priv fn sidebar_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
     }
 }
 
-priv fn brand_bar_style() -> ui.Style {
+priv fn brand_bar_style(collapsed: bool) -> ui.Style {
+    let pad_x = if collapsed { MINI_PAD } else { SIDEBAR_PAD }
     ui.Style {
-        pad: blood_ui.styles.spacing.sides(0.0, SIDEBAR_PAD, 0.0, SIDEBAR_PAD)
+        pad: blood_ui.styles.spacing.sides(0.0, pad_x, 0.0, pad_x)
     }
 }
 
-priv fn nav_list_style() -> ui.Style {
+priv fn nav_list_style(collapsed: bool) -> ui.Style {
+    let pad_x = if collapsed { MINI_PAD } else { SIDEBAR_PAD }
     ui.Style {
-        pad: blood_ui.styles.spacing.sides(6.0, SIDEBAR_PAD, SIDEBAR_PAD, SIDEBAR_PAD)
+        pad: blood_ui.styles.spacing.sides(6.0, pad_x, pad_x, pad_x)
     }
 }
 
@@ -98,32 +104,42 @@ priv fn label_style(active: bool, size_pt: f32, theme: blood_ui.styles.theme.The
 }
 
 /// One top-level nav row: leading icon, left-aligned label, optional trailing icon.
+/// Collapsed rows show the centered icon only (the `action` label stays for a11y).
 priv fn nav_button(
     mut v: ui.View<app.main.Msg>,
     key: str,
     label: str,
     ic: blood_ui.components.icon.LucideIcon,
     active: bool,
+    collapsed: bool,
     theme: blood_ui.styles.theme.Theme,
     trailing: Option<blood_ui.components.icon.LucideIcon>,
     move msg: app.main.Msg,
 ) {
     let id = v.scope_id().child(key)
     let action_st = v.style(action_style(theme, id))
-    let item_st = v.style(item_style(active, theme, blood_ui.styles.spacing.S3, blood_ui.styles.spacing.S3))
-    let label_st = v.style(label_style(active, blood_ui.styles.typography.BASE, theme))
+    let pad_x = if collapsed { 0.0 } else { blood_ui.styles.spacing.S3 }
+    let item_st = v.style(item_style(active, theme, pad_x, pad_x))
     let icon_color = if active { theme.foreground } else { theme.muted_foreground }
     v.stack(key, ui.Box { w: .Fill, h: .Hug }, |mut v| {
         v.button_box("action", label, .Fill, .Fill, action_st, move msg)
-        v.row("content", ui.Box { w: .Fill, h: .Fixed { pt: NAV_ITEM_H }, align: .Center, gap: 8.0, style: item_st }, |mut v| {
-            v.decorative()
-            blood_ui.components.icon.icon(mut v, "icon", ic, NAV_ICON, icon_color)
-            v.text_box("label", label, .Fill, .Hug, label_st)
-            match trailing {
-                .Some(t) => blood_ui.components.icon.icon(mut v, "chevron", t, 13.0, theme.muted_foreground)
-                .None => ()
-            }
-        })
+        if collapsed {
+            v.row("content", ui.Box { w: .Fill, h: .Fixed { pt: NAV_ITEM_H }, align: .Center, style: item_st }, |mut v| {
+                v.decorative()
+                blood_ui.components.icon.icon(mut v, "icon", ic, NAV_ICON, icon_color)
+            })
+        } else {
+            let label_st = v.style(label_style(active, blood_ui.styles.typography.BASE, theme))
+            v.row("content", ui.Box { w: .Fill, h: .Fixed { pt: NAV_ITEM_H }, align: .Center, gap: 8.0, style: item_st }, |mut v| {
+                v.decorative()
+                blood_ui.components.icon.icon(mut v, "icon", ic, NAV_ICON, icon_color)
+                v.text_box("label", label, .Fill, .Hug, label_st)
+                match trailing {
+                    .Some(t) => blood_ui.components.icon.icon(mut v, "chevron", t, 13.0, theme.muted_foreground)
+                    .None => ()
+                }
+            })
+        }
     })
 }
 
@@ -151,12 +167,28 @@ priv fn nav_sub_button(
 
 /// The Tasks group: a parent row toggling its submenu, then the child rows.
 /// Each child is a real sub-route: it opens Tasks on the matching tab.
+/// On the collapsed rail the parent becomes an expand button instead.
 priv fn tasks_group(
     mut v: ui.View<app.main.Msg>,
     s: app.main.State,
+    collapsed: bool,
     theme: blood_ui.styles.theme.Theme,
 ) {
     let active = s.route == app.pages.routes.Route.Tasks
+    if collapsed {
+        nav_button(
+            mut v,
+            "nav_tasks",
+            "Tasks",
+            blood_ui.components.icon.LucideIcon.CircleCheck,
+            active,
+            true,
+            theme,
+            .None,
+            app.main.Msg.ToggleSidebar,
+        )
+        return
+    }
     let chevron = if s.tasks_open {
         blood_ui.components.icon.LucideIcon.ChevronDown
     } else {
@@ -168,6 +200,7 @@ priv fn tasks_group(
         "Tasks",
         blood_ui.components.icon.LucideIcon.CircleCheck,
         active,
+        false,
         theme,
         .Some(chevron),
         app.main.Msg.ToggleTasks,
@@ -186,40 +219,62 @@ priv fn tasks_group(
     }
 }
 
-/// Sidebar column: brand band (header height), nav list, and a version note pinned low.
+/// Sidebar column: brand band (header height) with the collapse toggle, the nav
+/// list, and a version note pinned low (expanded only).
 pub fn sidebar(
     mut v: ui.View<app.main.Msg>,
     s: app.main.State,
     theme: blood_ui.styles.theme.Theme,
 ) {
+    let collapsed = s.sidebar_collapsed
     let st = v.style(sidebar_style(theme))
-    let brand_bar_st = v.style(brand_bar_style())
+    let brand_bar_st = v.style(brand_bar_style(collapsed))
     let brand_st = v.style(brand_style(theme))
     let note_st = v.style(note_style(theme))
-    let nav_st = v.style(nav_list_style())
-    v.col("sidebar", ui.Box { w: .Fixed { pt: SIDEBAR_W }, h: .Fill, style: st }, |mut v| {
-        v.row("brand_bar", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H }, align: .Center, style: brand_bar_st }, |mut v| {
-            v.text("brand", "Starter", brand_st)
+    let nav_st = v.style(nav_list_style(collapsed))
+    let (toggle_icon, toggle_label) = if collapsed {
+        (blood_ui.components.icon.LucideIcon.ChevronRight, "Expand sidebar")
+    } else {
+        (blood_ui.components.icon.LucideIcon.ChevronLeft, "Collapse sidebar")
+    }
+    let side_w = if collapsed { MINI_W } else { SIDEBAR_W }
+    v.col("sidebar", ui.Box { w: .Fixed { pt: side_w }, h: .Fill, style: st }, |mut v| {
+        v.row("brand_bar", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H }, align: .Center, justify: if collapsed { .Center } else { .SpaceBetween }, style: brand_bar_st }, |mut v| {
+            if !collapsed {
+                v.text("brand", "Starter", brand_st)
+            }
+            blood_ui.components.button.icon_button(
+                mut v,
+                "sidebar_toggle",
+                toggle_label,
+                toggle_icon,
+                blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+                theme,
+                app.main.Msg.ToggleSidebar,
+            )
         })
         blood_ui.components.divider.divider(mut v, "brand_rule", theme)
         v.col("nav", ui.Box { w: .Fill, h: .Fill, gap: 2.0, style: nav_st }, |mut v| {
             for r in app.pages.routes.all_routes() {
                 match r {
-                    .Tasks => tasks_group(mut v, s, theme),
+                    .Tasks => tasks_group(mut v, s, collapsed, theme),
                     _ => nav_button(
                         mut v,
                         "nav_${r.slug()}",
                         r.title(),
                         r.icon(),
                         s.route == r,
+                        collapsed,
                         theme,
                         .None,
                         app.main.Msg.Navigate(r),
                     ),
                 }
             }
-            v.spacer("fill", .Fill, .Fill)
-            v.text("version", "BloodUI starter v0.1.0", note_st)
+            if !collapsed {
+                v.spacer("fill", .Fill, .Fill)
+                v.text("version", "BloodUI starter v0.1.0", note_st)
+            }
         })
     })
 }

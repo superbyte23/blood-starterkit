@@ -19,6 +19,7 @@ pub enum Msg {
     ToggleTask(u64)
     SelectTab(u64)
     ToggleTasks
+    ToggleSidebar
     GotoTaskTab(app.pages.routes.TaskTab)
     ToggleNotifications
     ToggleBeta
@@ -36,6 +37,8 @@ pub struct State {
     pub tabs: blood_ui.primitives.tabs.TabsState = blood_ui.primitives.tabs.TabsState { active: 0u64, count: 3u64 }
     /// Expanded state of the Tasks sidebar group.
     pub tasks_open: bool = true
+    /// Mini icon-rail mode for the sidebar.
+    pub sidebar_collapsed: bool = false
     pub notifications: bool = true
     pub beta: bool = false
     /// Demo session (see `app.auth`): `draw` gates the shell on `signed_in`.
@@ -79,6 +82,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         }
         Msg.SelectTab(i) => s.tabs.active = i
         Msg.ToggleTasks => s.tasks_open = !s.tasks_open
+        Msg.ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
         Msg.GotoTaskTab(t) => {
             s.route = .Tasks
             s.tabs.active = t.index()
