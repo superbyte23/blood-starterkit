@@ -15,6 +15,7 @@ pub enum Msg {
     SetLoginEmail(str)
     SetLoginPassword(str)
     SignIn
+    SignInDemo
     SignOut
     ToggleTask(u64)
     SelectTab(u64)
@@ -68,6 +69,15 @@ pub fn done_count(s: State, count: u64) -> u64 {
     n
 }
 
+/// Validate the current credentials and open the session when they pass.
+priv fn apply_login(mut s: State) {
+    s.login_error = app.auth.validate(s.login_email, s.login_password)
+    if s.login_error is .None {
+        s.signed_in = true
+        s.login_password = ""
+    }
+}
+
 /// Pure message handling: flip state, emit no effects.
 pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
@@ -92,12 +102,11 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         Msg.ToggleBeta => s.beta = !s.beta
         Msg.SetLoginEmail(email) => s.login_email = move email
         Msg.SetLoginPassword(pw) => s.login_password = move pw
-        Msg.SignIn => {
-            s.login_error = app.auth.validate(s.login_email, s.login_password)
-            if s.login_error is .None {
-                s.signed_in = true
-                s.login_password = ""
-            }
+        Msg.SignIn => apply_login(mut s)
+        Msg.SignInDemo => {
+            s.login_email = app.auth.DEMO_EMAIL
+            s.login_password = app.auth.DEMO_PASSWORD
+            apply_login(mut s)
         }
         Msg.SignOut => {
             s.signed_in = false

@@ -59,6 +59,14 @@ pub fn login(
                         theme,
                         app.main.Msg.SignIn,
                     )
+                    blood_ui.components.button.button(
+                        mut v,
+                        "demo_sign_in",
+                        "Continue as demo user",
+                        blood_ui.components.button.ButtonProps { variant: .Outline, full_width: true },
+                        theme,
+                        app.main.Msg.SignInDemo,
+                    )
                 })
             })
             })

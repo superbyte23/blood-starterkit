@@ -10,6 +10,10 @@ namespace app.auth
 /// Minimum password length the demo validator accepts.
 pub const MIN_PASSWORD: u64 = 6u64
 
+/// Credentials for the one-click demo sign-in button.
+pub const DEMO_EMAIL: str = "dev@starter.app"
+pub const DEMO_PASSWORD: str = "demo1234"
+
 /// Validation outcome of a sign-in attempt; `.None` means the form is valid.
 @derive(Eq, Show, Copy)
 pub enum LoginError {

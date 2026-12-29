@@ -82,6 +82,12 @@ test "demo auth validates the form and gates the session" {
     let _ = app.main.on(mut s, app.main.Msg.SignOut, ui.Cmds.new<app.main.Msg>())
     assert !s.signed_in
     assert s.login_email == "" && s.login_password == ""
+
+    let demo = app.main.State {}
+    let _ = app.main.on(mut demo, app.main.Msg.SignInDemo, ui.Cmds.new<app.main.Msg>())
+    assert demo.signed_in
+    assert demo.login_email == app.auth.DEMO_EMAIL
+    assert demo.login_password == ""
 }
 
 test "blood theme keeps active fills distinct from surfaces" {

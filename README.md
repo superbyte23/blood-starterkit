@@ -40,7 +40,7 @@ blood test              # 57 tests: kit state, headless shell, vendored BloodUI
 blood run app.main.main # opens the app window (or: cd app && blood run)
 ```
 
-Sign in with any email containing `@` and a 6+ character password — e.g. `dev@starter.app` / `secret1`.
+One click: **Continue as demo user** signs in as `dev@starter.app`. Or type any email containing `@` with a 6+ character password.
 
 ## What's inside
 
