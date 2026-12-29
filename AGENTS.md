@@ -29,8 +29,9 @@ blood guide            # syntax/laws; `blood guide std` typed stdlib; `blood gui
 - Pages take a concrete `mut v: ui.View<app.main.Msg>` (generic `<Msg>` will not unify
   with concrete `app.main.Msg` arguments). Reusable components (like `stat_card`) stay
   generic over `<Msg>`.
-- Theme: `blood_ui.styles.theme.tokens(s.mode)`; never hard-code colors in pages —
-  use `theme.*` fields and `blood_ui.styles.{spacing,radius,typography,box}` helpers.
+- Theme: `app.styles.theme.tokens(s.mode)` (the Blood palette) — a drop-in replacement for
+  `blood_ui.styles.theme.tokens`; edit `app/src/styles/theme.blood` to re-skin, never hard-code
+  colors in pages. Use `theme.*` fields and `blood_ui.styles.{spacing,radius,typography,box}` helpers.
   Palette trap: in the zinc tokens `secondary == muted == accent` — never put an
   active/hover fill on a surface of the same token (nav active states would vanish).
 - Widget keys are stable test handles. Nav/submenu rows are stacks keyed

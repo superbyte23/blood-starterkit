@@ -1,0 +1,57 @@
+/// The Blood palette: red-tinted neutrals with crimson accents, mapped onto
+/// blood-ui's semantic `Theme` fields. Pages and components stay token-driven,
+/// so this one file restyles the whole app in both modes.
+namespace app.styles.theme
+
+/// The Blood token set for `mode` — a drop-in replacement for
+/// `blood_ui.styles.theme.tokens`. Surfaces keep a faint red cast; `primary`
+/// and `ring` are crimson; active/hover fills stay distinct from the sidebar
+/// and header surfaces (see the trap noted in AGENTS.md).
+pub fn tokens(mode: blood_ui.styles.theme.Mode) -> blood_ui.styles.theme.Theme {
+    match mode {
+        .Light => blood_ui.styles.theme.Theme {
+            mode: .Light
+            background: ui.Color.from_rgb(0xfffbfbu32, 1.0)
+            foreground: ui.Color.from_rgb(0x1f0b0eu32, 1.0)
+            card: ui.Color.from_rgb(0xffffffffu32, 1.0)
+            card_foreground: ui.Color.from_rgb(0x1f0b0eu32, 1.0)
+            popover: ui.Color.from_rgb(0xffffffffu32, 1.0)
+            popover_foreground: ui.Color.from_rgb(0x1f0b0eu32, 1.0)
+            primary: ui.Color.from_rgb(0xb91c1cu32, 1.0)
+            primary_foreground: ui.Color.from_rgb(0xfff5f5u32, 1.0)
+            secondary: ui.Color.from_rgb(0xf3dadau32, 1.0)
+            secondary_foreground: ui.Color.from_rgb(0x7f1d1du32, 1.0)
+            muted: ui.Color.from_rgb(0xf1e3e3u32, 1.0)
+            muted_foreground: ui.Color.from_rgb(0x7c5f61u32, 1.0)
+            accent: ui.Color.from_rgb(0xecd4d4u32, 1.0)
+            accent_foreground: ui.Color.from_rgb(0x7f1d1du32, 1.0)
+            destructive: ui.Color.from_rgb(0xdc2626u32, 1.0)
+            destructive_foreground: ui.Color.from_rgb(0xfff5f5u32, 1.0)
+            border: ui.Color.from_rgb(0xe8d4d4u32, 1.0)
+            input: ui.Color.from_rgb(0xe8d4d4u32, 1.0)
+            ring: ui.Color.from_rgb(0xb91c1cu32, 1.0)
+        }
+        .Dark => blood_ui.styles.theme.Theme {
+            mode: .Dark
+            background: ui.Color.from_rgb(0x140809u32, 1.0)
+            foreground: ui.Color.from_rgb(0xfaeaeau32, 1.0)
+            card: ui.Color.from_rgb(0x1d0e10u32, 1.0)
+            card_foreground: ui.Color.from_rgb(0xfaeaeau32, 1.0)
+            popover: ui.Color.from_rgb(0x1d0e10u32, 1.0)
+            popover_foreground: ui.Color.from_rgb(0xfaeaeau32, 1.0)
+            primary: ui.Color.from_rgb(0xdc2626u32, 1.0)
+            primary_foreground: ui.Color.from_rgb(0xfff5f5u32, 1.0)
+            secondary: ui.Color.from_rgb(0x331416u32, 1.0)
+            secondary_foreground: ui.Color.from_rgb(0xfca5a5u32, 1.0)
+            muted: ui.Color.from_rgb(0x2a1113u32, 1.0)
+            muted_foreground: ui.Color.from_rgb(0xb39090u32, 1.0)
+            accent: ui.Color.from_rgb(0x3d181au32, 1.0)
+            accent_foreground: ui.Color.from_rgb(0xfecau32, 1.0)
+            destructive: ui.Color.from_rgb(0xef4444u32, 1.0)
+            destructive_foreground: ui.Color.from_rgb(0xfff5f5u32, 1.0)
+            border: ui.Color.from_rgb(0x3a1a1cu32, 1.0)
+            input: ui.Color.from_rgb(0x4d2426u32, 1.0)
+            ring: ui.Color.from_rgb(0xef4444u32, 1.0)
+        }
+    }
+}

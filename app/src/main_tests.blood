@@ -84,6 +84,15 @@ test "demo auth validates the form and gates the session" {
     assert s.login_email == "" && s.login_password == ""
 }
 
+test "blood theme keeps active fills distinct from surfaces" {
+    let light = app.styles.theme.tokens(.Light)
+    assert light.secondary != light.background
+    assert light.secondary != light.muted
+    let dark = app.styles.theme.tokens(.Dark)
+    assert dark.secondary != dark.background
+    assert dark.secondary != dark.muted
+}
+
 test "login screen renders and rejects an empty form" {
     let app_state = app.main.State {}
     let w = ui.Scene.open<app.main.Msg>(160, 960.0, 700.0)

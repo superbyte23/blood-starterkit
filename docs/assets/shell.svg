@@ -60,7 +60,7 @@
     <rect x="241" y="258" width="615" height="210" rx="8" fill="#ffffff" stroke="#e4e4e7"/>
     <text x="261" y="290" font-size="16" font-weight="600" fill="#09090b">Try the loop</text>
     <text x="261" y="312" font-size="13" fill="#71717a">Draw reads State, buttons send Msg, and on stays pure and tested.</text>
-    <rect x="261" y="330" width="64" height="36" rx="6" fill="#18181b"/>
+    <rect x="261" y="330" width="64" height="36" rx="6" fill="#b91c1c"/>
     <text x="293" y="353" font-size="13" font-weight="500" fill="#fafafa" text-anchor="middle">Add</text>
     <rect x="333" y="330" width="72" height="36" rx="6" fill="#ffffff" stroke="#e4e4e7"/>
     <text x="369" y="353" font-size="13" font-weight="500" fill="#09090b" text-anchor="middle">Reset</text>

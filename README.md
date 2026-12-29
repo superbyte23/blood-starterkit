@@ -21,7 +21,7 @@ BloodUI Starter Kit is a copy-and-own template for [Blood](https://github.com/an
 - **Full app shell.** Icon sidebar with a collapsible mini-rail, submenu groups, routed pages, and a dark/light theme toggle.
 - **Demo auth.** A sign-in card gates the shell; the session is pure state, verified headlessly. Sign out lives in Settings → Account.
 - **Pure, testable core.** `State` / `Msg` / `on` / `draw` stay GPU-free — 57 tests run without a window.
-- **Design tokens.** Colors, spacing, radii, and type come from `blood_ui.styles`; nothing is hard-coded.
+- **Design tokens.** Colors, spacing, radii, and type come from `blood_ui.styles`; nothing is hard-coded. The kit ships a **Blood palette** — red-tinted neutrals, crimson accents — defined once in `app/src/styles/theme.blood` and applied in both light and dark mode.
 - **Agent-first.** `AGENTS.md` and the code itself teach coding agents the conventions; `blood check` and `blood test` verify them.
 
 <div align="center">

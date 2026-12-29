@@ -111,7 +111,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 
 /// Render the shell: sidebar, header, and the routed page body.
 pub fn draw(s: State, mut v: ui.View<Msg>) {
-    let theme = blood_ui.styles.theme.tokens(s.mode)
+    let theme = app.styles.theme.tokens(s.mode)
     if !s.signed_in {
         app.pages.login.login(mut v, s, theme)
         return
