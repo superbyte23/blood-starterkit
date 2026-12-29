@@ -19,6 +19,7 @@
 BloodUI Starter Kit is a copy-and-own template for [Blood](https://github.com/anomalyco/blood) programs: clone it, rename the package, and build inside clear seams. It vendors [BloodUI](https://github.com/withden/blood-ui) — shadcn/ui-style components for Blood — so every screen is themed, accessible, and testable from day one.
 
 - **Full app shell.** Icon sidebar with a collapsible mini-rail, submenu groups, routed pages, and a dark/light theme toggle.
+- **Responsive.** Under 760 pt the sidebar column gives way to a hamburger + slide-over nav sheet with tighter content padding — the same `draw` powers native windows and the browser, so mobile layouts work in both (blood-ui's docs-shell behavior, ported).
 - **Demo auth.** A sign-in card gates the shell; the session is pure state, verified headlessly. Sign out lives in Settings → Account.
 - **Pure, testable core.** `State` / `Msg` / `on` / `draw` stay GPU-free — 57 tests run without a window.
 - **Design tokens.** Colors, spacing, radii, and type come from `blood_ui.styles`; nothing is hard-coded. The kit ships a **Blood palette** — red-tinted neutrals, crimson accents — defined once in `app/src/styles/theme.blood` and applied in both light and dark mode.

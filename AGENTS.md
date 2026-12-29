@@ -42,6 +42,10 @@ blood guide            # syntax/laws; `blood guide std` typed stdlib; `blood gui
   `w.input_with(mut state, .Activate { id }, draw, on)`.
 - Routes: variant + `title`/`slug` arms + `all_routes()` entry + dispatch arm in `draw`.
   The sidebar iterates `all_routes()`, so new routes need no layout edits.
+- Responsive: `draw` switches to compact below 760 pt (blood-ui's rule) — sidebar column
+  hidden, header shows `menu_trigger`, `nav_sheet` overlays the nav, content padding tightens.
+  Navigation messages close the sheet. Headless tests cover it with a narrow 420 pt scene;
+  keep both paths rendering when changing the shell.
 - Auth: `draw` gates the shell on `State.signed_in`; `src/auth.blood` is the pure demo
   validator. For a real backend replace `validate` (keep `LoginError` + session fields as
   the UI contract). Headless shell tests set `signed_in = true` first; the login screen

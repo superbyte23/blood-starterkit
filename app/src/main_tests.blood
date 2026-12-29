@@ -99,6 +99,36 @@ test "blood theme keeps active fills distinct from surfaces" {
     assert dark.secondary != dark.muted
 }
 
+test "compact navigation sheet closes on navigate and on task-tab jumps" {
+    let s = app.main.State {}
+    let _ = app.main.on(mut s, app.main.Msg.SetSidebarOpen(true), ui.Cmds.new<app.main.Msg>())
+    assert s.sidebar_open
+    let _ = app.main.on(mut s, app.main.Msg.Navigate(.Tasks), ui.Cmds.new<app.main.Msg>())
+    assert s.route is .Tasks && !s.sidebar_open
+    let _ = app.main.on(mut s, app.main.Msg.SetSidebarOpen(true), ui.Cmds.new<app.main.Msg>())
+    let _ = app.main.on(mut s, app.main.Msg.GotoTaskTab(.Done), ui.Cmds.new<app.main.Msg>())
+    assert s.tabs.active == 1u64 && !s.sidebar_open
+}
+
+test "compact shell shows the menu trigger and opens the nav sheet" {
+    let app_state = app.main.State {}
+    app_state.signed_in = true
+    let w = ui.Scene.open<app.main.Msg>(160, 420.0, 700.0)
+    let sh = ui.Window.headless(.Dark)
+    let text = ui.OutlineText {}
+    let _ = w.step_with(app_state, mut sh, text, app.main.draw)
+    assert sh.core.fb.quads.len() > 0u64
+
+    let menu_id = ui.key("app_root").child("shell").child("main_col").child("header").child("header_lead").child("menu_trigger").child("action")
+    let .Some(menu) = w.a11y.node(menu_id) else { assert false; return }
+    assert menu.role is .Button
+    w.input_with(mut app_state, .Activate { id: menu_id }, app.main.draw, app.main.on)
+    assert app_state.sidebar_open
+    w.invalidate()
+    let _ = w.step_with(app_state, mut sh, text, app.main.draw)
+    assert sh.core.fb.quads.len() > 0u64
+}
+
 test "login screen renders and rejects an empty form" {
     let app_state = app.main.State {}
     let w = ui.Scene.open<app.main.Msg>(160, 960.0, 700.0)
@@ -124,6 +154,10 @@ test "shell renders and sidebar navigation and theme toggle route" {
     let _ = w.step_with(app_state, mut sh, text, app.main.draw)
     assert sh.core.fb.quads.len() > 0u64
     assert sh.core.fb.runs.len() > 0u64
+
+    // Wide shell keeps the sidebar column: no compact menu trigger.
+    let wide_menu_id = ui.key("app_root").child("shell").child("main_col").child("header").child("header_lead").child("menu_trigger").child("action")
+    assert w.a11y.node(wide_menu_id) is .None
 
     let nav_id = ui.key("app_root").child("shell").child("sidebar").child("nav").child("nav_home").child("action")
     let .Some(nav) = w.a11y.node(nav_id) else { assert false; return }

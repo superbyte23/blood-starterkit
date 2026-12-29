@@ -21,6 +21,7 @@ pub enum Msg {
     SelectTab(u64)
     ToggleTasks
     ToggleSidebar
+    SetSidebarOpen(bool)
     GotoTaskTab(app.pages.routes.TaskTab)
     ToggleNotifications
     ToggleBeta
@@ -40,6 +41,8 @@ pub struct State {
     pub tasks_open: bool = true
     /// Mini icon-rail mode for the sidebar.
     pub sidebar_collapsed: bool = false
+    /// Open state of the compact shell's nav sheet.
+    pub sidebar_open: bool = false
     pub notifications: bool = true
     pub beta: bool = false
     /// Demo session (see `app.auth`): `draw` gates the shell on `signed_in`.
@@ -82,7 +85,10 @@ priv fn apply_login(mut s: State) {
 pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
         Msg.ToggleTheme => s.mode = s.mode.toggled()
-        Msg.Navigate(route) => s.route = route
+        Msg.Navigate(route) => {
+            s.route = route
+            s.sidebar_open = false
+        }
         Msg.CounterAdd => s.counter += 1u64
         Msg.CounterReset => s.counter = 0u64
         Msg.SetDraft(query) => s.draft = move query
@@ -93,10 +99,12 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         Msg.SelectTab(i) => s.tabs.active = i
         Msg.ToggleTasks => s.tasks_open = !s.tasks_open
         Msg.ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
+        Msg.SetSidebarOpen(open) => s.sidebar_open = open
         Msg.GotoTaskTab(t) => {
             s.route = .Tasks
             s.tabs.active = t.index()
             s.tasks_open = true
+            s.sidebar_open = false
         }
         Msg.ToggleNotifications => s.notifications = !s.notifications
         Msg.ToggleBeta => s.beta = !s.beta
@@ -125,6 +133,10 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
         app.pages.login.login(mut v, s, theme)
         return
     }
+    let vw = v.width()
+    // Compact shells hide the sidebar column behind a hamburger sheet (blood-ui's 760 pt rule).
+    let compact = vw < 760.0
+    let pad_x = if compact { 16.0 } else { app.pages.layout.HEADER_PAD_X }
     let root_st = v.style(ui.Style {
         bg: .Some(theme.background)
     })
@@ -132,18 +144,20 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     let content_st = v.style(ui.Style {
         pad: blood_ui.styles.spacing.sides(
             app.pages.layout.HEADER_PAD_Y,
-            app.pages.layout.HEADER_PAD_X,
+            pad_x,
             app.pages.layout.HEADER_PAD_Y,
-            app.pages.layout.HEADER_PAD_X,
+            pad_x,
         )
     })
     let rule_st = v.style(blood_ui.styles.box.hairline(theme.border))
     v.stack("app_root", ui.Box { w: .Fill, h: .Fill }, |mut v| {
         v.row("shell", ui.Box { w: .Fill, h: .Fill, style: root_st }, |mut v| {
-            app.pages.layout.sidebar(mut v, s, theme)
-            v.col("sidebar_rule", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: rule_st }, |mut _v| {})
+            if !compact {
+                app.pages.layout.sidebar(mut v, s, theme)
+                v.col("sidebar_rule", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: rule_st }, |mut _v| {})
+            }
             v.col("main_col", ui.Box { w: .Fill, h: .Fill }, |mut v| {
-                app.pages.layout.header(mut v, s, theme)
+                app.pages.layout.header(mut v, s, theme, compact)
                 blood_ui.components.divider.divider(mut v, "header_rule", theme)
                 v.col("content", ui.Box { w: .Fill, h: .Fill, style: content_st }, |mut v| {
                     match s.route {
@@ -154,6 +168,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                 })
             })
         })
+        app.pages.layout.nav_sheet(mut v, s, theme, compact)
     })
 }
 

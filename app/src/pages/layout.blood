@@ -255,22 +255,7 @@ pub fn sidebar(
         })
         blood_ui.components.divider.divider(mut v, "brand_rule", theme)
         v.col("nav", ui.Box { w: .Fill, h: .Fill, gap: 2.0, style: nav_st }, |mut v| {
-            for r in app.pages.routes.all_routes() {
-                match r {
-                    .Tasks => tasks_group(mut v, s, collapsed, theme),
-                    _ => nav_button(
-                        mut v,
-                        "nav_${r.slug()}",
-                        r.title(),
-                        r.icon(),
-                        s.route == r,
-                        collapsed,
-                        theme,
-                        .None,
-                        app.main.Msg.Navigate(r),
-                    ),
-                }
-            }
+            nav_items(mut v, s, collapsed, theme)
             if !collapsed {
                 v.spacer("fill", .Fill, .Fill)
                 v.text("version", "BloodUI starter v0.1.0", note_st)
@@ -279,12 +264,79 @@ pub fn sidebar(
     })
 }
 
-/// Header row: the current route title plus the dark/light theme toggle.
-/// Fixed `HEADER_H` so the sidebar brand band lines up with it.
+/// The route buttons themselves — shared by the desktop column and the mobile sheet.
+priv fn nav_items(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    collapsed: bool,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    for r in app.pages.routes.all_routes() {
+        match r {
+            .Tasks => tasks_group(mut v, s, collapsed, theme),
+            _ => nav_button(
+                mut v,
+                "nav_${r.slug()}",
+                r.title(),
+                r.icon(),
+                s.route == r,
+                collapsed,
+                theme,
+                .None,
+                app.main.Msg.Navigate(r),
+            ),
+        }
+    }
+}
+
+/// Responsive slide-over sheet holding the full navigation — the compact
+/// shell's sidebar (blood-ui's `sidebar_sheet` pattern). Navigation messages
+/// close it; Escape and outside clicks dismiss it via the sheet component.
+pub fn nav_sheet(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+) {
+    let props = blood_ui.components.sheet.SheetProps {
+        open: s.sidebar_open && compact
+        side: .Left
+        width: 268.0
+        pad: 20.0
+        show_close_button: true
+        dismiss_on_escape: true
+        dismiss_on_outside: true
+    }
+    let brand_st = v.style(brand_style(theme))
+    let title_st = v.style(blood_ui.styles.box.text(blood_ui.styles.typography.semibold(15.0), theme.foreground))
+    let nav_st = v.style(nav_list_style(false))
+    blood_ui.components.sheet.sheet(
+        mut v,
+        "sidebar_sheet",
+        props,
+        theme,
+        app.main.Msg.SetSidebarOpen(false),
+        |mut v| {
+            v.row("sheet_header", ui.Box { w: .Fill, h: .Fixed { pt: 32.0 }, align: .Center }, |mut v| {
+                v.text("title", "Navigation", title_st)
+            })
+            v.scroll("sheet_scroll", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                v.text("brand", "Starter", brand_st)
+                v.col("nav", ui.Box { w: .Fill, h: .Hug, gap: 2.0, style: nav_st }, |mut v| {
+                    nav_items(mut v, s, false, theme)
+                })
+            })
+        },
+    )
+}
+
+/// Header row: menu trigger (compact only), the current route title, and the
+/// dark/light theme toggle. Fixed `HEADER_H` so the sidebar brand band lines up.
 pub fn header(
     mut v: ui.View<app.main.Msg>,
     s: app.main.State,
     theme: blood_ui.styles.theme.Theme,
+    compact: bool,
 ) {
     let (icon, label) = match s.mode {
         blood_ui.styles.theme.Mode.Light => (blood_ui.components.icon.LucideIcon.Moon, "Switch to dark mode")
@@ -296,7 +348,20 @@ pub fn header(
         theme.foreground,
     ))
     v.row("header", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H }, align: .Center, justify: .SpaceBetween, style: st }, |mut v| {
-        v.text("page_title", s.route.title(), title_st)
+        v.row("header_lead", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+            if compact {
+                blood_ui.components.button.icon_button(
+                    mut v,
+                    "menu_trigger",
+                    "Open navigation",
+                    blood_ui.components.icon.LucideIcon.Menu,
+                    blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                    theme,
+                    app.main.Msg.SetSidebarOpen(true),
+                )
+            }
+            v.text("page_title", s.route.title(), title_st)
+        })
         blood_ui.components.button.icon_button(
             mut v,
             "theme_toggle",
