@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 560" width="880" role="img" aria-label="The starter app shell: sidebar navigation, header with theme toggle, and the home page">
+  <title>The starter shell: sidebar, header, and home page</title>
+  <g font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <rect x="0.5" y="0.5" width="879" height="559" rx="12" fill="#ffffff" stroke="#e4e4e7"/>
+
+    <!-- sidebar -->
+    <line x1="216.5" y1="1" x2="216.5" y2="559" stroke="#e4e4e7"/>
+    <text x="16" y="36" font-size="15" font-weight="600" fill="#09090b">Starter</text>
+    <polyline points="192,24 185,30 192,36" fill="none" stroke="#71717a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="1" y1="60.5" x2="216" y2="60.5" stroke="#e4e4e7"/>
+
+    <!-- nav: Home (active) -->
+    <rect x="12" y="72" width="192" height="30" rx="6" fill="#f4f4f5"/>
+    <path d="M31.5 79.5 L33.8 85.2 L39.5 87.5 L33.8 89.8 L31.5 95.5 L29.2 89.8 L23.5 87.5 L29.2 85.2 Z" fill="#09090b"/>
+    <text x="47" y="92" font-size="13.5" font-weight="500" fill="#09090b">Home</text>
+
+    <!-- nav: Tasks + submenu -->
+    <circle cx="31.5" cy="119" r="7.5" fill="none" stroke="#71717a" stroke-width="1.6"/>
+    <polyline points="28,119 30.8,121.8 35.2,116.8" fill="none" stroke="#71717a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="47" y="124" font-size="13.5" fill="#09090b">Tasks</text>
+    <polyline points="186,117 191,122 196,117" fill="none" stroke="#71717a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="47" y="153" font-size="12.5" fill="#09090b">Open</text>
+    <text x="47" y="181" font-size="12.5" fill="#09090b">Done</text>
+    <text x="47" y="209" font-size="12.5" fill="#09090b">All</text>
+
+    <!-- nav: Settings -->
+    <path d="M31.5 227.5 L38 230 L38 235.5 C38 239.5 35 242 31.5 243.5 C28 242 25 239.5 25 235.5 L25 230 Z" fill="none" stroke="#71717a" stroke-width="1.6" stroke-linejoin="round"/>
+    <text x="47" y="239" font-size="13.5" fill="#09090b">Settings</text>
+
+    <text x="12" y="540" font-size="11" fill="#71717a">BloodUI starter v0.1.0</text>
+
+    <!-- header -->
+    <line x1="217" y1="60.5" x2="879" y2="60.5" stroke="#e4e4e7"/>
+    <text x="241" y="36" font-size="16" font-weight="600" fill="#09090b">Home</text>
+    <path d="M852,22 A8.5,8.5 0 1,0 852,38 A6.8,6.8 0 0,1 852,22 Z" fill="#71717a"/>
+
+    <!-- hero -->
+    <text x="241" y="100" font-size="20" font-weight="600" fill="#09090b">Welcome to your starter</text>
+    <text x="241" y="124" font-size="13.5" fill="#71717a">Sidebar routes, theme tokens, pure state, headless tests.</text>
+
+    <!-- stat cards -->
+    <g>
+      <rect x="241" y="148" width="197" height="86" rx="8" fill="#ffffff" stroke="#e4e4e7"/>
+      <text x="257" y="174" font-size="12.5" font-weight="500" fill="#71717a">Counter</text>
+      <text x="257" y="204" font-size="24" font-weight="700" fill="#09090b">0</text>
+      <text x="257" y="222" font-size="11" fill="#71717a">CounterAdd / Reset</text>
+
+      <rect x="450" y="148" width="197" height="86" rx="8" fill="#ffffff" stroke="#e4e4e7"/>
+      <text x="466" y="174" font-size="12.5" font-weight="500" fill="#71717a">Theme</text>
+      <text x="466" y="204" font-size="24" font-weight="700" fill="#09090b">Light</text>
+      <text x="466" y="222" font-size="11" fill="#71717a">Toggle in the header</text>
+
+      <rect x="659" y="148" width="197" height="86" rx="8" fill="#ffffff" stroke="#e4e4e7"/>
+      <text x="675" y="174" font-size="12.5" font-weight="500" fill="#71717a">Route</text>
+      <text x="675" y="204" font-size="24" font-weight="700" fill="#09090b">Home</text>
+      <text x="675" y="222" font-size="11" fill="#71717a">Sidebar navigation</text>
+    </g>
+
+    <!-- demo card -->
+    <rect x="241" y="258" width="615" height="210" rx="8" fill="#ffffff" stroke="#e4e4e7"/>
+    <text x="261" y="290" font-size="16" font-weight="600" fill="#09090b">Try the loop</text>
+    <text x="261" y="312" font-size="13" fill="#71717a">Draw reads State, buttons send Msg, and on stays pure and tested.</text>
+    <rect x="261" y="330" width="64" height="36" rx="6" fill="#18181b"/>
+    <text x="293" y="353" font-size="13" font-weight="500" fill="#fafafa" text-anchor="middle">Add</text>
+    <rect x="333" y="330" width="72" height="36" rx="6" fill="#ffffff" stroke="#e4e4e7"/>
+    <text x="369" y="353" font-size="13" font-weight="500" fill="#09090b" text-anchor="middle">Reset</text>
+    <text x="261" y="392" font-size="15" font-weight="600" fill="#09090b">Counter: 0</text>
+    <rect x="261" y="404" width="400" height="36" rx="6" fill="#ffffff" stroke="#e4e4e7"/>
+    <text x="273" y="427" font-size="13.5" fill="#71717a">Type something...</text>
+    <text x="261" y="460" font-size="12.5" fill="#71717a">Input draft: 0 chars</text>
+  </g>
+</svg>

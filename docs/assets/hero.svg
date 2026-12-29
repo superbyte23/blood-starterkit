@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" width="720" role="img" aria-label="BloodUI Starter Kit">
+  <title>BloodUI Starter Kit</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fafafa"/>
+      <stop offset="1" stop-color="#f4f4f5"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="718" height="198" rx="20" fill="url(#bg)" stroke="#e4e4e7"/>
+  <rect x="48" y="56" width="88" height="88" rx="20" fill="#18181b"/>
+  <path d="M92 74 C92 74 74 94 74 106 a18 18 0 0 0 36 0 C110 94 92 74 92 74 Z" fill="#dc2626"/>
+  <text x="164" y="100" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="#18181b">BloodUI <tspan fill="#dc2626">Starter Kit</tspan></text>
+  <g font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#18181b" text-anchor="middle">
+    <rect x="164" y="118" width="132" height="28" rx="14" fill="#ffffff" stroke="#e4e4e7"/>
+    <text x="230" y="136">Sidebar + routes</text>
+    <rect x="306" y="118" width="136" height="28" rx="14" fill="#ffffff" stroke="#e4e4e7"/>
+    <text x="374" y="136">Dark / light theme</text>
+    <rect x="452" y="118" width="140" height="28" rx="14" fill="#ffffff" stroke="#e4e4e7"/>
+    <text x="522" y="136">57 headless tests</text>
+  </g>
+</svg>

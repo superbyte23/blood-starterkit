@@ -1,6 +1,6 @@
 <div align="center">
 
-# BloodUI Starter Kit
+<img src="docs/assets/hero.svg" alt="BloodUI Starter Kit" width="720">
 
 **A full-shell starter for Blood desktop apps — navigation, routing, theming, demo auth, and headless tests — with [BloodUI](https://github.com/withden/blood-ui) built in as the default UI layer.**
 
@@ -23,6 +23,10 @@ BloodUI Starter Kit is a copy-and-own template for [Blood](https://github.com/an
 - **Pure, testable core.** `State` / `Msg` / `on` / `draw` stay GPU-free — 57 tests run without a window.
 - **Design tokens.** Colors, spacing, radii, and type come from `blood_ui.styles`; nothing is hard-coded.
 - **Agent-first.** `AGENTS.md` and the code itself teach coding agents the conventions; `blood check` and `blood test` verify them.
+
+<div align="center">
+<img src="docs/assets/shell.svg" alt="The starter shell: sidebar navigation, header, and home page" width="760">
+</div>
 
 ## Get started
 
