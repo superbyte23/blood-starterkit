@@ -1,0 +1,24 @@
+/// Default interactive demo for `scroll_area`.
+namespace blood_ui.demo.scroll_area
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "scroll_area_default_card", "Clipped viewport", theme, copied, |mut v| {
+        let lbl_st = blood_ui.demo.text_style(mut v, 13.0, ui.FACE_REGULAR, theme.foreground)
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 280.0 }, |mut v| {
+            blood_ui.components.scroll_area.scroll_area(mut v, "sa", 160.0, true, 12.0, theme, |mut v| {
+                let i = 1u64
+                while i <= 12u64 {
+                    v.text("tag_${i}", "v0.1.${i} — snapshot", lbl_st)
+                    if i < 12u64 {
+                        blood_ui.components.divider.divider(mut v, "d_${i}", theme)
+                    }
+                    i += 1u64
+                }
+            })
+        })
+    })
+}

@@ -1,0 +1,27 @@
+/// shadcn/ui-style pill Badge mapped onto `blood_ui.styles` tokens.
+namespace blood_ui.components.badge
+
+/// Visual treatment of a badge.
+@derive(Eq, Show, Copy)
+pub enum BadgeVariant {
+    Default
+    Secondary
+    Outline
+    Destructive
+}
+
+/// Emits a compact pill badge wrapping `label`.
+pub fn badge<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    variant: BadgeVariant,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let p = palette(variant, theme)
+    let st = v.style(container_style(p))
+    v.row(key, ui.Box { style: st, w: .Hug, h: .Hug, align: .Center }, |mut v| {
+        let text_st = v.style(label_style(p))
+        v.text("label", label, text_st)
+    })
+}

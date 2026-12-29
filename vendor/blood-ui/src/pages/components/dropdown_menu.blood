@@ -1,0 +1,40 @@
+/// `/docs/components/dropdown-menu` — Dropdown Menu documentation page.
+namespace blood_ui.pages.docs
+
+pub fn dropdown_menu_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.DropdownMenu))
+    component_page_frame(
+        mut v,
+        .DropdownMenu,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("dropdown_menu_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.dropdown_menu.default_demo(mut v, open, theme, copy_target == .Some(.Demo(.DropdownMenuDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "dropdown_menu.dropdown_menu_trigger(mut v, \"t\", \"Open\", open, theme, Msg.Toggle, Msg.Anchor)",
+                "dropdown_menu.dropdown_menu_overlay(mut v, \"m\", open, anchor, 216.0, 180.0, theme, Msg.Close, |mut v| {",
+                "    dropdown_menu.dropdown_menu_label(mut v, \"h\", \"Account\", theme)",
+                "    dropdown_menu.dropdown_menu_item(mut v, \"p\", \"Profile\", \"P\", false, theme, Msg.Close)",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "dropdown_menu_trigger", "Inline trigger capturing anchor rect", theme, compact)
+            api_row(mut v, "r2", "dropdown_menu_overlay", "Floating overlay menu with Escape & backdrop", theme, compact)
+            api_row(mut v, "r3", "dropdown_menu_item", "Row with optional shortcut and destructive tone", theme, compact)
+            api_row(mut v, "r4", "dropdown_menu_separator", "Hairline divider", theme, compact)
+        },
+    )
+}

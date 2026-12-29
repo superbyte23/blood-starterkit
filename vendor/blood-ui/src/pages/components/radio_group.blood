@@ -1,0 +1,37 @@
+/// `/docs/components/radio-group` — Radio Group documentation page.
+namespace blood_ui.pages.docs
+
+pub fn radio_group_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.radio_group.RadioGroupState,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.RadioGroup))
+    component_page_frame(
+        mut v,
+        .RadioGroup,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("radio_group_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.radio_group.default_demo(mut v, state, theme, copy_target == .Some(.Demo(.RadioGroupDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "radio_group.radio_group(mut v, \"density\", |mut v| {",
+                "    radio_group.radio_item(mut v, \"r0\", \"Default\", \"\", sel == 0, false, theme, Msg.Select(0))",
+                "    radio_group.radio_item(mut v, \"r1\", \"Compact\", \"\", sel == 1, false, theme, Msg.Select(1))",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "RadioGroupState", "selected index & item count", theme, compact)
+            api_row(mut v, "r2", "radio_item", "Circle indicator + label + description", theme, compact)
+        },
+    )
+}

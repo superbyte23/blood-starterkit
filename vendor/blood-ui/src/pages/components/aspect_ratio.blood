@@ -1,0 +1,37 @@
+/// `/docs/components/aspect-ratio` — Aspect Ratio documentation page.
+namespace blood_ui.pages.docs
+
+pub fn aspect_ratio_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.AspectRatio))
+    component_page_frame(
+        mut v,
+        .AspectRatio,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("aspect_ratio_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.aspect_ratio.default_demo(mut v, theme, copy_target == .Some(.Demo(.AspectRatioDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "blood_ui.components.aspect_ratio.aspect_ratio(",
+                "    mut v, \"media\", 320.0, 16.0 / 9.0, theme, |mut v| {",
+                "        v.text(\"label\", \"16 : 9\", st)",
+                "    },",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "aspect_ratio", "Fixed-width clipped frame sized by width / ratio", theme, compact)
+            api_row(mut v, "r2", "height_for", "Safe ratio-to-height helper", theme, compact)
+        },
+    )
+}

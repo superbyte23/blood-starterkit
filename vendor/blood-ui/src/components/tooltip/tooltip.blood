@@ -1,0 +1,93 @@
+/// shadcn/ui-style Tooltip displaying a compact floating hint bubble on hover.
+///
+/// Renders `tooltip_trigger` inline (zero layout shift) and mounts `tooltip_overlay` inside the
+/// app root `stack` as a non-blocking overlay anchored above or below the hovered target.
+namespace blood_ui.components.tooltip
+
+/// Placement of a tooltip bubble relative to its target.
+@derive(Eq, Show, Copy)
+pub enum TooltipSide {
+    Top
+    Bottom
+}
+
+/// Emits a standalone tooltip bubble.
+pub fn tooltip_bubble<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    text: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, style: v.style(bubble_style(theme)) }, |mut v| {
+        v.text("label", text, v.style(label_style(theme)))
+    })
+}
+
+/// Emits a hoverable button trigger that reports its exact screen rect on hover enter and clears on leave.
+pub fn tooltip_button_trigger<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    variant: blood_ui.components.button.ButtonVariant,
+    active: bool,
+    theme: blood_ui.styles.theme.Theme,
+    on_enter: |ui.Rect| -> Msg,
+    move on_leave: Msg,
+    move on_click: Msg,
+) {
+    let p = blood_ui.components.button.palette(variant, theme)
+    let font = blood_ui.styles.typography.medium_aligned(blood_ui.styles.typography.SM, .Center)
+    let owner = v.scope_id().child(key)
+    let st = v.style(ui.Style {
+        font
+        bg: .Some(p.bg)
+        hover_bg: .Some(p.hover_bg)
+        pressed_bg: .Some(p.pressed_bg)
+        color: .Some(p.fg)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: blood_ui.styles.radius.MD
+        pad: blood_ui.styles.spacing.pxy(12.0, 4.0)
+        focus_for: owner
+    })
+    v.button_box(key, label, .Hug, .Fixed { pt: 32.0 }, st, move on_click)
+    v.on_input(|move ev| {
+        match ev.kind {
+            ui.InputKind.Move => {
+                if !active { .Send(on_enter(ev.rect)) } else { .Pass }
+            }
+            ui.InputKind.Leave => {
+                if active { .Send(move on_leave) } else { .Pass }
+            }
+            _ => .Pass
+        }
+    })
+}
+
+/// Emits a non-blocking floating tooltip overlay anchored to `anchor` when `open` is `true`.
+/// Mount inside the app root `stack` so surrounding layout never shifts.
+pub fn tooltip_overlay<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    anchor: ui.Rect,
+    text: str,
+    side: TooltipSide,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    if !open { return }
+    let vw = v.width()
+    let vh = v.height()
+    let est_w = (std.bytes.of_str(text).len().to_f32() * 7.2 + PAD_X * 2.0).max(56.0)
+    let prefer_above = side is .Top
+    let (px, py) = blood_ui.styles.box.overlay_pos_centered(anchor, est_w, EST_H, vw, vh, 6.0, prefer_above, 8.0)
+    let layer_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: false
+        pad: ui.Insets { left: px, top: py, right: 0.0, bottom: 0.0 }
+    })
+    v.col(key, ui.Box { w: .Hug, h: .Hug, style: layer_st }, |mut v| {
+        v.decorative()
+        tooltip_bubble(mut v, "bubble", text, theme)
+    })
+}

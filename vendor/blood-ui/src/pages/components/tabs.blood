@@ -1,0 +1,39 @@
+/// `/docs/components/tabs` — Tabs documentation page.
+namespace blood_ui.pages.docs
+
+pub fn tabs_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.tabs.TabsState,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Tabs))
+    component_page_frame(
+        mut v,
+        .Tabs,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("tabs_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.tabs.default_demo(mut v, state, theme, copy_target == .Some(.Demo(.TabsDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "tabs.tabs(mut v, \"t\", |mut v| {",
+                "    tabs.tabs_list(mut v, \"list\", theme, |mut v| {",
+                "        tabs.tabs_trigger(mut v, \"a\", \"Account\", st.active == 0, theme, Msg.Tab(0))",
+                "    })",
+                "    tabs.tabs_content(mut v, \"pa\", st.active == 0, |mut v| { ... })",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "TabsState", "active tab index & count", theme, compact)
+            api_row(mut v, "r2", "tabs_list / trigger / content", "Segmented bar & conditional panel", theme, compact)
+        },
+    )
+}

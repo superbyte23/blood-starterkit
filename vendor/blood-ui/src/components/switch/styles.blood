@@ -1,0 +1,92 @@
+/// Styling tokens and `ui.Style` builders for Switch.
+namespace blood_ui.components.switch
+
+/// Height of the interactive switch row and standard circular-thumb toggle geometry.
+pub const ROW_HEIGHT: f32 = 42.0
+pub const TRACK_W: f32 = 36.0
+pub const TRACK_H: f32 = 20.0
+pub const THUMB_SIZE: f32 = 16.0
+pub const THUMB_INSET: f32 = 2.0
+pub const TRANSITION_S: f32 = 0.35
+pub const SWITCH_SPRING: motion.Spring = motion.Spring { duration: TRANSITION_S, bounce: 0.0 }
+pub const DESCRIPTION_PT: f32 = blood_ui.styles.typography.SM
+pub const DESCRIPTION_INSET_LEFT: f32 = blood_ui.styles.spacing.S4
+pub const DESCRIPTION_PAD_BOTTOM: f32 = blood_ui.styles.spacing.S2_5
+priv const LABEL_PT: f32 = blood_ui.styles.typography.BASE
+
+priv fn thumb_fill(checked: bool, theme: blood_ui.styles.theme.Theme) -> ui.Color {
+    if checked {
+        theme.primary_foreground
+    } else {
+        match theme.mode {
+            blood_ui.styles.theme.Mode.Light => theme.card
+            blood_ui.styles.theme.Mode.Dark => theme.foreground
+        }
+    }
+}
+
+priv fn action_style(theme: blood_ui.styles.theme.Theme, track_w: f32) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium(LABEL_PT)
+        color: .Some(theme.foreground)
+        pad: blood_ui.styles.spacing.sides(
+            DESCRIPTION_PAD_BOTTOM,
+            track_w + blood_ui.styles.spacing.S8,
+            DESCRIPTION_PAD_BOTTOM,
+            DESCRIPTION_INSET_LEFT,
+        )
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(theme.accent.with_alpha(0.5))
+        radius: blood_ui.styles.radius.LG
+    }
+}
+
+priv fn overlay_style() -> ui.Style {
+    ui.Style {
+        pad: blood_ui.styles.spacing.sides(0.0, DESCRIPTION_INSET_LEFT, 0.0, 0.0)
+    }
+}
+
+priv fn track_style(off_color: ui.Color, owner: ui.Id) -> ui.Style {
+    ui.Style {
+        radius: blood_ui.styles.radius.FULL
+        corners: .Capsule
+        bg: .Some(off_color)
+        focus_for: owner
+    }
+}
+
+priv fn accent_style(on_color: ui.Color, checked: bool) -> ui.Style {
+    ui.Style {
+        radius: blood_ui.styles.radius.FULL
+        corners: .Capsule
+        bg: .Some(on_color)
+        opacity: if checked { 1.0 } else { 0.0 }
+        transition: .Curve(SWITCH_SPRING)
+    }
+}
+
+priv fn thumb_style(thumb_color: ui.Color) -> ui.Style {
+    ui.Style {
+        radius: blood_ui.styles.radius.FULL
+        corners: .Circle
+        bg: .Some(thumb_color)
+        transition: .Curve(SWITCH_SPRING)
+        shadow_blur: 2.5
+        shadow_dy: 1.0
+        shadow_alpha: 0.18
+    }
+}
+
+priv fn description_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(DESCRIPTION_PT)
+        color: .Some(theme.muted_foreground)
+        pad: blood_ui.styles.spacing.sides(
+            0.0,
+            DESCRIPTION_INSET_LEFT,
+            DESCRIPTION_PAD_BOTTOM,
+            DESCRIPTION_INSET_LEFT,
+        )
+    }
+}

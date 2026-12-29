@@ -1,0 +1,40 @@
+/// Styling tokens for Avatar.
+namespace blood_ui.components.avatar
+
+pub const SIZE_SM: f32 = 32.0
+pub const SIZE_MD: f32 = 40.0
+pub const SIZE_LG: f32 = 52.0
+
+priv fn side_for(size: AvatarSize) -> f32 {
+    match size {
+        AvatarSize.Sm => SIZE_SM
+        AvatarSize.Md => SIZE_MD
+        AvatarSize.Lg => SIZE_LG
+    }
+}
+
+priv fn font_pt_for(size: AvatarSize) -> f32 {
+    match size {
+        AvatarSize.Sm => 12.0
+        AvatarSize.Md => 14.0
+        AvatarSize.Lg => 18.0
+    }
+}
+
+priv fn circle_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.surface(
+        theme.muted,
+        theme.border,
+        1.0,
+        blood_ui.styles.radius.FULL,
+        .Circle,
+        ui.Insets.zero(),
+    )
+}
+
+priv fn initials_style(size: AvatarSize, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium_aligned(font_pt_for(size), .Center)
+        color: .Some(theme.foreground)
+    }
+}

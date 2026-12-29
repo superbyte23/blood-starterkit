@@ -1,0 +1,76 @@
+/// Accordion demo: single collapsible FAQ rows using the default hairline variant.
+namespace blood_ui.demo.accordion
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: ui.kit.AccordionState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "accordion_default_card", "Default (single)", theme, copied, |mut v| {
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 420.0 }, |mut v| {
+            blood_ui.components.accordion.accordion(
+                mut v,
+                "faq",
+                blood_ui.components.accordion.AccordionProps { variant: .Default },
+                theme,
+                |mut v| {
+                    blood_ui.components.accordion.accordion_section(
+                        mut v,
+                        "item_0",
+                        "Is it accessible?",
+                        0u64,
+                        state,
+                        blood_ui.components.accordion.AccordionItemProps { variant: .Default },
+                        theme,
+                        blood_ui.main.Msg.ToggleFaq(0u64),
+                        |mut v| {
+                            blood_ui.components.accordion.accordion_text(
+                                mut v,
+                                "copy",
+                                "Yes. Triggers expose EXPANDED flags and support click, Enter, and Space.",
+                                theme,
+                            )
+                        },
+                    )
+                    blood_ui.components.accordion.accordion_section(
+                        mut v,
+                        "item_1",
+                        "Is it styled with tokens?",
+                        1u64,
+                        state,
+                        blood_ui.components.accordion.AccordionItemProps { variant: .Default },
+                        theme,
+                        blood_ui.main.Msg.ToggleFaq(1u64),
+                        |mut v| {
+                            blood_ui.components.accordion.accordion_text(
+                                mut v,
+                                "copy",
+                                "Yes. Colors, spacing, and typography come directly from Theme.",
+                                theme,
+                            )
+                        },
+                    )
+                    blood_ui.components.accordion.accordion_section(
+                        mut v,
+                        "item_2",
+                        "Can it be copy-pasted?",
+                        2u64,
+                        state,
+                        blood_ui.components.accordion.AccordionItemProps { variant: .Default, show_divider: false },
+                        theme,
+                        blood_ui.main.Msg.ToggleFaq(2u64),
+                        |mut v| {
+                            blood_ui.components.accordion.accordion_text(
+                                mut v,
+                                "copy",
+                                "Yes. Both primitive and component modules have zero external assets.",
+                                theme,
+                            )
+                        },
+                    )
+                },
+            )
+        })
+    })
+}

@@ -1,0 +1,8 @@
+/// Styling tokens for AspectRatio.
+namespace blood_ui.components.aspect_ratio
+
+/// Computes proportional height from `width` and `ratio` (width / height).
+pub fn height_for(width: f32, ratio: f32) -> f32 {
+    if ratio <= 0.0 { return width }
+    (width / ratio).max(0.0)
+}

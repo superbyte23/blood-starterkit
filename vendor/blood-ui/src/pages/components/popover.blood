@@ -1,0 +1,38 @@
+/// `/docs/components/popover` — Popover documentation page.
+namespace blood_ui.pages.docs
+
+pub fn popover_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Popover))
+    component_page_frame(
+        mut v,
+        .Popover,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("popover_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.popover.default_demo(mut v, open, theme, copy_target == .Some(.Demo(.PopoverDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "popover.popover_trigger(mut v, \"p\", \"Open\", open, theme, Msg.Toggle, Msg.Anchor)",
+                "popover.popover_overlay(mut v, \"ov\", open, anchor, 260.0, 108.0, theme, Msg.Close, |mut v| {",
+                "    v.text(\"body\", \"Popover content\", st)",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "PopoverState", "Headless open/closed state", theme, compact)
+            api_row(mut v, "r2", "popover_trigger", "Inline trigger capturing anchor rect", theme, compact)
+            api_row(mut v, "r3", "popover_overlay", "Root-mounted floating panel with backdrop & Escape", theme, compact)
+        },
+    )
+}

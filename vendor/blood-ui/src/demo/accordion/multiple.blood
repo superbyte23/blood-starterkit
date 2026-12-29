@@ -1,0 +1,80 @@
+/// Accordion demo: bordered container allowing multiple open items plus a disabled row.
+namespace blood_ui.demo.accordion
+
+pub fn multiple_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: ui.kit.AccordionState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "accordion_multiple_card", "Bordered (multiple)", theme, copied, |mut v| {
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 420.0 }, |mut v| {
+            blood_ui.components.accordion.accordion(
+                mut v,
+                "multi",
+                blood_ui.components.accordion.AccordionProps { variant: .Bordered },
+                theme,
+                |mut v| {
+                    blood_ui.components.accordion.accordion_section(
+                        mut v,
+                        "item_0",
+                        "General settings",
+                        0u64,
+                        state,
+                        blood_ui.components.accordion.AccordionItemProps { variant: .Bordered },
+                        theme,
+                        blood_ui.main.Msg.ToggleMultiAccordion(0u64),
+                        |mut v| {
+                            blood_ui.components.accordion.accordion_text(
+                                mut v,
+                                "copy",
+                                "Keep multiple sections expanded side by side without collapsing siblings.",
+                                theme,
+                            )
+                        },
+                    )
+                    blood_ui.components.accordion.accordion_section(
+                        mut v,
+                        "item_1",
+                        "Keyboard navigation",
+                        1u64,
+                        state,
+                        blood_ui.components.accordion.AccordionItemProps { variant: .Bordered },
+                        theme,
+                        blood_ui.main.Msg.ToggleMultiAccordion(1u64),
+                        |mut v| {
+                            blood_ui.components.accordion.accordion_text(
+                                mut v,
+                                "copy",
+                                "Tab moves focus across triggers with focus_for ring binding built in.",
+                                theme,
+                            )
+                        },
+                    )
+                    blood_ui.components.accordion.accordion_section(
+                        mut v,
+                        "item_2",
+                        "Billing (disabled)",
+                        2u64,
+                        state,
+                        blood_ui.components.accordion.AccordionItemProps {
+                            variant: .Bordered
+                            disabled: true
+                            show_divider: false
+                        },
+                        theme,
+                        blood_ui.main.Msg.ToggleMultiAccordion(2u64),
+                        |mut v| {
+                            blood_ui.components.accordion.accordion_text(
+                                mut v,
+                                "copy",
+                                "Disabled items emit DISABLED flags and ignore input routing.",
+                                theme,
+                            )
+                        },
+                    )
+                },
+            )
+        })
+    })
+}

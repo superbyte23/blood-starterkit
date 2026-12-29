@@ -1,0 +1,125 @@
+/// shadcn/ui-style Select dropdown built on `blood_ui.primitives.select`.
+///
+/// Renders `select_trigger` inline (zero layout shift) and mounts `select_overlay` inside the
+/// app root `stack` so options float above surrounding content and dismiss on outside click or Escape.
+namespace blood_ui.components.select
+
+/// Emits a select trigger button showing the current value or placeholder.
+/// Captures the trigger's exact screen rect and toggles atomically via `on_toggle_at` on pointer
+/// press, while `on_toggle` handles keyboard activation (`Enter` / `Space`).
+pub fn select_trigger<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    value_label: str,
+    placeholder: str,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move on_toggle: Msg,
+    on_toggle_at: |ui.Rect| -> Msg,
+) {
+    let is_placeholder = value_label == ""
+    let shown = if is_placeholder { placeholder } else { value_label }
+    v.stack(key, ui.Box { w: .Fill, h: .Fixed { pt: TRIGGER_H } }, |mut v| {
+        let owner = v.scope_id().child("action")
+        let st = v.style(trigger_style(theme, owner))
+        v.button_box("action", shown, .Fill, .Fill, st, move on_toggle)
+        let flags = if open { ui.EXPANDED } else { 0u8 }
+        v.describe(flags, shown)
+        v.on_input(|move ev| {
+            match ev.kind {
+                ui.InputKind.Down { button: .Left, clicks: _ } => .Send(on_toggle_at(ev.rect))
+                _ => .Pass
+            }
+        })
+        v.row("overlay", ui.Box {
+            w: .Fill
+            h: .Fill
+            align: .Center
+            justify: .SpaceBetween
+            gap: 8.0
+            pad: blood_ui.styles.spacing.px(12.0)
+        }, |mut v| {
+            v.decorative()
+            v.text_box("value", shown, .Fill, .Hug, v.style(value_style(is_placeholder, theme)))
+            blood_ui.components.icon.icon(mut v, "chevron", .ChevronsUpDown, ICON_SIZE, theme.muted_foreground)
+        })
+    })
+}
+
+/// Emits a single option row inside a `select_overlay` menu.
+pub fn select_item<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    selected: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move on_select: Msg,
+) {
+    v.stack(key, ui.Box { w: .Fill, h: .Fixed { pt: ITEM_H } }, |mut v| {
+        let owner = v.scope_id().child("action")
+        let st = v.style(item_style(selected, theme, owner))
+        v.button_box("action", label, .Fill, .Fill, st, move on_select)
+        let flags = if selected { ui.CHECKED } else { 0u8 }
+        v.describe(flags, label)
+        v.row("overlay", ui.Box {
+            w: .Fill
+            h: .Fill
+            align: .Center
+            justify: .SpaceBetween
+            gap: 8.0
+            pad: blood_ui.styles.spacing.px(10.0)
+        }, |mut v| {
+            v.decorative()
+            v.text_box("label", label, .Fill, .Hug, v.style(item_label_style(selected, theme)))
+            if selected {
+                blood_ui.components.icon.icon(mut v, "check", .Check, 14.0, theme.popover_foreground)
+            }
+        })
+    })
+}
+
+/// Emits a full-viewport floating overlay anchored to `anchor` when `open` is `true`.
+/// Mount inside the app root `stack` so siblings never shift and popups never clip.
+pub fn select_overlay<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    anchor: ui.Rect,
+    est_h: f32,
+    theme: blood_ui.styles.theme.Theme,
+    move on_dismiss: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    if !open {
+        let _ = move on_dismiss
+        return
+    }
+    let vw = v.width()
+    let vh = v.height()
+    let panel_w = if anchor.w > 0.0 { anchor.w.max(160.0) } else { DEFAULT_W }
+    let (px, py) = blood_ui.styles.box.overlay_pos(anchor, panel_w, est_h, vw, vh, 6.0, false, 12.0)
+    let root_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: true
+        bg: .Some(ui.Color.clear())
+    })
+    let backdrop_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        pad: ui.Insets.zero()
+    })
+    let pos_st = v.style(ui.Style {
+        pad: ui.Insets { left: px, top: py, right: 0.0, bottom: 0.0 }
+    })
+    let st = v.style(list_style(theme))
+    let rg = v.open_stack(key, ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: vh }, style: root_st })
+    defer { v.end(move rg) }
+    v.rect("backdrop", ui.Box { w: .Fill, h: .Fill, style: backdrop_st })
+    v.on_click(on_dismiss.clone())
+    v.decorative()
+    let pg = v.open_col("pos", ui.Box { w: .Hug, h: .Hug, style: pos_st })
+    defer { v.end(move pg) }
+    let lg = v.open_col("panel", ui.Box { w: .Fixed { pt: panel_w }, h: .Hug, gap: 2.0, style: st })
+    defer { v.end(move lg) }
+    v.key(.Escape, ui.Mods {}, on_dismiss.clone())
+    body(mut v)
+}

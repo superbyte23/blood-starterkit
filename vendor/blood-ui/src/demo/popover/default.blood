@@ -1,0 +1,36 @@
+/// Default interactive demo for `popover`.
+namespace blood_ui.demo.popover
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "popover_default_card", "Anchored panel", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.popover.popover_trigger(
+            mut v, "pop", "Open popover", open, theme,
+            blood_ui.main.Msg.TogglePopover,
+            |r| blood_ui.main.Msg.TogglePopoverAt(blood_ui.main.AnchorRect.from_rect(r)),
+        )
+    })
+}
+
+/// Root-mounted floating overlay for the popover demo (zero layout shift).
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    anchor: ui.Rect,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let title_st = blood_ui.demo.text_style(mut v, 14.0, ui.FACE_SEMIBOLD, theme.popover_foreground)
+    let desc_st = blood_ui.demo.text_style(mut v, 12.5, ui.FACE_REGULAR, theme.muted_foreground)
+    blood_ui.components.popover.popover_overlay(
+        mut v, "popover_demo_overlay", open, anchor, 260.0, 108.0, theme,
+        blood_ui.main.Msg.SetPopoverOpen(false),
+        |mut v| {
+            v.text("title", "Dimensions", title_st)
+            v.text_box("desc", "Adjust the width and height of the overlay panel.", .Fill, .Hug, desc_st)
+        },
+    )
+}

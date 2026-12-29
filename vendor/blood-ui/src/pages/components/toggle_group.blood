@@ -1,0 +1,36 @@
+/// `/docs/components/toggle-group` — Toggle Group documentation page.
+namespace blood_ui.pages.docs
+
+pub fn toggle_group_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.toggle_group.ToggleGroupState,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.ToggleGroup))
+    component_page_frame(
+        mut v,
+        .ToggleGroup,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("toggle_group_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.toggle_group.default_demo(mut v, state, theme, copy_target == .Some(.Demo(.ToggleGroupDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "toggle_group.toggle_group(mut v, \"fmt\", |mut v| {",
+                "    toggle_group.toggle_group_item(mut v, \"b\", \"B\", 0, st, props, theme, Msg.Toggle(0))",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "ToggleGroupState", "64-bit bitmask state with Single/Multiple mode", theme, compact)
+            api_row(mut v, "r2", "toggle_group_item", "Toggle wired to group bitmask", theme, compact)
+        },
+    )
+}

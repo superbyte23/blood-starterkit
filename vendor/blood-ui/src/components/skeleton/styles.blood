@@ -1,0 +1,18 @@
+/// Styling tokens for Skeleton loading placeholders.
+namespace blood_ui.components.skeleton
+
+priv fn rounded_style(radius: f32, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.muted)
+        radius
+        corners: .Rounded
+    }
+}
+
+priv fn circle_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.muted)
+        radius: blood_ui.styles.radius.FULL
+        corners: .Circle
+    }
+}

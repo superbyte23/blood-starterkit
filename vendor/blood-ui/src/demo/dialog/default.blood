@@ -1,0 +1,88 @@
+/// Dialog demo: modal edit dialog with header, details card, and Escape/backdrop dismissal.
+namespace blood_ui.demo.dialog
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    let hint_st = blood_ui.demo.text_style(mut v, 12.5, ui.FACE_REGULAR, theme.muted_foreground)
+    blood_ui.demo.preview_card(mut v, "dialog_default_card", "Default", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.col("controls", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+            blood_ui.components.dialog.dialog_trigger(
+                mut v,
+                "open_btn",
+                "Open dialog",
+                .Outline,
+                theme,
+                blood_ui.main.Msg.SetDefaultDialog(true),
+            )
+            v.text("hint", "Escape or click outside to close", hint_st)
+        })
+    })
+}
+
+/// Full-viewport overlay mounted at the app root while `state.open` is `true`.
+pub fn default_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.dialog.DialogState,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.dialog.dialog_from_state(
+        mut v,
+        "default_dialog",
+        state,
+        .Default,
+        .Md,
+        true,
+        theme,
+        blood_ui.main.Msg.SetDefaultDialog(false),
+        |mut v| {
+            blood_ui.components.dialog.dialog_header(
+                mut v,
+                "header",
+                "Edit workspace",
+                "Update your workspace settings. Changes apply immediately across connected views.",
+                theme,
+            )
+            let row_st = v.style(blood_ui.styles.box.surface(
+                theme.muted,
+                theme.border,
+                1.0,
+                blood_ui.styles.radius.LG,
+                .Rounded,
+                blood_ui.styles.spacing.pxy(blood_ui.styles.spacing.S3, blood_ui.styles.spacing.S2_5),
+            ))
+            let label_st = blood_ui.demo.text_style(mut v, 12.5, ui.FACE_REGULAR, theme.muted_foreground)
+            let value_st = blood_ui.demo.text_style(mut v, 13.5, ui.FACE_MEDIUM, theme.foreground)
+            v.col("details", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
+                v.row("workspace_row", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, style: row_st }, |mut v| {
+                    v.text("label", "Workspace", label_st)
+                    v.text("value", "BloodUI Core", value_st)
+                })
+                v.row("visibility_row", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, style: row_st }, |mut v| {
+                    v.text("label", "Visibility", label_st)
+                    blood_ui.components.badge.badge(mut v, "vis_badge", "Public", .Secondary, theme)
+                })
+            })
+            blood_ui.components.dialog.dialog_footer(mut v, "footer", |mut v| {
+                blood_ui.components.button.button(
+                    mut v,
+                    "cancel",
+                    "Cancel",
+                    blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.SetDefaultDialog(false),
+                )
+                blood_ui.components.button.button(
+                    mut v,
+                    "save",
+                    "Save changes",
+                    blood_ui.components.button.ButtonProps { variant: .Default, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.SetDefaultDialog(false),
+                )
+            })
+        },
+    )
+}

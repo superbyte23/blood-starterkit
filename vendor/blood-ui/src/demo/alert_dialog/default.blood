@@ -1,0 +1,31 @@
+/// Default interactive demo for `alert_dialog`.
+namespace blood_ui.demo.alert_dialog
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "alert_dialog_default_card", "Destructive confirmation", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.button.button(
+            mut v, "open_alert", "Delete project",
+            blood_ui.components.button.ButtonProps { variant: .Destructive, size: .Md },
+            theme, blood_ui.main.Msg.SetAlertDialogOpen(true),
+        )
+    })
+}
+
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.alert_dialog.alert_dialog(
+        mut v, "alert_dialog_demo", open,
+        "Delete project?",
+        "This permanently removes your workspace and all local snapshots.",
+        "Cancel", "Delete", true, theme,
+        blood_ui.main.Msg.SetAlertDialogOpen(false),
+        blood_ui.main.Msg.SetAlertDialogOpen(false),
+    )
+}

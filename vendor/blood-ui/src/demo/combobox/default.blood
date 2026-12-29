@@ -1,0 +1,56 @@
+/// Default interactive demo for `combobox`.
+namespace blood_ui.demo.combobox
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    selected: u64,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    let opts = ["Blood", "Rust", "Zig", "Odin", "Gleam"]
+    let current = opts[if selected > 4u64 { 4u64 } else { selected }]
+    blood_ui.demo.preview_card(mut v, "combobox_default_card", "Searchable select", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 280.0 }, |mut v| {
+            blood_ui.components.combobox.combobox_trigger(
+                mut v, "trigger", current, "Select language...", open, theme,
+                blood_ui.main.Msg.ToggleCombobox,
+                |r| blood_ui.main.Msg.ToggleComboboxAt(blood_ui.main.AnchorRect.from_rect(r)),
+            )
+        })
+    })
+}
+
+/// Root-mounted floating overlay for the combobox demo (zero layout shift).
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    anchor: ui.Rect,
+    selected: u64,
+    query: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let opts = ["Blood", "Rust", "Zig", "Odin", "Gleam"]
+    blood_ui.components.combobox.combobox_overlay(
+        mut v, "combobox_demo_overlay", open, anchor, "Search language...", query, theme,
+        |move q| blood_ui.main.Msg.ComboboxQuery(move q),
+        blood_ui.main.Msg.SetComboboxOpen(false),
+        |mut v| {
+            let hits = 0u64
+            let ix = 0u64
+            for opt in opts {
+                if blood_ui.primitives.combobox.matches_query(query, opt) {
+                    blood_ui.components.select.select_item(
+                        mut v, "opt_${ix}", opt, ix == selected, theme,
+                        blood_ui.main.Msg.SelectComboboxItem(ix),
+                    )
+                    hits += 1u64
+                }
+                ix += 1u64
+            }
+            if hits == 0u64 {
+                blood_ui.components.combobox.combobox_empty(mut v, "empty", "No results found.", theme)
+            }
+        },
+    )
+}

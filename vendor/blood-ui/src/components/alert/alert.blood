@@ -1,0 +1,42 @@
+/// shadcn/ui-style inline Alert banner.
+namespace blood_ui.components.alert
+
+/// Semantic tone of an alert callout.
+@derive(Eq, Show, Copy)
+pub enum AlertVariant {
+    Default
+    Destructive
+    Success
+    Info
+}
+
+/// Default Lucide icon for each alert variant.
+pub fn variant_icon(variant: AlertVariant) -> blood_ui.components.icon.LucideIcon {
+    match variant {
+        AlertVariant.Default => .Sparkles
+        AlertVariant.Destructive => .AlertTriangle
+        AlertVariant.Success => .CircleCheck
+        AlertVariant.Info => .Info
+    }
+}
+
+/// Emits an inline callout banner with icon, title, and optional description.
+pub fn alert<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    description: str,
+    variant: AlertVariant,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let p = palette(variant, theme)
+    v.row(key, ui.Box { w: .Fill, h: .Hug, align: .Start, gap: GAP, style: v.style(box_style(p)) }, |mut v| {
+        blood_ui.components.icon.icon(mut v, "icon", variant_icon(variant), ICON_SIZE, p.icon_fg)
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: TEXT_GAP }, |mut v| {
+            v.text_box("title", title, .Fill, .Hug, v.style(title_style(p)))
+            if description != "" {
+                v.text_box("description", description, .Fill, .Hug, v.style(description_style(p)))
+            }
+        })
+    })
+}

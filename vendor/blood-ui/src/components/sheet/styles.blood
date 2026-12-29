@@ -1,0 +1,141 @@
+/// Styling tokens, metrics, palette resolution, and `ui.Style` builders for Sheet.
+namespace blood_ui.components.sheet
+
+pub const DEFAULT_WIDTH: f32 = 300.0
+pub const DEFAULT_HEIGHT: f32 = 280.0
+pub const MIN_WIDTH: f32 = 220.0
+pub const MIN_HEIGHT: f32 = 160.0
+pub const COMPACT_PEEK: f32 = 40.0
+pub const SLIDE_OPEN_S: f32 = 0.28
+pub const SLIDE_CLOSE_S: f32 = 0.22
+
+pub const PANEL_PAD: f32 = blood_ui.styles.spacing.S6
+pub const PANEL_GAP: f32 = blood_ui.styles.spacing.S4
+pub const HEADER_GAP: f32 = blood_ui.styles.spacing.S1_5
+pub const FOOTER_GAP: f32 = blood_ui.styles.spacing.S2
+pub const CLOSE_CLEARANCE: f32 = blood_ui.styles.spacing.S8
+
+pub const TITLE_FONT_PT: f32 = blood_ui.styles.typography.LG
+pub const DESCRIPTION_FONT_PT: f32 = blood_ui.styles.typography.BASE
+
+pub const SCRIM_ALPHA_LIGHT: f32 = 0.42
+pub const SCRIM_ALPHA_DARK: f32 = 0.68
+
+pub const SHADOW_BLUR: f32 = 6.0
+pub const SHADOW_ALPHA_LIGHT: f32 = 0.04
+pub const SHADOW_ALPHA_DARK: f32 = 0.12
+
+/// Resolved colors for a sheet overlay.
+@derive(Copy)
+pub struct SheetPalette {
+    pub scrim: ui.Color
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub muted_fg: ui.Color
+    pub border: ui.Color
+    pub shadow_alpha: f32
+}
+
+/// Pure token mapping so tests can verify light/dark colors without rendering.
+pub fn palette(theme: blood_ui.styles.theme.Theme) -> SheetPalette {
+    let is_dark = theme.mode is .Dark
+    let scrim_alpha = if is_dark { SCRIM_ALPHA_DARK } else { SCRIM_ALPHA_LIGHT }
+    let shadow_alpha = if is_dark { SHADOW_ALPHA_DARK } else { SHADOW_ALPHA_LIGHT }
+    SheetPalette {
+        scrim: ui.Color.srgb(0u8, 0u8, 0u8, scrim_alpha)
+        bg: theme.popover
+        fg: theme.popover_foreground
+        muted_fg: theme.muted_foreground
+        border: theme.border
+        shadow_alpha
+    }
+}
+
+/// Clamps horizontal sheet width so a strip of backdrop stays clickable on narrow viewports.
+pub fn panel_width(target_w: f32, viewport_w: f32) -> f32 {
+    if viewport_w <= 0.0 {
+        return target_w
+    }
+    let avail = (viewport_w - COMPACT_PEEK).max(0.0)
+    if avail <= 0.0 {
+        return viewport_w
+    }
+    let clamped = target_w.min(avail)
+    if avail < MIN_WIDTH { avail } else { clamped.max(MIN_WIDTH) }
+}
+
+/// Clamps vertical sheet height so a strip of backdrop stays clickable on short viewports.
+pub fn panel_height(target_h: f32, viewport_h: f32) -> f32 {
+    if viewport_h <= 0.0 {
+        return target_h
+    }
+    let avail = (viewport_h - COMPACT_PEEK).max(0.0)
+    if avail <= 0.0 {
+        return viewport_h
+    }
+    let clamped = target_h.min(avail)
+    if avail < MIN_HEIGHT { avail } else { clamped.max(MIN_HEIGHT) }
+}
+
+/// Viewport padding placing the sheet panel flush against `side` when settled open.
+pub fn position_insets(
+    side: SheetSide,
+    vw: f32,
+    vh: f32,
+    panel_w: f32,
+    panel_h: f32,
+) -> ui.Insets {
+    match side {
+        SheetSide.Left => ui.Insets { left: 0.0, top: 0.0, right: (vw - panel_w).max(0.0), bottom: 0.0 }
+        SheetSide.Right => ui.Insets { left: (vw - panel_w).max(0.0), top: 0.0, right: 0.0, bottom: 0.0 }
+        SheetSide.Top => ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: (vh - panel_h).max(0.0) }
+        SheetSide.Bottom => ui.Insets { left: 0.0, top: (vh - panel_h).max(0.0), right: 0.0, bottom: 0.0 }
+    }
+}
+
+/// Animated viewport padding for `Right` / `Bottom` sheets sliding smoothly at progress `p`.
+pub fn slide_insets(
+    side: SheetSide,
+    vw: f32,
+    vh: f32,
+    panel_w: f32,
+    panel_h: f32,
+    p: f32,
+) -> ui.Insets {
+    let clamped = std.f32.clamp(p, 0.0, 1.0)
+    match side {
+        SheetSide.Left => ui.Insets.zero()
+        SheetSide.Right => ui.Insets { left: (vw - panel_w * clamped).max(0.0), top: 0.0, right: 0.0, bottom: 0.0 }
+        SheetSide.Top => ui.Insets.zero()
+        SheetSide.Bottom => ui.Insets { left: 0.0, top: (vh - panel_h * clamped).max(0.0), right: 0.0, bottom: 0.0 }
+    }
+}
+
+priv fn panel_style(p: SheetPalette, side: SheetSide) -> ui.Style {
+    let dy = match side {
+        SheetSide.Top => 2.0
+        SheetSide.Bottom => -2.0
+        _ => 0.0
+    }
+    ui.Style {
+        blocks_input: true
+        bg: .Some(p.bg)
+        shadow_blur: SHADOW_BLUR
+        shadow_dy: dy
+        shadow_alpha: p.shadow_alpha
+    }
+}
+
+priv fn title_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.text(
+        blood_ui.styles.typography.semibold(TITLE_FONT_PT),
+        theme.popover_foreground,
+    )
+}
+
+priv fn description_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(DESCRIPTION_FONT_PT),
+        theme.muted_foreground,
+    )
+}

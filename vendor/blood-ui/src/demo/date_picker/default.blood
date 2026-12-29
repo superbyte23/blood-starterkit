@@ -1,0 +1,35 @@
+/// Default interactive demo for `date_picker`.
+namespace blood_ui.demo.date_picker
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    state: blood_ui.primitives.calendar.CalendarState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "date_picker_default_card", "Trigger + calendar", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.date_picker.date_picker_trigger(
+            mut v, "dp", open, state, theme,
+            blood_ui.main.Msg.ToggleDatePicker,
+            |r| blood_ui.main.Msg.ToggleDatePickerAt(blood_ui.main.AnchorRect.from_rect(r)),
+        )
+    })
+}
+
+/// Root-mounted floating overlay for the date picker demo (zero layout shift).
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    anchor: ui.Rect,
+    state: blood_ui.primitives.calendar.CalendarState,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.date_picker.date_picker_overlay(
+        mut v, "date_picker_demo_overlay", open, anchor, state, theme,
+        blood_ui.main.Msg.SetDatePickerOpen(false),
+        blood_ui.main.Msg.CalendarPrevMonth,
+        blood_ui.main.Msg.CalendarNextMonth,
+        |d| blood_ui.main.Msg.CalendarSelectDay(d),
+    )
+}

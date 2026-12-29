@@ -1,0 +1,39 @@
+/// `/docs/components/pagination` — Pagination documentation page.
+namespace blood_ui.pages.docs
+
+pub fn pagination_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    page: u64,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Pagination))
+    component_page_frame(
+        mut v,
+        .Pagination,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("pagination_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.pagination.default_demo(mut v, page, theme, copy_target == .Some(.Demo(.PaginationDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "pagination.pagination(mut v, \"pg\", |mut v| {",
+                "    pagination.pagination_previous(mut v, \"prev\", page == 1, theme, Msg.Page(page - 1))",
+                "    pagination.pagination_link(mut v, \"p1\", \"1\", page == 1, theme, Msg.Page(1))",
+                "    pagination.pagination_next(mut v, \"next\", page == 5, theme, Msg.Page(page + 1))",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "pagination", "Horizontal container", theme, compact)
+            api_row(mut v, "r2", "pagination_link", "Active Outline or Ghost page button", theme, compact)
+            api_row(mut v, "r3", "pagination_previous / next", "Icon-paired step controls", theme, compact)
+        },
+    )
+}

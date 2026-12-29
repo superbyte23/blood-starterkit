@@ -1,0 +1,182 @@
+/// Shared demo layout helpers used by `src/demo/{component}/{demo}.blood`.
+namespace blood_ui.demo
+
+pub const DEMO_H: f32 = 98.0
+pub const CARD_DEMO_H: f32 = 174.0
+pub const SWITCH_DEMO_H: f32 = 150.0
+pub const GRID_GAP: f32 = 30.0
+
+pub fn text_style<M>(
+    mut v: ui.View<M>,
+    size_pt: f32,
+    face: u8,
+    color: ui.Color,
+) -> ui.StyleId {
+    v.style(ui.Style {
+        font: ui.Font.sized(size_pt, face)
+        color: .Some(color)
+    })
+}
+
+pub fn centered_style<M>(
+    mut v: ui.View<M>,
+    size_pt: f32,
+    face: u8,
+    color: ui.Color,
+) -> ui.StyleId {
+    v.style(ui.Style {
+        font: ui.Font.aligned(size_pt, face, .Center)
+        color: .Some(color)
+    })
+}
+
+priv fn demo_from_card_key(key: str) -> Option<blood_ui.pages.routes.DocDemo> {
+    match key {
+        "accordion_default_card" => .Some(.AccordionDefault)
+        "accordion_multiple_card" => .Some(.AccordionMultiple)
+        "badge_context_card" => .Some(.BadgeContext)
+        "badge_variants_card" => .Some(.BadgeVariants)
+        "btn_default_card" => .Some(.ButtonDefault)
+        "btn_destructive_card" => .Some(.ButtonDestructive)
+        "btn_disabled_card" => .Some(.ButtonDisabled)
+        "btn_full_card" => .Some(.ButtonFullWidth)
+        "btn_ghost_card" => .Some(.ButtonGhost)
+        "btn_outline_card" => .Some(.ButtonOutline)
+        "btn_secondary_card" => .Some(.ButtonSecondary)
+        "btn_sizes_card" => .Some(.ButtonSizes)
+        "card_starter_card" => .Some(.CardComposed)
+        "card_plan_card" => .Some(.CardWithAction)
+        "dialog_default_card" => .Some(.DialogDefault)
+        "dialog_destructive_card" => .Some(.DialogDestructive)
+        "divider_plain_card" => .Some(.DividerHairline)
+        "divider_labeled_card" => .Some(.DividerLabeled)
+        "sheet_default_card" => .Some(.SheetDefault)
+        "sheet_sides_card" => .Some(.SheetSides)
+        "switch_notifications_card" => .Some(.SwitchNotifications)
+        "switch_privacy_card" => .Some(.SwitchPrivacy)
+        "toast_default_card" => .Some(.ToastDefault)
+        "toast_variants_card" => .Some(.ToastVariants)
+        "alert_default_card" => .Some(.AlertDefault)
+        "alert_dialog_default_card" => .Some(.AlertDialogDefault)
+        "aspect_ratio_default_card" => .Some(.AspectRatioDefault)
+        "avatar_default_card" => .Some(.AvatarDefault)
+        "breadcrumb_default_card" => .Some(.BreadcrumbDefault)
+        "calendar_default_card" => .Some(.CalendarDefault)
+        "checkbox_default_card" => .Some(.CheckboxDefault)
+        "combobox_default_card" => .Some(.ComboboxDefault)
+        "context_menu_default_card" => .Some(.ContextMenuDefault)
+        "date_picker_default_card" => .Some(.DatePickerDefault)
+        "drawer_default_card" => .Some(.DrawerDefault)
+        "dropdown_menu_default_card" => .Some(.DropdownMenuDefault)
+        "empty_default_card" => .Some(.EmptyDefault)
+        "hover_card_default_card" => .Some(.HoverCardDefault)
+        "input_default_card" => .Some(.InputDefault)
+        "input_otp_default_card" => .Some(.InputOtpDefault)
+        "kbd_default_card" => .Some(.KbdDefault)
+        "label_default_card" => .Some(.LabelDefault)
+        "pagination_default_card" => .Some(.PaginationDefault)
+        "popover_default_card" => .Some(.PopoverDefault)
+        "progress_default_card" => .Some(.ProgressDefault)
+        "radio_group_default_card" => .Some(.RadioGroupDefault)
+        "scroll_area_default_card" => .Some(.ScrollAreaDefault)
+        "select_default_card" => .Some(.SelectDefault)
+        "skeleton_default_card" => .Some(.SkeletonDefault)
+        "slider_default_card" => .Some(.SliderDefault)
+        "spinner_default_card" => .Some(.SpinnerDefault)
+        "table_default_card" => .Some(.TableDefault)
+        "tabs_default_card" => .Some(.TabsDefault)
+        "textarea_default_card" => .Some(.TextareaDefault)
+        "toggle_default_card" => .Some(.ToggleDefault)
+        "toggle_group_default_card" => .Some(.ToggleGroupDefault)
+        "tooltip_default_card" => .Some(.TooltipDefault)
+        _ => .None
+    }
+}
+
+/// Renders a demo title with a copy button aligned on the right edge.
+/// Flips the icon from `.Copy` to `.Check` while `copied` is `true`.
+pub fn demo_title_row(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    title: str,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    let title_st = text_style(mut v, blood_ui.pages.docs.DOC_TOPIC_PT, ui.FACE_SEMIBOLD, theme.foreground)
+    v.row("title_row", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 12.0 }, |mut v| {
+        v.text("title", title, title_st)
+        match demo_from_card_key(key) {
+            .Some(demo) => {
+                let ic: blood_ui.components.icon.LucideIcon = if copied { .Check } else { .Copy }
+                let label = if copied { "Copied ${title} demo" } else { "Copy ${title} demo" }
+                blood_ui.components.button.icon_button(
+                    mut v,
+                    "copy_demo",
+                    label,
+                    ic,
+                    blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.CopyDemoPrompt(demo),
+                )
+            }
+            .None => {}
+        }
+    })
+}
+
+/// Bordered preview tile with the title rendered above and outside the frame, and the live
+/// demo top-anchored with hugging height so expanding components grow smoothly downward.
+pub fn preview_card_top(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    title: str,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+    body: |mut ui.View<blood_ui.main.Msg>| -> (),
+) {
+    v.col("${key}_wrap", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }, |mut v| {
+        demo_title_row(mut v, key, title, theme, copied)
+        blood_ui.components.card.card(mut v, key, theme, |mut v| {
+            blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                v.row("demo", ui.Box {
+                    w: .Fill
+                    h: .Hug
+                    align: .Start
+                    justify: .Center
+                    gap: 10.0
+                }, |mut v| {
+                    body(mut v)
+                })
+            })
+        })
+    })
+}
+
+/// Bordered preview tile with the title rendered above and outside the frame, and the live
+/// demo centered inside. Composes the library's own `card` primitive.
+pub fn preview_card(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    title: str,
+    theme: blood_ui.styles.theme.Theme,
+    content_h: f32,
+    copied: bool,
+    body: |mut ui.View<blood_ui.main.Msg>| -> (),
+) {
+    v.col("${key}_wrap", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }, |mut v| {
+        demo_title_row(mut v, key, title, theme, copied)
+        blood_ui.components.card.card(mut v, key, theme, |mut v| {
+            blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                v.row("demo", ui.Box {
+                    w: .Fill
+                    h: .Fixed { pt: content_h }
+                    align: .Center
+                    justify: .Center
+                    gap: 10.0
+                }, |mut v| {
+                    body(mut v)
+                })
+            })
+        })
+    })
+}

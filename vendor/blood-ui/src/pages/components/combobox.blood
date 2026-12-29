@@ -1,0 +1,43 @@
+/// `/docs/components/combobox` — Combobox documentation page.
+namespace blood_ui.pages.docs
+
+pub fn combobox_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    selected: u64,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Combobox))
+    component_page_frame(
+        mut v,
+        .Combobox,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("combobox_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.combobox.default_demo(mut v, open, selected, theme, copy_target == .Some(.Demo(.ComboboxDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "// Inline trigger (never shifts siblings)",
+                "combobox.combobox_trigger(mut v, \"t\", current, \"Pick...\", open, theme, Msg.Toggle, Msg.Anchor)",
+                "",
+                "// Root-mounted floating overlay",
+                "combobox.combobox_overlay(mut v, \"c\", open, anchor, \"Filter...\", query, theme, Msg.Query, Msg.Close, |mut v| {",
+                "    select.select_item(mut v, \"i0\", \"Blood\", true, theme, Msg.Choose(0))",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "combobox_trigger", "Inline button capturing anchor rect on press", theme, compact)
+            api_row(mut v, "r2", "combobox_overlay", "Root-mounted floating popup with search input", theme, compact)
+            api_row(mut v, "r3", "matches_query", "Case-insensitive substring filter", theme, compact)
+            api_row(mut v, "r4", "combobox_empty", "Empty-results placeholder row", theme, compact)
+        },
+    )
+}

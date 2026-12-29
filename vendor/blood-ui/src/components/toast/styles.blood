@@ -1,0 +1,107 @@
+/// Styling tokens, palette resolution, and `ui.Style` builders for Toast.
+namespace blood_ui.components.toast
+
+/// Resolved colors for a toast notification.
+@derive(Copy)
+pub struct ToastPalette {
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub desc_fg: ui.Color
+    pub border: ui.Color
+    pub icon_bg: ui.Color
+    pub icon_fg: ui.Color
+}
+
+/// Pure token mapping so tests can verify light/dark contrast without rendering.
+pub fn palette(variant: ToastVariant, theme: blood_ui.styles.theme.Theme) -> ToastPalette {
+    match variant {
+        ToastVariant.Default => ToastPalette {
+            bg: theme.popover
+            fg: theme.popover_foreground
+            desc_fg: theme.muted_foreground
+            border: theme.border
+            icon_bg: theme.secondary
+            icon_fg: theme.foreground
+        }
+        ToastVariant.Success => {
+            let (icon_bg, icon_fg) = match theme.mode {
+                blood_ui.styles.theme.Mode.Light => (
+                    ui.Color.from_rgb(0xecfdf5u32, 1.0),
+                    ui.Color.from_rgb(0x059669u32, 1.0),
+                )
+                blood_ui.styles.theme.Mode.Dark => (
+                    ui.Color.from_rgb(0x064e3bu32, 1.0),
+                    ui.Color.from_rgb(0x34d399u32, 1.0),
+                )
+            }
+            ToastPalette {
+                bg: theme.popover
+                fg: theme.popover_foreground
+                desc_fg: theme.muted_foreground
+                border: theme.border
+                icon_bg: icon_bg
+                icon_fg: icon_fg
+            }
+        }
+        ToastVariant.Destructive => ToastPalette {
+            bg: theme.popover
+            fg: theme.popover_foreground
+            desc_fg: theme.muted_foreground
+            border: theme.destructive
+            icon_bg: theme.destructive
+            icon_fg: theme.destructive_foreground
+        }
+    }
+}
+
+/// Toast geometry constants (points).
+pub const TOAST_RADIUS: f32 = blood_ui.styles.radius.XL
+pub const TOAST_PAD_X: f32 = blood_ui.styles.spacing.S4
+pub const TOAST_PAD_Y: f32 = blood_ui.styles.spacing.S3
+pub const TOAST_GAP: f32 = blood_ui.styles.spacing.S3
+pub const TOAST_TEXT_GAP: f32 = blood_ui.styles.spacing.S0_5
+pub const TOAST_ICON_BOX: f32 = 24.0
+pub const TOAST_ICON_SIZE: f32 = 14.0
+pub const TOAST_MIN_W: f32 = 260.0
+pub const TOAST_MAX_W: f32 = 380.0
+pub const TOAST_VIEWPORT_PAD: f32 = blood_ui.styles.spacing.S5
+pub const TOAST_TITLE_PT: f32 = blood_ui.styles.typography.BASE
+pub const TOAST_DESC_PT: f32 = blood_ui.styles.typography.SM
+pub const AUTO_DISMISS_MS: u64 = 5_000u64
+pub const AUTO_DISMISS_NS: i64 = 5_000_000_000i64
+
+priv fn container_style(p: ToastPalette) -> ui.Style {
+    blood_ui.styles.box.surface(
+        p.bg,
+        p.border,
+        1.0,
+        TOAST_RADIUS,
+        .Rounded,
+        blood_ui.styles.spacing.pxy(TOAST_PAD_X, TOAST_PAD_Y),
+    )
+}
+
+priv fn icon_badge_style(p: ToastPalette) -> ui.Style {
+    blood_ui.styles.box.surface(
+        p.icon_bg,
+        ui.Color.clear(),
+        0.0,
+        blood_ui.styles.radius.FULL,
+        .Capsule,
+        ui.Insets.zero(),
+    )
+}
+
+priv fn title_style(p: ToastPalette) -> ui.Style {
+    blood_ui.styles.box.text(
+        blood_ui.styles.typography.semibold(TOAST_TITLE_PT),
+        p.fg,
+    )
+}
+
+priv fn desc_style(p: ToastPalette) -> ui.Style {
+    blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(TOAST_DESC_PT),
+        p.desc_fg,
+    )
+}

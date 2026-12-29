@@ -1,0 +1,72 @@
+/// Home page: hero, three stat cards, and a counter + input demo card.
+namespace app.pages.home
+
+pub fn home(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let counter = s.counter
+    let mode_label = s.mode.label()
+    let route_title = s.route.title()
+    let draft_len = s.draft.len()
+    let title_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.semibold(blood_ui.styles.typography.XL),
+        theme.foreground,
+    ))
+    let body_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE),
+        theme.muted_foreground,
+    ))
+    let count_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.semibold(blood_ui.styles.typography.MD),
+        theme.foreground,
+    ))
+    let draft_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(blood_ui.styles.typography.SM),
+        theme.muted_foreground,
+    ))
+    v.col("home_page", ui.Box { w: .Fill, h: .Fill, gap: 18.0 }, |mut v| {
+        v.text("hero_title", "Welcome to your starter", title_st)
+        v.text("hero_body", "Sidebar routes, theme tokens, pure state, headless tests. Edit src/pages and src/components to make it yours.", body_st)
+        v.row("stat_row", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }, |mut v| {
+            app.components.stat_card.stat_card(mut v, "card_counter", "Counter", "${counter}", "Msg.CounterAdd / CounterReset", theme)
+            app.components.stat_card.stat_card(mut v, "card_mode", "Theme", mode_label, "Toggle from the header", theme)
+            app.components.stat_card.stat_card(mut v, "card_route", "Route", route_title, "Sidebar sends Msg.Navigate", theme)
+        })
+        blood_ui.components.card.card(mut v, "demo_card", theme, |mut v| {
+            blood_ui.components.card.card_header(mut v, "header", "Try the loop", "Draw reads State, buttons send Msg, and `on` stays pure and tested.", theme)
+            blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                v.row("cta", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                    blood_ui.components.button.button(
+                        mut v,
+                        "add",
+                        "Add",
+                        blood_ui.components.button.ButtonProps { variant: .Default },
+                        theme,
+                        app.main.Msg.CounterAdd,
+                    )
+                    blood_ui.components.button.button(
+                        mut v,
+                        "reset",
+                        "Reset",
+                        blood_ui.components.button.ButtonProps { variant: .Outline },
+                        theme,
+                        app.main.Msg.CounterReset,
+                    )
+                })
+                v.text("count", "Counter: ${counter}", count_st)
+                blood_ui.components.input.input(
+                    mut v,
+                    "draft",
+                    "Type something...",
+                    s.draft,
+                    blood_ui.components.input.InputProps { size: .Md },
+                    theme,
+                    |move value| app.main.Msg.SetDraft(value),
+                )
+                v.text("draft_note", "Input draft: ${draft_len} chars", draft_st)
+            })
+        })
+    })
+}

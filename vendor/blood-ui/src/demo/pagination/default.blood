@@ -1,0 +1,23 @@
+/// Default interactive demo for `pagination`.
+namespace blood_ui.demo.pagination
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    page: u64,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "pagination_default_card", "Page controls", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        let prev_dis = page <= 1u64
+        let next_dis = page >= 5u64
+        blood_ui.components.pagination.pagination(mut v, "pg", |mut v| {
+            blood_ui.components.pagination.pagination_previous(mut v, "prev", prev_dis, theme, blood_ui.main.Msg.SetPage(if page > 1u64 { page - 1u64 } else { 1u64 }))
+            blood_ui.components.pagination.pagination_link(mut v, "p1", "1", page == 1u64, theme, blood_ui.main.Msg.SetPage(1u64))
+            blood_ui.components.pagination.pagination_link(mut v, "p2", "2", page == 2u64, theme, blood_ui.main.Msg.SetPage(2u64))
+            blood_ui.components.pagination.pagination_link(mut v, "p3", "3", page == 3u64, theme, blood_ui.main.Msg.SetPage(3u64))
+            blood_ui.components.pagination.pagination_ellipsis(mut v, "ell", theme)
+            blood_ui.components.pagination.pagination_link(mut v, "p5", "5", page == 5u64, theme, blood_ui.main.Msg.SetPage(5u64))
+            blood_ui.components.pagination.pagination_next(mut v, "next", next_dis, theme, blood_ui.main.Msg.SetPage(if page < 5u64 { page + 1u64 } else { 5u64 }))
+        })
+    })
+}

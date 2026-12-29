@@ -1,0 +1,48 @@
+/// shadcn/ui-style form Label mapped onto `blood_ui.styles` tokens.
+namespace blood_ui.components.label
+
+/// Configuration for `label`.
+@derive(Copy, Eq)
+pub struct LabelProps {
+    pub variant: LabelVariant = .Default
+    pub required: bool = false
+    pub disabled: bool = false
+}
+
+/// Emits a form label with an optional required asterisk.
+pub fn label<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    text: str,
+    props: LabelProps,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let st = v.style(text_style(props.variant, props.disabled, theme))
+    if !props.required {
+        v.text(key, text, st)
+        return
+    }
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 2.0 }, |mut v| {
+        v.text("text", text, st)
+        let req_st = v.style(required_style(theme))
+        v.text("required", "*", req_st)
+    })
+}
+
+/// Emits a label paired with a muted helper or validation message below it.
+pub fn label_with_hint<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    text: str,
+    hint: str,
+    props: LabelProps,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: LABEL_GAP }, |mut v| {
+        label(mut v, "label", text, props, theme)
+        if hint != "" {
+            let h_st = v.style(hint_style(theme))
+            v.text_box("hint", hint, .Fill, .Hug, h_st)
+        }
+    })
+}

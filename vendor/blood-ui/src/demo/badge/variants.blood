@@ -1,0 +1,26 @@
+/// Badge demo: All four Badge variants.
+namespace blood_ui.demo.badge
+
+pub fn variants_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, compact: bool, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "badge_variants_card", "Variants", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        if compact {
+            v.col("badge_stack", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                v.row("badge_row_a", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                    blood_ui.components.badge.badge(mut v, "badge_default", "Default", .Default, theme)
+                    blood_ui.components.badge.badge(mut v, "badge_secondary", "Secondary", .Secondary, theme)
+                })
+                v.row("badge_row_b", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                    blood_ui.components.badge.badge(mut v, "badge_outline", "Outline", .Outline, theme)
+                    blood_ui.components.badge.badge(mut v, "badge_destructive", "Destructive", .Destructive, theme)
+                })
+            })
+        } else {
+            v.row("badge_row", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                blood_ui.components.badge.badge(mut v, "badge_default", "Default", .Default, theme)
+                blood_ui.components.badge.badge(mut v, "badge_secondary", "Secondary", .Secondary, theme)
+                blood_ui.components.badge.badge(mut v, "badge_outline", "Outline", .Outline, theme)
+                blood_ui.components.badge.badge(mut v, "badge_destructive", "Destructive", .Destructive, theme)
+            })
+        }
+    })
+}

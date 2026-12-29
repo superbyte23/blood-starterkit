@@ -1,0 +1,36 @@
+/// `/docs/components/tooltip` — Tooltip documentation page.
+namespace blood_ui.pages.docs
+
+pub fn tooltip_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    active_slot: u8,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Tooltip))
+    component_page_frame(
+        mut v,
+        .Tooltip,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("tooltip_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.tooltip.default_demo(mut v, active_slot, theme, copy_target == .Some(.Demo(.TooltipDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "tooltip.tooltip_button_trigger(mut v, \"tip\", \"Copy\", .Outline, active, theme, Msg.Enter, Msg.Leave, Msg.Copy)",
+                "tooltip.tooltip_overlay(mut v, \"ov\", active, anchor, \"Copy path\", .Top, theme)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "TooltipSide", "Top | Bottom", theme, compact)
+            api_row(mut v, "r2", "tooltip_button_trigger", "Hover button capturing screen rect", theme, compact)
+            api_row(mut v, "r3", "tooltip_overlay", "Non-blocking floating bubble (zero layout shift)", theme, compact)
+        },
+    )
+}

@@ -1,0 +1,15 @@
+/// Badge demo: Badges used in context next to helper copy.
+namespace blood_ui.demo.badge
+
+pub fn context_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "badge_context_card", "In context", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        let note_st = blood_ui.demo.text_style(mut v, 12.5, ui.FACE_REGULAR, theme.muted_foreground)
+        v.col("badge_context", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+            v.row("context_row", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                blood_ui.components.badge.badge(mut v, "context_beta", "Beta", .Outline, theme)
+                blood_ui.components.badge.badge(mut v, "context_version", "v0.1", .Secondary, theme)
+            })
+            v.text("context_note", "Compact pills for status and labels.", note_st)
+        })
+    })
+}

@@ -1,0 +1,37 @@
+/// `/docs/components/hover-card` — Hover Card documentation page.
+namespace blood_ui.pages.docs
+
+pub fn hover_card_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.HoverCard))
+    component_page_frame(
+        mut v,
+        .HoverCard,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("hover_card_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.hover_card.default_demo(mut v, open, theme, copy_target == .Some(.Demo(.HoverCardDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "hover_card.hover_card_button_trigger(mut v, \"hc\", \"@bloodui\", open, theme, Msg.Enter, Msg.Leave, Msg.Noop)",
+                "hover_card.hover_card_overlay(mut v, \"ov\", open, anchor, 280.0, theme, |mut v| {",
+                "    v.text(\"bio\", \"UI components for Blood.\", st)",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "hover_card_button_trigger", "Hover button capturing screen rect", theme, compact)
+            api_row(mut v, "r2", "hover_card_overlay", "Non-blocking floating card (zero layout shift)", theme, compact)
+        },
+    )
+}

@@ -1,0 +1,17 @@
+/// Styling tokens and `ui.Style` builders for Divider.
+namespace blood_ui.components.divider
+
+priv const LABEL_PAD_X: f32 = blood_ui.styles.spacing.S2_5
+priv const LABEL_PT: f32 = blood_ui.styles.typography.XS
+
+priv fn line_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.hairline(theme.border)
+}
+
+priv fn label_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium(LABEL_PT)
+        color: .Some(theme.muted_foreground)
+        pad: blood_ui.styles.spacing.px(LABEL_PAD_X)
+    }
+}

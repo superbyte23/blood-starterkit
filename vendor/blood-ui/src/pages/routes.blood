@@ -1,0 +1,886 @@
+/// Client/native route types and metadata for BloodUI docs and component pages.
+namespace blood_ui.pages.routes
+
+/// Documented component pages under `/docs/components/{slug}`.
+@derive(Eq, Show, Copy)
+pub enum DocComponent {
+    Accordion
+    Alert
+    AlertDialog
+    AspectRatio
+    Avatar
+    Badge
+    Breadcrumb
+    Button
+    Calendar
+    Card
+    Checkbox
+    Combobox
+    ContextMenu
+    DatePicker
+    Dialog
+    Divider
+    Drawer
+    DropdownMenu
+    Empty
+    HoverCard
+    Input
+    InputOtp
+    Kbd
+    Label
+    Pagination
+    Popover
+    Progress
+    RadioGroup
+    ScrollArea
+    Select
+    Sheet
+    Skeleton
+    Slider
+    Spinner
+    Switch
+    Table
+    Tabs
+    Textarea
+    Toast
+    Toggle
+    ToggleGroup
+    Tooltip
+}
+
+/// Dedicated design-system pages under `/docs/design-system/{slug}`.
+@derive(Eq, Show, Copy)
+pub enum DesignSystemPage {
+    Theme
+    Spacing
+    Radius
+    Typography
+    Box
+}
+
+/// Every top-level route in the showcase and docs app.
+@derive(Eq, Show, Copy)
+pub enum Route {
+    Home
+    Docs
+    DesignSystem(DesignSystemPage)
+    Component(DocComponent)
+}
+
+/// Ordered list of all design-system pages (sidebar, index grid, and prev/next).
+pub fn all_design_system() -> [DesignSystemPage; 5] {
+    [
+        DesignSystemPage.Theme,
+        DesignSystemPage.Spacing,
+        DesignSystemPage.Radius,
+        DesignSystemPage.Typography,
+        DesignSystemPage.Box,
+    ]
+}
+
+/// URL slug used in `/docs/design-system/{slug}`.
+@inline
+pub fn DesignSystemPage.slug(p: DesignSystemPage) -> str from {} {
+    match p {
+        DesignSystemPage.Theme => "theme"
+        DesignSystemPage.Spacing => "spacing"
+        DesignSystemPage.Radius => "radius"
+        DesignSystemPage.Typography => "typography"
+        DesignSystemPage.Box => "box"
+    }
+}
+
+/// Human-readable page heading.
+@inline
+pub fn DesignSystemPage.title(p: DesignSystemPage) -> str from {} {
+    match p {
+        DesignSystemPage.Theme => "Theme"
+        DesignSystemPage.Spacing => "Spacing"
+        DesignSystemPage.Radius => "Radius"
+        DesignSystemPage.Typography => "Typography"
+        DesignSystemPage.Box => "Box"
+    }
+}
+
+/// Short description shown in index cards and headers.
+@inline
+pub fn DesignSystemPage.summary(p: DesignSystemPage) -> str from {} {
+    match p {
+        DesignSystemPage.Theme => "Semantic zinc color tokens for Light and Dark."
+        DesignSystemPage.Spacing => "4pt spacing scale and ui.Insets helpers."
+        DesignSystemPage.Radius => "Corner radius tokens and 0..=32 refinement."
+        DesignSystemPage.Typography => "Geist type scale and ui.Font constructors."
+        DesignSystemPage.Box => "Reusable ui.Style surface, text, and rule."
+    }
+}
+
+/// Source file path for the style module.
+@inline
+pub fn DesignSystemPage.source_path(p: DesignSystemPage) -> str from {} {
+    match p {
+        DesignSystemPage.Theme => "src/styles/theme.blood"
+        DesignSystemPage.Spacing => "src/styles/spacing.blood"
+        DesignSystemPage.Radius => "src/styles/radius.blood"
+        DesignSystemPage.Typography => "src/styles/typography.blood"
+        DesignSystemPage.Box => "src/styles/box.blood"
+    }
+}
+
+/// Blood namespace of the style module.
+@inline
+pub fn DesignSystemPage.module_path(p: DesignSystemPage) -> str from {} {
+    match p {
+        DesignSystemPage.Theme => "blood_ui.styles.theme"
+        DesignSystemPage.Spacing => "blood_ui.styles.spacing"
+        DesignSystemPage.Radius => "blood_ui.styles.radius"
+        DesignSystemPage.Typography => "blood_ui.styles.typography"
+        DesignSystemPage.Box => "blood_ui.styles.box"
+    }
+}
+
+/// Previous route in sequential docs order.
+pub fn DesignSystemPage.prev(p: DesignSystemPage) -> Route {
+    match p {
+        DesignSystemPage.Theme => Route.Docs
+        DesignSystemPage.Spacing => Route.DesignSystem(.Theme)
+        DesignSystemPage.Radius => Route.DesignSystem(.Spacing)
+        DesignSystemPage.Typography => Route.DesignSystem(.Radius)
+        DesignSystemPage.Box => Route.DesignSystem(.Typography)
+    }
+}
+
+/// Next route in sequential docs order.
+pub fn DesignSystemPage.next(p: DesignSystemPage) -> Route {
+    match p {
+        DesignSystemPage.Theme => Route.DesignSystem(.Spacing)
+        DesignSystemPage.Spacing => Route.DesignSystem(.Radius)
+        DesignSystemPage.Radius => Route.DesignSystem(.Typography)
+        DesignSystemPage.Typography => Route.DesignSystem(.Box)
+        DesignSystemPage.Box => Route.Component(.Accordion)
+    }
+}
+
+/// Ordered list of all documented components in alphabetical order (sidebar, index grid, and prev/next).
+pub fn all_components() -> [DocComponent; 42] {
+    [
+        DocComponent.Accordion,
+        DocComponent.Alert,
+        DocComponent.AlertDialog,
+        DocComponent.AspectRatio,
+        DocComponent.Avatar,
+        DocComponent.Badge,
+        DocComponent.Breadcrumb,
+        DocComponent.Button,
+        DocComponent.Calendar,
+        DocComponent.Card,
+        DocComponent.Checkbox,
+        DocComponent.Combobox,
+        DocComponent.ContextMenu,
+        DocComponent.DatePicker,
+        DocComponent.Dialog,
+        DocComponent.Divider,
+        DocComponent.Drawer,
+        DocComponent.DropdownMenu,
+        DocComponent.Empty,
+        DocComponent.HoverCard,
+        DocComponent.Input,
+        DocComponent.InputOtp,
+        DocComponent.Kbd,
+        DocComponent.Label,
+        DocComponent.Pagination,
+        DocComponent.Popover,
+        DocComponent.Progress,
+        DocComponent.RadioGroup,
+        DocComponent.ScrollArea,
+        DocComponent.Select,
+        DocComponent.Sheet,
+        DocComponent.Skeleton,
+        DocComponent.Slider,
+        DocComponent.Spinner,
+        DocComponent.Switch,
+        DocComponent.Table,
+        DocComponent.Tabs,
+        DocComponent.Textarea,
+        DocComponent.Toast,
+        DocComponent.Toggle,
+        DocComponent.ToggleGroup,
+        DocComponent.Tooltip,
+    ]
+}
+
+/// URL slug used in `/docs/components/{slug}`.
+@inline
+pub fn DocComponent.slug(c: DocComponent) -> str from {} {
+    match c {
+        DocComponent.Accordion => "accordion"
+        DocComponent.Alert => "alert"
+        DocComponent.AlertDialog => "alert-dialog"
+        DocComponent.AspectRatio => "aspect-ratio"
+        DocComponent.Avatar => "avatar"
+        DocComponent.Badge => "badge"
+        DocComponent.Breadcrumb => "breadcrumb"
+        DocComponent.Button => "button"
+        DocComponent.Calendar => "calendar"
+        DocComponent.Card => "card"
+        DocComponent.Checkbox => "checkbox"
+        DocComponent.Combobox => "combobox"
+        DocComponent.ContextMenu => "context-menu"
+        DocComponent.DatePicker => "date-picker"
+        DocComponent.Dialog => "dialog"
+        DocComponent.Divider => "divider"
+        DocComponent.Drawer => "drawer"
+        DocComponent.DropdownMenu => "dropdown-menu"
+        DocComponent.Empty => "empty"
+        DocComponent.HoverCard => "hover-card"
+        DocComponent.Input => "input"
+        DocComponent.InputOtp => "input-otp"
+        DocComponent.Kbd => "kbd"
+        DocComponent.Label => "label"
+        DocComponent.Pagination => "pagination"
+        DocComponent.Popover => "popover"
+        DocComponent.Progress => "progress"
+        DocComponent.RadioGroup => "radio-group"
+        DocComponent.ScrollArea => "scroll-area"
+        DocComponent.Select => "select"
+        DocComponent.Sheet => "sheet"
+        DocComponent.Skeleton => "skeleton"
+        DocComponent.Slider => "slider"
+        DocComponent.Spinner => "spinner"
+        DocComponent.Switch => "switch"
+        DocComponent.Table => "table"
+        DocComponent.Tabs => "tabs"
+        DocComponent.Textarea => "textarea"
+        DocComponent.Toast => "toast"
+        DocComponent.Toggle => "toggle"
+        DocComponent.ToggleGroup => "toggle-group"
+        DocComponent.Tooltip => "tooltip"
+    }
+}
+
+/// Human-readable component heading.
+@inline
+pub fn DocComponent.title(c: DocComponent) -> str from {} {
+    match c {
+        DocComponent.Accordion => "Accordion"
+        DocComponent.Alert => "Alert"
+        DocComponent.AlertDialog => "Alert Dialog"
+        DocComponent.AspectRatio => "Aspect Ratio"
+        DocComponent.Avatar => "Avatar"
+        DocComponent.Badge => "Badge"
+        DocComponent.Breadcrumb => "Breadcrumb"
+        DocComponent.Button => "Button"
+        DocComponent.Calendar => "Calendar"
+        DocComponent.Card => "Card"
+        DocComponent.Checkbox => "Checkbox"
+        DocComponent.Combobox => "Combobox"
+        DocComponent.ContextMenu => "Context Menu"
+        DocComponent.DatePicker => "Date Picker"
+        DocComponent.Dialog => "Dialog"
+        DocComponent.Divider => "Divider"
+        DocComponent.Drawer => "Drawer"
+        DocComponent.DropdownMenu => "Dropdown Menu"
+        DocComponent.Empty => "Empty"
+        DocComponent.HoverCard => "Hover Card"
+        DocComponent.Input => "Input"
+        DocComponent.InputOtp => "Input OTP"
+        DocComponent.Kbd => "Kbd"
+        DocComponent.Label => "Label"
+        DocComponent.Pagination => "Pagination"
+        DocComponent.Popover => "Popover"
+        DocComponent.Progress => "Progress"
+        DocComponent.RadioGroup => "Radio Group"
+        DocComponent.ScrollArea => "Scroll Area"
+        DocComponent.Select => "Select"
+        DocComponent.Sheet => "Sheet"
+        DocComponent.Skeleton => "Skeleton"
+        DocComponent.Slider => "Slider"
+        DocComponent.Spinner => "Spinner"
+        DocComponent.Switch => "Switch"
+        DocComponent.Table => "Table"
+        DocComponent.Tabs => "Tabs"
+        DocComponent.Textarea => "Textarea"
+        DocComponent.Toast => "Toast"
+        DocComponent.Toggle => "Toggle"
+        DocComponent.ToggleGroup => "Toggle Group"
+        DocComponent.Tooltip => "Tooltip"
+    }
+}
+
+/// Short description shown in index cards and page headers.
+@inline
+pub fn DocComponent.summary(c: DocComponent) -> str from {} {
+    match c {
+        DocComponent.Accordion => "Collapsible sections built on headless primitives."
+        DocComponent.Alert => "Inline callout banner for status and notices."
+        DocComponent.AlertDialog => "Modal confirmation dialog blocking outside clicks."
+        DocComponent.AspectRatio => "Clipped media frame locked to a width/height ratio."
+        DocComponent.Avatar => "Circular user avatar with initials or icon fallback."
+        DocComponent.Badge => "Compact pill label for statuses and tags."
+        DocComponent.Breadcrumb => "Hierarchical navigation trail with separators."
+        DocComponent.Button => "Themed button with variants, sizes, and icons."
+        DocComponent.Calendar => "Monthly date grid with month switching controls."
+        DocComponent.Card => "Bordered container with header and content."
+        DocComponent.Checkbox => "Checkbox row with checked, unchecked, and indeterminate states."
+        DocComponent.Combobox => "Searchable select dropdown with live filtering."
+        DocComponent.ContextMenu => "Context action region sharing the menu primitive."
+        DocComponent.DatePicker => "Date trigger button paired with an expandable calendar."
+        DocComponent.Dialog => "Modal overlay built on headless primitives."
+        DocComponent.Divider => "1pt horizontal rule with optional label."
+        DocComponent.Drawer => "Bottom-anchored slide-up drawer built on Sheet."
+        DocComponent.DropdownMenu => "Action menu with labels, separators, and shortcuts."
+        DocComponent.Empty => "Centered empty-state layout with icon and actions."
+        DocComponent.HoverCard => "Rich preview card revealed on hover."
+        DocComponent.Input => "Single-line text field with icon and validation states."
+        DocComponent.InputOtp => "Segmented verification code input display."
+        DocComponent.Kbd => "Monospace keyboard keycap and shortcut badges."
+        DocComponent.Label => "Form field label with required and hint variants."
+        DocComponent.Pagination => "Previous, next, and numbered page controls."
+        DocComponent.Popover => "Anchored panel toggled from a trigger button."
+        DocComponent.Progress => "Determinate horizontal progress bar with label."
+        DocComponent.RadioGroup => "Single-select radio option rows."
+        DocComponent.ScrollArea => "Fixed-height clipped scrollable viewport container."
+        DocComponent.Select => "Dropdown option picker with check indicator."
+        DocComponent.Sheet => "Slide-over drawer anchored to any viewport edge."
+        DocComponent.Skeleton => "Muted placeholder blocks for loading layouts."
+        DocComponent.Slider => "Bounded range slider with step controls."
+        DocComponent.Spinner => "Canvas-rendered ring loading indicator."
+        DocComponent.Switch => "Toggle row with label and optional hint."
+        DocComponent.Table => "Bordered data table with header, rows, and caption."
+        DocComponent.Tabs => "Segmented tab bar switching panel content."
+        DocComponent.Textarea => "Multi-line text field with label and helper text."
+        DocComponent.Toast => "Floating notification with status icon and dismiss."
+        DocComponent.Toggle => "Pressable two-state button with outline variant."
+        DocComponent.ToggleGroup => "Single or multiple selection row of toggle buttons."
+        DocComponent.Tooltip => "Compact inverted hint bubble shown on hover."
+    }
+}
+
+/// Folder path holding the component implementation and its `styles.blood` module.
+@inline
+pub fn DocComponent.source_path(c: DocComponent) -> str from {} {
+    match c {
+        DocComponent.Accordion => "src/components/accordion/"
+        DocComponent.Alert => "src/components/alert/"
+        DocComponent.AlertDialog => "src/components/alert_dialog/"
+        DocComponent.AspectRatio => "src/components/aspect_ratio/"
+        DocComponent.Avatar => "src/components/avatar/"
+        DocComponent.Badge => "src/components/badge/"
+        DocComponent.Breadcrumb => "src/components/breadcrumb/"
+        DocComponent.Button => "src/components/button/"
+        DocComponent.Calendar => "src/components/calendar/"
+        DocComponent.Card => "src/components/card/"
+        DocComponent.Checkbox => "src/components/checkbox/"
+        DocComponent.Combobox => "src/components/combobox/"
+        DocComponent.ContextMenu => "src/components/context_menu/"
+        DocComponent.DatePicker => "src/components/date_picker/"
+        DocComponent.Dialog => "src/components/dialog/"
+        DocComponent.Divider => "src/components/divider/"
+        DocComponent.Drawer => "src/components/drawer/"
+        DocComponent.DropdownMenu => "src/components/dropdown_menu/"
+        DocComponent.Empty => "src/components/empty/"
+        DocComponent.HoverCard => "src/components/hover_card/"
+        DocComponent.Input => "src/components/input/"
+        DocComponent.InputOtp => "src/components/input_otp/"
+        DocComponent.Kbd => "src/components/kbd/"
+        DocComponent.Label => "src/components/label/"
+        DocComponent.Pagination => "src/components/pagination/"
+        DocComponent.Popover => "src/components/popover/"
+        DocComponent.Progress => "src/components/progress/"
+        DocComponent.RadioGroup => "src/components/radio_group/"
+        DocComponent.ScrollArea => "src/components/scroll_area/"
+        DocComponent.Select => "src/components/select/"
+        DocComponent.Sheet => "src/components/sheet/"
+        DocComponent.Skeleton => "src/components/skeleton/"
+        DocComponent.Slider => "src/components/slider/"
+        DocComponent.Spinner => "src/components/spinner/"
+        DocComponent.Switch => "src/components/switch/"
+        DocComponent.Table => "src/components/table/"
+        DocComponent.Tabs => "src/components/tabs/"
+        DocComponent.Textarea => "src/components/textarea/"
+        DocComponent.Toast => "src/components/toast/"
+        DocComponent.Toggle => "src/components/toggle/"
+        DocComponent.ToggleGroup => "src/components/toggle_group/"
+        DocComponent.Tooltip => "src/components/tooltip/"
+    }
+}
+
+/// Blood namespace of the component module.
+@inline
+pub fn DocComponent.module_path(c: DocComponent) -> str from {} {
+    match c {
+        DocComponent.Accordion => "blood_ui.components.accordion"
+        DocComponent.Alert => "blood_ui.components.alert"
+        DocComponent.AlertDialog => "blood_ui.components.alert_dialog"
+        DocComponent.AspectRatio => "blood_ui.components.aspect_ratio"
+        DocComponent.Avatar => "blood_ui.components.avatar"
+        DocComponent.Badge => "blood_ui.components.badge"
+        DocComponent.Breadcrumb => "blood_ui.components.breadcrumb"
+        DocComponent.Button => "blood_ui.components.button"
+        DocComponent.Calendar => "blood_ui.components.calendar"
+        DocComponent.Card => "blood_ui.components.card"
+        DocComponent.Checkbox => "blood_ui.components.checkbox"
+        DocComponent.Combobox => "blood_ui.components.combobox"
+        DocComponent.ContextMenu => "blood_ui.components.context_menu"
+        DocComponent.DatePicker => "blood_ui.components.date_picker"
+        DocComponent.Dialog => "blood_ui.components.dialog"
+        DocComponent.Divider => "blood_ui.components.divider"
+        DocComponent.Drawer => "blood_ui.components.drawer"
+        DocComponent.DropdownMenu => "blood_ui.components.dropdown_menu"
+        DocComponent.Empty => "blood_ui.components.empty"
+        DocComponent.HoverCard => "blood_ui.components.hover_card"
+        DocComponent.Input => "blood_ui.components.input"
+        DocComponent.InputOtp => "blood_ui.components.input_otp"
+        DocComponent.Kbd => "blood_ui.components.kbd"
+        DocComponent.Label => "blood_ui.components.label"
+        DocComponent.Pagination => "blood_ui.components.pagination"
+        DocComponent.Popover => "blood_ui.components.popover"
+        DocComponent.Progress => "blood_ui.components.progress"
+        DocComponent.RadioGroup => "blood_ui.components.radio_group"
+        DocComponent.ScrollArea => "blood_ui.components.scroll_area"
+        DocComponent.Select => "blood_ui.components.select"
+        DocComponent.Sheet => "blood_ui.components.sheet"
+        DocComponent.Skeleton => "blood_ui.components.skeleton"
+        DocComponent.Slider => "blood_ui.components.slider"
+        DocComponent.Spinner => "blood_ui.components.spinner"
+        DocComponent.Switch => "blood_ui.components.switch"
+        DocComponent.Table => "blood_ui.components.table"
+        DocComponent.Tabs => "blood_ui.components.tabs"
+        DocComponent.Textarea => "blood_ui.components.textarea"
+        DocComponent.Toast => "blood_ui.components.toast"
+        DocComponent.Toggle => "blood_ui.components.toggle"
+        DocComponent.ToggleGroup => "blood_ui.components.toggle_group"
+        DocComponent.Tooltip => "blood_ui.components.tooltip"
+    }
+}
+
+/// Copyable prompt instructing an agent to install the component from the registry.
+pub fn DocComponent.install_prompt(c: DocComponent, base_url: str) -> str {
+    "Read ${base_url}/AGENT.md first. Follow ${base_url}/r/${c.slug()}.json to add ${c.title()} to this project."
+}
+
+/// Registry-backed demo items under `public/r/{slug}.json`.
+@derive(Eq, Show, Copy)
+pub enum DocDemo {
+    AccordionDefault
+    AccordionMultiple
+    AlertDefault
+    AlertDialogDefault
+    AspectRatioDefault
+    AvatarDefault
+    BadgeContext
+    BadgeVariants
+    BreadcrumbDefault
+    ButtonDefault
+    ButtonDestructive
+    ButtonDisabled
+    ButtonFullWidth
+    ButtonGhost
+    ButtonOutline
+    ButtonSecondary
+    ButtonSizes
+    CalendarDefault
+    CardComposed
+    CardWithAction
+    CheckboxDefault
+    ComboboxDefault
+    ContextMenuDefault
+    DatePickerDefault
+    DialogDefault
+    DialogDestructive
+    DividerHairline
+    DividerLabeled
+    DrawerDefault
+    DropdownMenuDefault
+    EmptyDefault
+    HoverCardDefault
+    InputDefault
+    InputOtpDefault
+    KbdDefault
+    LabelDefault
+    PaginationDefault
+    PopoverDefault
+    ProgressDefault
+    RadioGroupDefault
+    ScrollAreaDefault
+    SelectDefault
+    SheetDefault
+    SheetSides
+    SkeletonDefault
+    SliderDefault
+    SpinnerDefault
+    SwitchNotifications
+    SwitchPrivacy
+    TableDefault
+    TabsDefault
+    TextareaDefault
+    ToastDefault
+    ToastVariants
+    ToggleDefault
+    ToggleGroupDefault
+    TooltipDefault
+}
+
+/// Registry slug used in `public/r/{slug}.json`.
+@inline
+pub fn DocDemo.slug(d: DocDemo) -> str from {} {
+    match d {
+        DocDemo.AccordionDefault => "accordion-default"
+        DocDemo.AccordionMultiple => "accordion-multiple"
+        DocDemo.AlertDefault => "alert-default"
+        DocDemo.AlertDialogDefault => "alert-dialog-default"
+        DocDemo.AspectRatioDefault => "aspect-ratio-default"
+        DocDemo.AvatarDefault => "avatar-default"
+        DocDemo.BadgeContext => "badge-context"
+        DocDemo.BadgeVariants => "badge-variants"
+        DocDemo.BreadcrumbDefault => "breadcrumb-default"
+        DocDemo.ButtonDefault => "button-default"
+        DocDemo.ButtonDestructive => "button-destructive"
+        DocDemo.ButtonDisabled => "button-disabled"
+        DocDemo.ButtonFullWidth => "button-full-width"
+        DocDemo.ButtonGhost => "button-ghost"
+        DocDemo.ButtonOutline => "button-outline"
+        DocDemo.ButtonSecondary => "button-secondary"
+        DocDemo.ButtonSizes => "button-sizes"
+        DocDemo.CalendarDefault => "calendar-default"
+        DocDemo.CardComposed => "card-composed"
+        DocDemo.CardWithAction => "card-with-action"
+        DocDemo.CheckboxDefault => "checkbox-default"
+        DocDemo.ComboboxDefault => "combobox-default"
+        DocDemo.ContextMenuDefault => "context-menu-default"
+        DocDemo.DatePickerDefault => "date-picker-default"
+        DocDemo.DialogDefault => "dialog-default"
+        DocDemo.DialogDestructive => "dialog-destructive"
+        DocDemo.DividerHairline => "divider-hairline"
+        DocDemo.DividerLabeled => "divider-labeled"
+        DocDemo.DrawerDefault => "drawer-default"
+        DocDemo.DropdownMenuDefault => "dropdown-menu-default"
+        DocDemo.EmptyDefault => "empty-default"
+        DocDemo.HoverCardDefault => "hover-card-default"
+        DocDemo.InputDefault => "input-default"
+        DocDemo.InputOtpDefault => "input-otp-default"
+        DocDemo.KbdDefault => "kbd-default"
+        DocDemo.LabelDefault => "label-default"
+        DocDemo.PaginationDefault => "pagination-default"
+        DocDemo.PopoverDefault => "popover-default"
+        DocDemo.ProgressDefault => "progress-default"
+        DocDemo.RadioGroupDefault => "radio-group-default"
+        DocDemo.ScrollAreaDefault => "scroll-area-default"
+        DocDemo.SelectDefault => "select-default"
+        DocDemo.SheetDefault => "sheet-default"
+        DocDemo.SheetSides => "sheet-sides"
+        DocDemo.SkeletonDefault => "skeleton-default"
+        DocDemo.SliderDefault => "slider-default"
+        DocDemo.SpinnerDefault => "spinner-default"
+        DocDemo.SwitchNotifications => "switch-notifications"
+        DocDemo.SwitchPrivacy => "switch-privacy"
+        DocDemo.TableDefault => "table-default"
+        DocDemo.TabsDefault => "tabs-default"
+        DocDemo.TextareaDefault => "textarea-default"
+        DocDemo.ToastDefault => "toast-default"
+        DocDemo.ToastVariants => "toast-variants"
+        DocDemo.ToggleDefault => "toggle-default"
+        DocDemo.ToggleGroupDefault => "toggle-group-default"
+        DocDemo.TooltipDefault => "tooltip-default"
+    }
+}
+
+/// Copyable prompt instructing an agent to install the demo from the registry.
+pub fn DocDemo.install_prompt(d: DocDemo, base_url: str) -> str {
+    "Read ${base_url}/AGENT.md first. Open ${base_url}/r/${d.slug()}.json and follow its files list to install this example into the current project."
+}
+
+/// Target of the last clipboard install-prompt action.
+@derive(Eq, Show, Copy)
+pub enum CopyTarget {
+    Component(DocComponent)
+    Demo(DocDemo)
+}
+
+/// Copyable prompt for a component or demo.
+pub fn CopyTarget.install_prompt(t: CopyTarget, base_url: str) -> str {
+    match t {
+        CopyTarget.Component(c) => c.install_prompt(base_url)
+        CopyTarget.Demo(d) => d.install_prompt(base_url)
+    }
+}
+
+/// Previous route for sequential docs navigation.
+pub fn DocComponent.prev(c: DocComponent) -> Route {
+    match c {
+        DocComponent.Accordion => Route.DesignSystem(.Box)
+        DocComponent.Alert => Route.Component(.Accordion)
+        DocComponent.AlertDialog => Route.Component(.Alert)
+        DocComponent.AspectRatio => Route.Component(.AlertDialog)
+        DocComponent.Avatar => Route.Component(.AspectRatio)
+        DocComponent.Badge => Route.Component(.Avatar)
+        DocComponent.Breadcrumb => Route.Component(.Badge)
+        DocComponent.Button => Route.Component(.Breadcrumb)
+        DocComponent.Calendar => Route.Component(.Button)
+        DocComponent.Card => Route.Component(.Calendar)
+        DocComponent.Checkbox => Route.Component(.Card)
+        DocComponent.Combobox => Route.Component(.Checkbox)
+        DocComponent.ContextMenu => Route.Component(.Combobox)
+        DocComponent.DatePicker => Route.Component(.ContextMenu)
+        DocComponent.Dialog => Route.Component(.DatePicker)
+        DocComponent.Divider => Route.Component(.Dialog)
+        DocComponent.Drawer => Route.Component(.Divider)
+        DocComponent.DropdownMenu => Route.Component(.Drawer)
+        DocComponent.Empty => Route.Component(.DropdownMenu)
+        DocComponent.HoverCard => Route.Component(.Empty)
+        DocComponent.Input => Route.Component(.HoverCard)
+        DocComponent.InputOtp => Route.Component(.Input)
+        DocComponent.Kbd => Route.Component(.InputOtp)
+        DocComponent.Label => Route.Component(.Kbd)
+        DocComponent.Pagination => Route.Component(.Label)
+        DocComponent.Popover => Route.Component(.Pagination)
+        DocComponent.Progress => Route.Component(.Popover)
+        DocComponent.RadioGroup => Route.Component(.Progress)
+        DocComponent.ScrollArea => Route.Component(.RadioGroup)
+        DocComponent.Select => Route.Component(.ScrollArea)
+        DocComponent.Sheet => Route.Component(.Select)
+        DocComponent.Skeleton => Route.Component(.Sheet)
+        DocComponent.Slider => Route.Component(.Skeleton)
+        DocComponent.Spinner => Route.Component(.Slider)
+        DocComponent.Switch => Route.Component(.Spinner)
+        DocComponent.Table => Route.Component(.Switch)
+        DocComponent.Tabs => Route.Component(.Table)
+        DocComponent.Textarea => Route.Component(.Tabs)
+        DocComponent.Toast => Route.Component(.Textarea)
+        DocComponent.Toggle => Route.Component(.Toast)
+        DocComponent.ToggleGroup => Route.Component(.Toggle)
+        DocComponent.Tooltip => Route.Component(.ToggleGroup)
+    }
+}
+
+/// Next component route, or `.None` on the last page.
+pub fn DocComponent.next(c: DocComponent) -> Option<DocComponent> {
+    match c {
+        DocComponent.Accordion => .Some(.Alert)
+        DocComponent.Alert => .Some(.AlertDialog)
+        DocComponent.AlertDialog => .Some(.AspectRatio)
+        DocComponent.AspectRatio => .Some(.Avatar)
+        DocComponent.Avatar => .Some(.Badge)
+        DocComponent.Badge => .Some(.Breadcrumb)
+        DocComponent.Breadcrumb => .Some(.Button)
+        DocComponent.Button => .Some(.Calendar)
+        DocComponent.Calendar => .Some(.Card)
+        DocComponent.Card => .Some(.Checkbox)
+        DocComponent.Checkbox => .Some(.Combobox)
+        DocComponent.Combobox => .Some(.ContextMenu)
+        DocComponent.ContextMenu => .Some(.DatePicker)
+        DocComponent.DatePicker => .Some(.Dialog)
+        DocComponent.Dialog => .Some(.Divider)
+        DocComponent.Divider => .Some(.Drawer)
+        DocComponent.Drawer => .Some(.DropdownMenu)
+        DocComponent.DropdownMenu => .Some(.Empty)
+        DocComponent.Empty => .Some(.HoverCard)
+        DocComponent.HoverCard => .Some(.Input)
+        DocComponent.Input => .Some(.InputOtp)
+        DocComponent.InputOtp => .Some(.Kbd)
+        DocComponent.Kbd => .Some(.Label)
+        DocComponent.Label => .Some(.Pagination)
+        DocComponent.Pagination => .Some(.Popover)
+        DocComponent.Popover => .Some(.Progress)
+        DocComponent.Progress => .Some(.RadioGroup)
+        DocComponent.RadioGroup => .Some(.ScrollArea)
+        DocComponent.ScrollArea => .Some(.Select)
+        DocComponent.Select => .Some(.Sheet)
+        DocComponent.Sheet => .Some(.Skeleton)
+        DocComponent.Skeleton => .Some(.Slider)
+        DocComponent.Slider => .Some(.Spinner)
+        DocComponent.Spinner => .Some(.Switch)
+        DocComponent.Switch => .Some(.Table)
+        DocComponent.Table => .Some(.Tabs)
+        DocComponent.Tabs => .Some(.Textarea)
+        DocComponent.Textarea => .Some(.Toast)
+        DocComponent.Toast => .Some(.Toggle)
+        DocComponent.Toggle => .Some(.ToggleGroup)
+        DocComponent.ToggleGroup => .Some(.Tooltip)
+        DocComponent.Tooltip => .None
+    }
+}
+
+/// Canonical URL path for `route`.
+pub fn Route.path(route: Route) -> str from {} {
+    match route {
+        Route.Home => "/"
+        Route.Docs => "/docs"
+        Route.DesignSystem(p) => match p {
+            DesignSystemPage.Theme => "/docs/design-system/theme"
+            DesignSystemPage.Spacing => "/docs/design-system/spacing"
+            DesignSystemPage.Radius => "/docs/design-system/radius"
+            DesignSystemPage.Typography => "/docs/design-system/typography"
+            DesignSystemPage.Box => "/docs/design-system/box"
+        }
+        Route.Component(c) => match c {
+            DocComponent.Accordion => "/docs/components/accordion"
+            DocComponent.Alert => "/docs/components/alert"
+            DocComponent.AlertDialog => "/docs/components/alert-dialog"
+            DocComponent.AspectRatio => "/docs/components/aspect-ratio"
+            DocComponent.Avatar => "/docs/components/avatar"
+            DocComponent.Badge => "/docs/components/badge"
+            DocComponent.Breadcrumb => "/docs/components/breadcrumb"
+            DocComponent.Button => "/docs/components/button"
+            DocComponent.Calendar => "/docs/components/calendar"
+            DocComponent.Card => "/docs/components/card"
+            DocComponent.Checkbox => "/docs/components/checkbox"
+            DocComponent.Combobox => "/docs/components/combobox"
+            DocComponent.ContextMenu => "/docs/components/context-menu"
+            DocComponent.DatePicker => "/docs/components/date-picker"
+            DocComponent.Dialog => "/docs/components/dialog"
+            DocComponent.Divider => "/docs/components/divider"
+            DocComponent.Drawer => "/docs/components/drawer"
+            DocComponent.DropdownMenu => "/docs/components/dropdown-menu"
+            DocComponent.Empty => "/docs/components/empty"
+            DocComponent.HoverCard => "/docs/components/hover-card"
+            DocComponent.Input => "/docs/components/input"
+            DocComponent.InputOtp => "/docs/components/input-otp"
+            DocComponent.Kbd => "/docs/components/kbd"
+            DocComponent.Label => "/docs/components/label"
+            DocComponent.Pagination => "/docs/components/pagination"
+            DocComponent.Popover => "/docs/components/popover"
+            DocComponent.Progress => "/docs/components/progress"
+            DocComponent.RadioGroup => "/docs/components/radio-group"
+            DocComponent.ScrollArea => "/docs/components/scroll-area"
+            DocComponent.Select => "/docs/components/select"
+            DocComponent.Sheet => "/docs/components/sheet"
+            DocComponent.Skeleton => "/docs/components/skeleton"
+            DocComponent.Slider => "/docs/components/slider"
+            DocComponent.Spinner => "/docs/components/spinner"
+            DocComponent.Switch => "/docs/components/switch"
+            DocComponent.Table => "/docs/components/table"
+            DocComponent.Tabs => "/docs/components/tabs"
+            DocComponent.Textarea => "/docs/components/textarea"
+            DocComponent.Toast => "/docs/components/toast"
+            DocComponent.Toggle => "/docs/components/toggle"
+            DocComponent.ToggleGroup => "/docs/components/toggle-group"
+            DocComponent.Tooltip => "/docs/components/tooltip"
+        }
+    }
+}
+
+/// Short label for navigation links and breadcrumbs.
+pub fn Route.label(route: Route) -> str from {} {
+    match route {
+        Route.Home => "Home"
+        Route.Docs => "Introduction"
+        Route.DesignSystem(p) => p.title()
+        Route.Component(c) => c.title()
+    }
+}
+
+/// Compact integer code shared with the zero-import Wasm bridge (`web/host.js`).
+@inline
+pub fn Route.to_code(route: Route) -> u32 {
+    match route {
+        Route.Home => 0u32
+        Route.Docs => 1u32
+        Route.Component(c) => match c {
+            DocComponent.Accordion => 13u32
+            DocComponent.Alert => 17u32
+            DocComponent.AlertDialog => 18u32
+            DocComponent.AspectRatio => 19u32
+            DocComponent.Avatar => 20u32
+            DocComponent.Badge => 3u32
+            DocComponent.Breadcrumb => 21u32
+            DocComponent.Button => 2u32
+            DocComponent.Calendar => 22u32
+            DocComponent.Card => 4u32
+            DocComponent.Checkbox => 24u32
+            DocComponent.Combobox => 26u32
+            DocComponent.ContextMenu => 28u32
+            DocComponent.DatePicker => 29u32
+            DocComponent.Dialog => 14u32
+            DocComponent.Divider => 6u32
+            DocComponent.Drawer => 30u32
+            DocComponent.DropdownMenu => 31u32
+            DocComponent.Empty => 32u32
+            DocComponent.HoverCard => 33u32
+            DocComponent.Input => 35u32
+            DocComponent.InputOtp => 36u32
+            DocComponent.Kbd => 37u32
+            DocComponent.Label => 38u32
+            DocComponent.Pagination => 39u32
+            DocComponent.Popover => 40u32
+            DocComponent.Progress => 41u32
+            DocComponent.RadioGroup => 42u32
+            DocComponent.ScrollArea => 43u32
+            DocComponent.Select => 44u32
+            DocComponent.Sheet => 16u32
+            DocComponent.Skeleton => 45u32
+            DocComponent.Slider => 46u32
+            DocComponent.Spinner => 47u32
+            DocComponent.Switch => 5u32
+            DocComponent.Table => 48u32
+            DocComponent.Tabs => 49u32
+            DocComponent.Textarea => 50u32
+            DocComponent.Toast => 15u32
+            DocComponent.Toggle => 51u32
+            DocComponent.ToggleGroup => 52u32
+            DocComponent.Tooltip => 53u32
+        }
+        Route.DesignSystem(p) => match p {
+            DesignSystemPage.Theme => 8u32
+            DesignSystemPage.Spacing => 9u32
+            DesignSystemPage.Radius => 10u32
+            DesignSystemPage.Typography => 11u32
+            DesignSystemPage.Box => 12u32
+        }
+    }
+}
+
+/// Decodes a route code from the browser host (unknown codes fall back to `Route.Home`).
+@inline
+pub fn Route.from_code(code: u32) -> Route {
+    match code {
+        1u32 => Route.Docs
+        8u32 => Route.DesignSystem(.Theme)
+        9u32 => Route.DesignSystem(.Spacing)
+        10u32 => Route.DesignSystem(.Radius)
+        11u32 => Route.DesignSystem(.Typography)
+        12u32 => Route.DesignSystem(.Box)
+        2u32 => Route.Component(.Button)
+        3u32 => Route.Component(.Badge)
+        4u32 => Route.Component(.Card)
+        5u32 => Route.Component(.Switch)
+        6u32 => Route.Component(.Divider)
+        13u32 => Route.Component(.Accordion)
+        14u32 => Route.Component(.Dialog)
+        15u32 => Route.Component(.Toast)
+        16u32 => Route.Component(.Sheet)
+        17u32 => Route.Component(.Alert)
+        18u32 => Route.Component(.AlertDialog)
+        19u32 => Route.Component(.AspectRatio)
+        20u32 => Route.Component(.Avatar)
+        21u32 => Route.Component(.Breadcrumb)
+        22u32 => Route.Component(.Calendar)
+        24u32 => Route.Component(.Checkbox)
+        26u32 => Route.Component(.Combobox)
+        28u32 => Route.Component(.ContextMenu)
+        29u32 => Route.Component(.DatePicker)
+        30u32 => Route.Component(.Drawer)
+        31u32 => Route.Component(.DropdownMenu)
+        32u32 => Route.Component(.Empty)
+        33u32 => Route.Component(.HoverCard)
+        35u32 => Route.Component(.Input)
+        36u32 => Route.Component(.InputOtp)
+        37u32 => Route.Component(.Kbd)
+        38u32 => Route.Component(.Label)
+        39u32 => Route.Component(.Pagination)
+        40u32 => Route.Component(.Popover)
+        41u32 => Route.Component(.Progress)
+        42u32 => Route.Component(.RadioGroup)
+        43u32 => Route.Component(.ScrollArea)
+        44u32 => Route.Component(.Select)
+        45u32 => Route.Component(.Skeleton)
+        46u32 => Route.Component(.Slider)
+        47u32 => Route.Component(.Spinner)
+        48u32 => Route.Component(.Table)
+        49u32 => Route.Component(.Tabs)
+        50u32 => Route.Component(.Textarea)
+        51u32 => Route.Component(.Toggle)
+        52u32 => Route.Component(.ToggleGroup)
+        53u32 => Route.Component(.Tooltip)
+        _ => Route.Home
+    }
+}

@@ -1,0 +1,34 @@
+/// `/docs/components/kbd` — Kbd documentation page.
+namespace blood_ui.pages.docs
+
+pub fn kbd_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Kbd))
+    component_page_frame(
+        mut v,
+        .Kbd,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("kbd_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.kbd.default_demo(mut v, theme, copy_target == .Some(.Demo(.KbdDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "kbd.kbd(mut v, \"esc\", \"Esc\", theme)",
+                "kbd.kbd_combo(mut v, \"search\", \"Ctrl\", \"K\", theme)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "kbd", "Monospace keycap badge", theme, compact)
+            api_row(mut v, "r2", "kbd_combo", "Pair of keycaps joined by +", theme, compact)
+        },
+    )
+}

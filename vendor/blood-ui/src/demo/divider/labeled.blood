@@ -1,0 +1,13 @@
+/// Divider demo: Labeled horizontal divider.
+namespace blood_ui.demo.divider
+
+pub fn labeled_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "divider_labeled_card", "Labeled", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        let note_st = blood_ui.demo.centered_style(mut v, 13.0, ui.FACE_REGULAR, theme.muted_foreground)
+        v.col("stack", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 14.0 }, |mut v| {
+            v.text_box("above", "Native hairline mapped to theme.border", .Fill, .Hug, note_st)
+            blood_ui.components.divider.divider_labeled(mut v, "rule", "or", theme)
+            v.text_box("below", "Centered label for menus and forms", .Fill, .Hug, note_st)
+        })
+    })
+}

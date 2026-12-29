@@ -1,0 +1,98 @@
+/// `/docs/design-system/theme` — semantic Light/Dark color tokens page.
+namespace blood_ui.pages.docs
+
+priv fn swatch_ink(fill: ui.Color) -> ui.Color {
+    let lum = 0.2126 * fill.r + 0.7152 * fill.g + 0.0722 * fill.b
+    if lum > 0.45 {
+        ui.Color.from_rgb(0x09090bu32, 1.0)
+    } else {
+        ui.Color.from_rgb(0xfafafau32, 1.0)
+    }
+}
+
+priv fn color_swatch(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    name: str,
+    hex: str,
+    fill: ui.Color,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let chip_id = v.scope_id().child(key).child("chip")
+    let hovered = v.hover_within(chip_id)
+    let chip_st = v.style(ui.Style {
+        bg: .Some(fill)
+        hover_bg: .Some(fill)
+        border: .Some(theme.border)
+        border_w: 1.0
+        radius: blood_ui.styles.radius.MD
+        corners: .Rounded
+    })
+    let name_st = text_st(mut v, blood_ui.styles.typography.medium(12.5), theme.foreground)
+    let hex_st = text_st(mut v, ui.Font.sized(11.5, MONO_FACE), swatch_ink(fill))
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+        v.col("chip", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Center, justify: .Center, style: chip_st }, |mut v| {
+            if hovered {
+                v.text("hex", hex, hex_st)
+            }
+        })
+        v.on_input(|move _ev| .Pass)
+        v.text("name", name, name_st)
+    })
+}
+
+priv fn color_swatches(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let (bg_hex, fg_hex, card_hex, pri_hex, sec_hex, mut_hex, brd_hex, dst_hex) = match theme.mode {
+        .Light => ("#ffffff", "#09090b", "#ffffff", "#18181b", "#f4f4f5", "#f4f4f5", "#e4e4e7", "#dc2626")
+        .Dark => ("#09090b", "#fafafa", "#101013", "#fafafa", "#27272a", "#27272a", "#27272a", "#dc2626")
+    }
+    color_swatch(mut v, "bg", "background", bg_hex, theme.background, theme)
+    color_swatch(mut v, "fg", "foreground", fg_hex, theme.foreground, theme)
+    color_swatch(mut v, "card", "card", card_hex, theme.card, theme)
+    color_swatch(mut v, "pri", "primary", pri_hex, theme.primary, theme)
+    color_swatch(mut v, "sec", "secondary", sec_hex, theme.secondary, theme)
+    color_swatch(mut v, "mut", "muted", mut_hex, theme.muted, theme)
+    color_swatch(mut v, "brd", "border", brd_hex, theme.border, theme)
+    color_swatch(mut v, "dst", "destructive", dst_hex, theme.destructive, theme)
+}
+
+pub fn theme_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+) {
+    design_system_page_frame(
+        mut v,
+        .Theme,
+        theme,
+        compact,
+        |mut v| {
+            if compact {
+                v.grid("sw_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0)], |mut v| {
+                    color_swatches(mut v, theme)
+                })
+            } else {
+                v.grid("sw_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0)], |mut v| {
+                    color_swatches(mut v, theme)
+                })
+            }
+        },
+        |mut v| {
+            let lines = [
+                "let theme = theme.tokens(Mode.Light)",
+                "let hover = theme.hover_fill(theme.primary, fg)",
+                "let next  = theme.mode.toggled()",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "Mode", "Light | Dark with toggled() and label()", theme, compact)
+            api_row(mut v, "r2", "Theme", "Semantic background, card, primary, muted, border", theme, compact)
+            api_row(mut v, "r3", "tokens(mode)", "Returns full opaque Theme token struct", theme, compact)
+            api_row(mut v, "r4", "hover_fill / pressed", "Blends fg over bg in sRGB (0.12 / 0.22)", theme, compact)
+        },
+    )
+}

@@ -1,0 +1,53 @@
+/// Styling tokens for Table.
+namespace blood_ui.components.table
+
+pub const CELL_PAD_X: f32 = 12.0
+pub const CELL_PAD_Y: f32 = 10.0
+
+priv fn table_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        clip_children: true
+        ..blood_ui.styles.box.surface(
+            theme.background,
+            theme.border,
+            1.0,
+            blood_ui.styles.radius.MD,
+            .Rounded,
+            ui.Insets.zero(),
+        )
+    }
+}
+
+priv fn header_bg_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.secondary)
+        pad: blood_ui.styles.spacing.pxy(CELL_PAD_X, CELL_PAD_Y)
+    }
+}
+
+priv fn row_style() -> ui.Style {
+    ui.Style {
+        pad: blood_ui.styles.spacing.pxy(CELL_PAD_X, CELL_PAD_Y)
+    }
+}
+
+priv fn head_text_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.semibold(blood_ui.styles.typography.SM)
+        color: .Some(theme.muted_foreground)
+    }
+}
+
+priv fn cell_text_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE)
+        color: .Some(theme.foreground)
+    }
+}
+
+priv fn caption_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.SM)
+        color: .Some(theme.muted_foreground)
+    }
+}

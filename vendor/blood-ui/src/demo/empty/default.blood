@@ -1,0 +1,25 @@
+/// Default interactive demo for `empty`.
+namespace blood_ui.demo.empty
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "empty_default_card", "Empty state", theme, copied, |mut v| {
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 420.0 }, |mut v| {
+            blood_ui.components.empty.empty(
+                mut v, "emp", .Inbox, "No projects yet",
+                "Create your first BloodUI project to start browsing snapshots here.",
+                theme,
+                |mut v| {
+                    blood_ui.components.button.button(
+                        mut v, "create", "Create project",
+                        blood_ui.components.button.ButtonProps { variant: .Default, size: .Sm },
+                        theme, blood_ui.main.Msg.ButtonClick(1u64),
+                    )
+                },
+            )
+        })
+    })
+}

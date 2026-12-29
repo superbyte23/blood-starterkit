@@ -1,0 +1,42 @@
+/// Styling tokens for Empty state blocks.
+namespace blood_ui.components.empty
+
+pub const ICON_BOX: f32 = 44.0
+pub const ICON_SIZE: f32 = 20.0
+pub const OUTER_PAD: f32 = 28.0
+
+priv fn frame_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.surface(
+        theme.card,
+        theme.border,
+        1.0,
+        blood_ui.styles.radius.XL,
+        .Rounded,
+        ui.Insets.all(OUTER_PAD),
+    )
+}
+
+priv fn icon_box_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.surface(
+        theme.muted,
+        theme.border,
+        1.0,
+        blood_ui.styles.radius.LG,
+        .Rounded,
+        ui.Insets.zero(),
+    )
+}
+
+priv fn title_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: ui.Font.aligned(blood_ui.styles.typography.LG, ui.FACE_SEMIBOLD, .Center)
+        color: .Some(theme.foreground)
+    }
+}
+
+priv fn description_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: ui.Font.aligned(blood_ui.styles.typography.SM, ui.FACE_REGULAR, .Center)
+        color: .Some(theme.muted_foreground)
+    }
+}

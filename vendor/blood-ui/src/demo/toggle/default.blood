@@ -1,0 +1,17 @@
+/// Default interactive demo for `toggle`.
+namespace blood_ui.demo.toggle
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    pressed: bool,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "toggle_default_card", "Variants", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.row("row", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+            blood_ui.components.toggle.toggle(mut v, "def", "Bold", pressed, blood_ui.components.toggle.ToggleProps {}, theme, blood_ui.main.Msg.ToggleButton)
+            blood_ui.components.toggle.toggle(mut v, "out", "Italic", !pressed, blood_ui.components.toggle.ToggleProps { variant: .Outline }, theme, blood_ui.main.Msg.ToggleButton)
+            blood_ui.components.toggle.toggle(mut v, "dis", "Disabled", false, blood_ui.components.toggle.ToggleProps { variant: .Outline, disabled: true }, theme, blood_ui.main.Msg.ToggleButton)
+        })
+    })
+}

@@ -1,0 +1,51 @@
+/// `/docs/components/dialog` — Dialog primitive & component documentation page.
+namespace blood_ui.pages.docs
+
+pub fn dialog_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Dialog))
+    component_page_frame(
+        mut v,
+        .Dialog,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("dialog_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.dialog.default_demo(mut v, theme, copy_target == .Some(.Demo(.DialogDefault)))
+                blood_ui.demo.dialog.destructive_demo(mut v, theme, copy_target == .Some(.Demo(.DialogDestructive)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "// Headless primitive state (src/primitives/dialog/)",
+                "let dlg = prim.dialog.closed()",
+                "let _ = prim.dialog.open(mut dlg)",
+                "let _ = prim.dialog.dismiss_escape(mut dlg)",
+                "",
+                "// Styled component mounted at the app root (src/components/dialog/)",
+                "dialog.dialog_from_state(",
+                "    mut v, \"edit\", dlg, .Default, .Md, true,",
+                "    theme, Msg.SetDialog(false),",
+                "    |mut v| {",
+                "        dialog.dialog_header(mut v, \"header\", \"Title\", \"Description\", theme)",
+                "        dialog.dialog_footer(mut v, \"footer\", |mut v| { /* buttons */ })",
+                "    },",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "primitives.dialog", "open_root, backdrop, centered, open_content, bind_escape", theme, compact)
+            api_row(mut v, "r2", "state helpers", "closed, opened, non_modal, alert_dialog, toggle, dismiss_*", theme, compact)
+            api_row(mut v, "r3", "DialogVariant", "Default (popover) | Destructive (tinted border)", theme, compact)
+            api_row(mut v, "r4", "DialogSize", "Sm (380pt) | Md (440pt) | Lg (560pt), viewport-clamped", theme, compact)
+            api_row(mut v, "r5", "DialogProps", "open, modal, show_close_button, dismiss_on_escape/outside", theme, compact)
+            api_row(mut v, "r6", "a11y & isolation", "Role.Dialog panel, overlay scrim with blocks_input", theme, compact)
+        },
+    )
+}

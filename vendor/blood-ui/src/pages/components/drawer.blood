@@ -1,0 +1,36 @@
+/// `/docs/components/drawer` — Drawer documentation page.
+namespace blood_ui.pages.docs
+
+pub fn drawer_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Drawer))
+    component_page_frame(
+        mut v,
+        .Drawer,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("drawer_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.drawer.default_demo(mut v, theme, copy_target == .Some(.Demo(.DrawerDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "drawer.drawer(mut v, \"d\", open, 280.0, theme, Msg.Close, |mut v| {",
+                "    sheet.sheet_header(mut v, \"h\", \"Title\", \"Description\", theme)",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "drawer", "Animated bottom-anchored overlay with rounded top & handle", theme, compact)
+            api_row(mut v, "r2", "SLIDE_OPEN / CLOSE_S", "0.28s open / 0.22s close damped spring slide", theme, compact)
+            api_row(mut v, "r3", "DEFAULT_HEIGHT", "300pt default panel height", theme, compact)
+        },
+    )
+}

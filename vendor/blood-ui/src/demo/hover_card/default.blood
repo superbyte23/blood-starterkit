@@ -1,0 +1,41 @@
+/// Default interactive demo for `hover_card`.
+namespace blood_ui.demo.hover_card
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "hover_card_default_card", "Hover preview", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.hover_card.hover_card_button_trigger(
+            mut v, "hc", "Hover @bloodui", open, theme,
+            |r| blood_ui.main.Msg.ShowHoverCard(blood_ui.main.AnchorRect.from_rect(r)),
+            blood_ui.main.Msg.HideHoverCard,
+            blood_ui.main.Msg.ButtonClick(0u64),
+        )
+    })
+}
+
+/// Root-mounted non-blocking floating overlay for the hover card demo (zero layout shift).
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    anchor: ui.Rect,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let title_st = blood_ui.demo.text_style(mut v, 14.0, ui.FACE_SEMIBOLD, theme.popover_foreground)
+    let desc_st = blood_ui.demo.text_style(mut v, 12.5, ui.FACE_REGULAR, theme.muted_foreground)
+    blood_ui.components.hover_card.hover_card_overlay(
+        mut v, "hover_card_demo_overlay", open, anchor, 280.0, theme,
+        |mut v| {
+            v.row("head", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+                blood_ui.components.avatar.avatar(mut v, "av", "BU", .Sm, theme)
+                v.col("meta", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+                    v.text("name", "BloodUI", title_st)
+                    v.text("desc", "Open-source UI components for Blood.", desc_st)
+                })
+            })
+        },
+    )
+}

@@ -1,0 +1,100 @@
+/// Starter app shell: pure state and messages, native entry via `ui.run`.
+///
+/// State and message handling (`State`, `Msg`, `on`) are pure and GPU-free so `blood test`
+/// can verify every transition headlessly; `draw` renders the shell from `src/pages`.
+namespace app.main
+
+/// Every interaction in the starter app.
+@derive(Eq, Show)
+pub enum Msg {
+    ToggleTheme
+    Navigate(app.pages.routes.Route)
+    CounterAdd
+    CounterReset
+    SetDraft(str)
+    ToggleTask(u64)
+    SelectTab(u64)
+    ToggleNotifications
+    ToggleBeta
+}
+
+/// Application state: plain values only, so it is trivially serializable and testable.
+@derive(Eq)
+pub struct State {
+    pub mode: blood_ui.styles.theme.Mode = .Light
+    pub route: app.pages.routes.Route = .Home
+    pub counter: u64 = 0u64
+    pub draft: str = ""
+    /// Bitmask of completed tasks (bit `i` is task `i`).
+    pub tasks_done: u64 = 0u64
+    pub tabs: blood_ui.primitives.tabs.TabsState = blood_ui.primitives.tabs.TabsState { active: 0u64, count: 3u64 }
+    pub notifications: bool = true
+    pub beta: bool = false
+}
+
+/// Bit mask for task `i`.
+pub fn task_bit(i: u64) -> u64 {
+    1u64 << i
+}
+
+/// True when task `i` is done.
+pub fn task_is_done(s: State, i: u64) -> bool {
+    (s.tasks_done & task_bit(i)) != 0u64
+}
+
+/// Number of done tasks among the first `count` bits.
+pub fn done_count(s: State, count: u64) -> u64 {
+    let n = 0u64
+    for i in 0..count {
+        if task_is_done(s, i) { n = n + 1 }
+    }
+    n
+}
+
+/// Pure message handling: flip state, emit no effects.
+pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        Msg.ToggleTheme => s.mode = s.mode.toggled()
+        Msg.Navigate(route) => s.route = route
+        Msg.CounterAdd => s.counter += 1u64
+        Msg.CounterReset => s.counter = 0u64
+        Msg.SetDraft(query) => s.draft = move query
+        Msg.ToggleTask(i) => {
+            if task_is_done(s, i) { s.tasks_done = s.tasks_done - task_bit(i) }
+            else { s.tasks_done = s.tasks_done + task_bit(i) }
+        }
+        Msg.SelectTab(i) => s.tabs.active = i
+        Msg.ToggleNotifications => s.notifications = !s.notifications
+        Msg.ToggleBeta => s.beta = !s.beta
+    }
+    cmds
+}
+
+/// Render the shell: sidebar, header, and the routed page body.
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let theme = blood_ui.styles.theme.tokens(s.mode)
+    let root_st = v.style(ui.Style {
+        bg: .Some(theme.background)
+    })
+    v.stack("app_root", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+        v.row("shell", ui.Box { w: .Fill, h: .Fill, style: root_st }, |mut v| {
+            app.pages.layout.sidebar(mut v, s, theme)
+            v.col("main_col", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                app.pages.layout.header(mut v, s, theme)
+                blood_ui.components.divider.divider(mut v, "header_rule", theme)
+                match s.route {
+                    .Home => app.pages.home.home(mut v, s, theme)
+                    .Tasks => app.pages.tasks.tasks(mut v, s, theme)
+                    .Settings => app.pages.settings.settings(mut v, s, theme)
+                }
+            })
+        })
+    })
+}
+
+/// Native desktop entry point: `blood run` opens this window.
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.run("BloodUI Starter", 960.0, 640.0, State {}, draw, on)
+    }
+}

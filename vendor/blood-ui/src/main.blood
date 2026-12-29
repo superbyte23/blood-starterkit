@@ -1,0 +1,968 @@
+/// Preview app for BloodUI. Home is a centered hero with one example beneath the type.
+///
+/// State and message handling (`State`, `Msg`, `on`) are pure and GPU-free so `blood test` can
+/// verify every transition headlessly; `draw` renders the same tree natively (`ui.run`) and in the
+/// browser through `src/web.blood`.
+namespace blood_ui.main
+
+/// External links opened by the browser host when clicked in the footer.
+@derive(Eq, Show, Copy)
+pub enum ExternalLink {
+    WithDen
+    Github
+    X
+    Discord
+}
+
+/// Destination URL for each footer link.
+pub fn ExternalLink.url(link: ExternalLink) -> str from {} {
+    match link {
+        ExternalLink.WithDen => "https://withden.dev"
+        ExternalLink.Github => "https://github.com/withden/blood-ui"
+        ExternalLink.X => "https://x.com/withden_"
+        ExternalLink.Discord => "https://paceui.com/discord"
+    }
+}
+
+/// Predefined toast messages kept as plain `Copy` values for pure state/tests.
+@derive(Eq, Show, Copy)
+pub enum ToastKind {
+    AgentCopied
+}
+
+/// Application state: plain values only, so it is trivially serializable.
+@derive(Eq)
+pub struct State {
+    pub mode: blood_ui.styles.theme.Mode = .Light
+    pub route: blood_ui.pages.routes.Route = .Home
+    pub component_search: str = ""
+    pub search_open: bool = false
+    pub sidebar_open: bool = false
+    pub clicks: u64 = 0
+    /// Index of the last button pressed (`0..=9`).
+    pub last_click: u64 = 0
+    pub email_digest: bool = true
+    pub crash_reports: bool = false
+    pub telemetry: bool = false
+    pub faq_accordion: ui.kit.AccordionState = ui.kit.AccordionState { mask: 1u64, count: 3u64, mode: .Single, collapsible: true }
+    pub multi_accordion: ui.kit.AccordionState = ui.kit.AccordionState { mask: 1u64, count: 3u64, mode: .Multiple, collapsible: true }
+    pub default_dialog: blood_ui.primitives.dialog.DialogState = blood_ui.primitives.dialog.DialogState {}
+    pub destructive_dialog: blood_ui.primitives.dialog.DialogState = blood_ui.primitives.dialog.DialogState { dismiss_on_outside: false }
+    pub sheet_demo_side: Option<blood_ui.components.sheet.SheetSide> = .None
+    pub sheet_last_side: blood_ui.components.sheet.SheetSide = .Right
+    pub alert_dialog_open: bool = false
+    pub drawer_open: bool = false
+    pub checkbox_checked: bool = true
+    pub checkbox_indet: blood_ui.components.checkbox.CheckedState = .Indeterminate
+    pub combobox_open: bool = false
+    pub combobox_selected: u64 = 0u64
+    pub combobox_query: str = ""
+    pub context_menu_open: bool = false
+    pub dropdown_menu_open: bool = false
+    pub popover_open: bool = false
+    pub date_picker_open: bool = false
+    pub tooltip_slot: u8 = 0u8
+    pub hover_card_open: bool = false
+    pub overlay_anchor: ui.Rect = ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+    pub calendar_state: blood_ui.primitives.calendar.CalendarState = blood_ui.primitives.calendar.CalendarState {}
+    pub input_value: str = ""
+    pub textarea_value: str = ""
+    pub otp_code: str = "42"
+    pub otp_focused: bool = false
+    pub page_index: u64 = 1u64
+    pub radio_state: blood_ui.primitives.radio_group.RadioGroupState = blood_ui.primitives.radio_group.RadioGroupState { selected: 0u64, count: 3u64 }
+    pub select_state: blood_ui.primitives.select.SelectState = blood_ui.primitives.select.SelectState { open: false, selected: 0u64, count: 3u64 }
+    pub slider_state: blood_ui.primitives.slider.SliderState = blood_ui.primitives.slider.SliderState { value: 60i64, min: 0i64, max: 100i64, step: 10i64 }
+    pub tabs_state: blood_ui.primitives.tabs.TabsState = blood_ui.primitives.tabs.TabsState { active: 0u64, count: 3u64 }
+    pub toggle_pressed: bool = true
+    pub toggle_group_state: blood_ui.primitives.toggle_group.ToggleGroupState = blood_ui.primitives.toggle_group.ToggleGroupState { mask: 1u64, count: 3u64, mode: .Multiple }
+    pub copy_target: Option<blood_ui.pages.routes.CopyTarget> = .None
+    pub copy_seq: u64 = 0u64
+    pub pending_link: Option<ExternalLink> = .None
+    pub link_seq: u64 = 0u64
+    pub toast: Option<ToastKind> = .None
+    pub toast_seq: u64 = 0u64
+}
+
+/// Plain `Copy + Eq + Show` rect wrapper so `Msg` keeps `@derive(Eq, Show)`.
+@derive(Eq, Show, Copy)
+pub struct AnchorRect {
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+    pub w: f32 = 0.0
+    pub h: f32 = 0.0
+}
+
+pub fn AnchorRect.from_rect(r: ui.Rect) -> AnchorRect {
+    AnchorRect { x: r.x, y: r.y, w: r.w, h: r.h }
+}
+
+pub fn AnchorRect.to_rect(a: AnchorRect) -> ui.Rect {
+    ui.Rect { x: a.x, y: a.y, w: a.w, h: a.h }
+}
+
+/// Every interaction in the preview.
+@derive(Eq, Show)
+pub enum Msg {
+    ToggleTheme
+    Navigate(blood_ui.pages.routes.Route)
+    OpenLink(ExternalLink)
+    SearchComponents(str)
+    SetSearchOpen(bool)
+    SetSidebarOpen(bool)
+    SelectSearchRoute(blood_ui.pages.routes.Route)
+    CopyPrompt(blood_ui.pages.routes.DocComponent)
+    CopyDemoPrompt(blood_ui.pages.routes.DocDemo)
+    ShowToast(ToastKind)
+    DismissToast
+    DismissToastSeq(u64)
+    ButtonClick(u64)
+    ToggleEmailDigest
+    ToggleCrashReports
+    ToggleTelemetry
+    ToggleFaq(u64)
+    ToggleMultiAccordion(u64)
+    SetDefaultDialog(bool)
+    SetDestructiveDialog(bool)
+    SetSheetDemo(Option<blood_ui.components.sheet.SheetSide>)
+    SetAlertDialogOpen(bool)
+    SetDrawerOpen(bool)
+    ToggleCheckbox
+    ToggleCheckboxIndet
+    SetOverlayAnchor(AnchorRect)
+    ShowTooltip(u8, AnchorRect)
+    HideTooltip
+    ShowHoverCard(AnchorRect)
+    HideHoverCard
+    ToggleCombobox
+    ToggleComboboxAt(AnchorRect)
+    SetComboboxOpen(bool)
+    ComboboxQuery(str)
+    SelectComboboxItem(u64)
+    ToggleContextMenu
+    ToggleContextMenuAt(AnchorRect)
+    SetContextMenuOpen(bool)
+    ToggleDropdownMenu
+    ToggleDropdownMenuAt(AnchorRect)
+    SetDropdownMenuOpen(bool)
+    TogglePopover
+    TogglePopoverAt(AnchorRect)
+    SetPopoverOpen(bool)
+    ToggleDatePicker
+    ToggleDatePickerAt(AnchorRect)
+    SetDatePickerOpen(bool)
+    CalendarPrevMonth
+    CalendarNextMonth
+    CalendarSelectDay(u64)
+    InputValue(str)
+    TextareaValue(str)
+    OtpChange(str)
+    SetPage(u64)
+    SelectRadio(u64)
+    ToggleSelect
+    ToggleSelectAt(AnchorRect)
+    SetSelectOpen(bool)
+    ChooseSelect(u64)
+    SliderDec
+    SliderInc
+    SliderSet(i64)
+    SelectTab(u64)
+    ToggleButton
+    ToggleGroupItem(u64)
+    Reset
+}
+
+/// State transition returning queued `Cmds` (such as 5s toast auto-dismiss timers).
+pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        Msg.ToggleTheme => s.mode = s.mode.toggled()
+        Msg.Navigate(route) => {
+            s.route = route
+            s.copy_target = .None
+            s.sidebar_open = false
+            s.sheet_demo_side = .None
+            s.alert_dialog_open = false
+            s.drawer_open = false
+            s.combobox_open = false
+            s.context_menu_open = false
+            s.dropdown_menu_open = false
+            s.popover_open = false
+            s.date_picker_open = false
+            s.select_state.open = false
+            s.tooltip_slot = 0u8
+            s.hover_card_open = false
+            s.otp_focused = false
+            s.overlay_anchor = ui.Rect.zero()
+        }
+        Msg.OpenLink(link) => {
+            s.pending_link = .Some(link)
+            s.link_seq += 1u64
+        }
+        Msg.SearchComponents(query) => s.component_search = move query
+        Msg.SetSearchOpen(open) => {
+            s.search_open = open
+            if !open { s.component_search = "" }
+        }
+        Msg.SetSidebarOpen(open) => s.sidebar_open = open
+        Msg.SelectSearchRoute(route) => {
+            s.route = route
+            s.copy_target = .None
+            s.search_open = false
+            s.sidebar_open = false
+            s.sheet_demo_side = .None
+            s.alert_dialog_open = false
+            s.drawer_open = false
+            s.combobox_open = false
+            s.context_menu_open = false
+            s.dropdown_menu_open = false
+            s.popover_open = false
+            s.date_picker_open = false
+            s.select_state.open = false
+            s.tooltip_slot = 0u8
+            s.hover_card_open = false
+            s.otp_focused = false
+            s.overlay_anchor = ui.Rect.zero()
+            s.component_search = ""
+        }
+        Msg.CopyPrompt(c) => {
+            s.copy_target = .Some(.Component(c))
+            s.copy_seq += 1u64
+            s.toast_seq += 1u64
+            s.toast = .Some(.AgentCopied)
+            ui.Cmds.after(mut cmds, std.time.Duration { ns: blood_ui.components.toast.AUTO_DISMISS_NS }, Msg.DismissToastSeq(s.toast_seq))
+        }
+        Msg.CopyDemoPrompt(d) => {
+            s.copy_target = .Some(.Demo(d))
+            s.copy_seq += 1u64
+            s.toast_seq += 1u64
+            s.toast = .Some(.AgentCopied)
+            ui.Cmds.after(mut cmds, std.time.Duration { ns: blood_ui.components.toast.AUTO_DISMISS_NS }, Msg.DismissToastSeq(s.toast_seq))
+        }
+        Msg.ShowToast(kind) => {
+            s.toast_seq += 1u64
+            s.toast = .Some(kind)
+            ui.Cmds.after(mut cmds, std.time.Duration { ns: blood_ui.components.toast.AUTO_DISMISS_NS }, Msg.DismissToastSeq(s.toast_seq))
+        }
+        Msg.DismissToast => s.toast = .None
+        Msg.DismissToastSeq(seq) => {
+            if s.toast_seq == seq { s.toast = .None }
+        }
+        Msg.ButtonClick(index) => {
+            s.clicks += 1u64
+            s.last_click = index
+        }
+        Msg.ToggleEmailDigest => s.email_digest = !s.email_digest
+        Msg.ToggleCrashReports => s.crash_reports = !s.crash_reports
+        Msg.ToggleTelemetry => s.telemetry = !s.telemetry
+        Msg.ToggleFaq(index) => {
+            let _ = blood_ui.primitives.accordion.toggle(mut s.faq_accordion, index)
+        }
+        Msg.ToggleMultiAccordion(index) => {
+            let _ = blood_ui.primitives.accordion.toggle_enabled(mut s.multi_accordion, index, index == 2u64)
+        }
+        Msg.SetDefaultDialog(open) => {
+            let _ = blood_ui.primitives.dialog.set_open(mut s.default_dialog, open)
+        }
+        Msg.SetDestructiveDialog(open) => {
+            let _ = blood_ui.primitives.dialog.set_open(mut s.destructive_dialog, open)
+        }
+        Msg.SetSheetDemo(side) => {
+            match side {
+                .Some(edge) => s.sheet_last_side = edge
+                .None => {}
+            }
+            s.sheet_demo_side = side
+        }
+        Msg.SetAlertDialogOpen(open) => s.alert_dialog_open = open
+        Msg.SetDrawerOpen(open) => s.drawer_open = open
+        Msg.ToggleCheckbox => s.checkbox_checked = !s.checkbox_checked
+        Msg.ToggleCheckboxIndet => s.checkbox_indet = blood_ui.components.checkbox.cycle_state(s.checkbox_indet)
+        Msg.SetOverlayAnchor(r) => s.overlay_anchor = r.to_rect()
+        Msg.ShowTooltip(slot, r) => {
+            s.tooltip_slot = slot
+            s.overlay_anchor = r.to_rect()
+        }
+        Msg.HideTooltip => s.tooltip_slot = 0u8
+        Msg.ShowHoverCard(r) => {
+            s.hover_card_open = true
+            s.overlay_anchor = r.to_rect()
+        }
+        Msg.HideHoverCard => s.hover_card_open = false
+        Msg.ToggleCombobox => s.combobox_open = !s.combobox_open
+        Msg.ToggleComboboxAt(r) => {
+            s.overlay_anchor = r.to_rect()
+            s.combobox_open = !s.combobox_open
+        }
+        Msg.SetComboboxOpen(open) => {
+            s.combobox_open = open
+            if !open { s.combobox_query = "" }
+        }
+        Msg.ComboboxQuery(q) => s.combobox_query = move q
+        Msg.SelectComboboxItem(ix) => {
+            s.combobox_selected = ix
+            s.combobox_open = false
+            s.combobox_query = ""
+        }
+        Msg.ToggleContextMenu => s.context_menu_open = !s.context_menu_open
+        Msg.ToggleContextMenuAt(r) => {
+            s.overlay_anchor = r.to_rect()
+            s.context_menu_open = true
+        }
+        Msg.SetContextMenuOpen(open) => s.context_menu_open = open
+        Msg.ToggleDropdownMenu => s.dropdown_menu_open = !s.dropdown_menu_open
+        Msg.ToggleDropdownMenuAt(r) => {
+            s.overlay_anchor = r.to_rect()
+            s.dropdown_menu_open = !s.dropdown_menu_open
+        }
+        Msg.SetDropdownMenuOpen(open) => s.dropdown_menu_open = open
+        Msg.TogglePopover => s.popover_open = !s.popover_open
+        Msg.TogglePopoverAt(r) => {
+            s.overlay_anchor = r.to_rect()
+            s.popover_open = !s.popover_open
+        }
+        Msg.SetPopoverOpen(open) => s.popover_open = open
+        Msg.ToggleDatePicker => s.date_picker_open = !s.date_picker_open
+        Msg.ToggleDatePickerAt(r) => {
+            s.overlay_anchor = r.to_rect()
+            s.date_picker_open = !s.date_picker_open
+        }
+        Msg.SetDatePickerOpen(open) => s.date_picker_open = open
+        Msg.CalendarPrevMonth => blood_ui.primitives.calendar.prev_month(mut s.calendar_state)
+        Msg.CalendarNextMonth => blood_ui.primitives.calendar.next_month(mut s.calendar_state)
+        Msg.CalendarSelectDay(day) => blood_ui.primitives.calendar.select_day(mut s.calendar_state, day)
+        Msg.InputValue(val) => s.input_value = move val
+        Msg.TextareaValue(val) => s.textarea_value = move val
+        Msg.OtpChange(code) => s.otp_code = blood_ui.primitives.input_otp.clamp_code(code, 6u64)
+        Msg.SetPage(p) => s.page_index = p
+        Msg.SelectRadio(ix) => { let _ = blood_ui.primitives.radio_group.select(mut s.radio_state, ix) }
+        Msg.ToggleSelect => { let _ = blood_ui.primitives.select.toggle(mut s.select_state) }
+        Msg.ToggleSelectAt(r) => {
+            s.overlay_anchor = r.to_rect()
+            let _ = blood_ui.primitives.select.toggle(mut s.select_state)
+        }
+        Msg.SetSelectOpen(open) => { let _ = blood_ui.primitives.select.set_open(mut s.select_state, open) }
+        Msg.ChooseSelect(ix) => { let _ = blood_ui.primitives.select.choose(mut s.select_state, ix) }
+        Msg.SliderDec => { let _ = blood_ui.primitives.slider.decrement(mut s.slider_state) }
+        Msg.SliderInc => { let _ = blood_ui.primitives.slider.increment(mut s.slider_state) }
+        Msg.SliderSet(val) => { let _ = blood_ui.primitives.slider.set_value(mut s.slider_state, val) }
+        Msg.SelectTab(ix) => { let _ = blood_ui.primitives.tabs.select(mut s.tabs_state, ix) }
+        Msg.ToggleButton => s.toggle_pressed = !s.toggle_pressed
+        Msg.ToggleGroupItem(ix) => { let _ = blood_ui.primitives.toggle_group.toggle(mut s.toggle_group_state, ix) }
+        Msg.Reset => {
+            s.clicks = 0u64
+            s.last_click = 0u64
+            s.email_digest = true
+            s.crash_reports = false
+            s.telemetry = false
+            s.copy_target = .None
+            s.toast = .None
+            s.toast_seq += 1u64
+            s.sidebar_open = false
+            s.sheet_demo_side = .None
+            s.alert_dialog_open = false
+            s.drawer_open = false
+            s.checkbox_checked = true
+            s.checkbox_indet = .Indeterminate
+            s.combobox_open = false
+            s.combobox_selected = 0u64
+            s.combobox_query = ""
+            s.context_menu_open = false
+            s.dropdown_menu_open = false
+            s.popover_open = false
+            s.date_picker_open = false
+            s.tooltip_slot = 0u8
+            s.hover_card_open = false
+            s.overlay_anchor = ui.Rect.zero()
+            s.calendar_state = blood_ui.primitives.calendar.CalendarState {}
+            s.input_value = ""
+            s.textarea_value = ""
+            s.otp_code = "42"
+            s.otp_focused = false
+            s.page_index = 1u64
+            s.radio_state = blood_ui.primitives.radio_group.new(3u64, 0u64)
+            s.select_state = blood_ui.primitives.select.new(3u64, 0u64)
+            s.slider_state = blood_ui.primitives.slider.new(0i64, 100i64, 10i64, 60i64)
+            s.tabs_state = blood_ui.primitives.tabs.new(3u64, 0u64)
+            s.toggle_pressed = true
+            s.toggle_group_state = blood_ui.primitives.toggle_group.new(3u64, .Multiple, 1u64)
+            s.faq_accordion = blood_ui.primitives.accordion.with_open(
+                blood_ui.primitives.accordion.single(3u64, true),
+                0u64,
+            )
+            s.multi_accordion = blood_ui.primitives.accordion.with_open(
+                blood_ui.primitives.accordion.multiple(3u64, true),
+                0u64,
+            )
+            s.default_dialog = blood_ui.primitives.dialog.closed()
+            s.destructive_dialog = blood_ui.primitives.dialog.alert_dialog()
+        }
+    }
+    move cmds
+}
+
+/// Number of switches currently on.
+pub fn enabled_switches(s: State) -> u64 {
+    let n = 0u64
+    if s.email_digest { n += 1u64 }
+    if s.crash_reports { n += 1u64 }
+    if s.telemetry { n += 1u64 }
+    n
+}
+
+// Page geometry (points).
+priv const CONTENT_MAX: f32 = 1280.0
+priv const PAGE_PAD: f32 = 24.0
+
+priv fn text_style<M>(
+    mut v: ui.View<M>,
+    size_pt: f32,
+    face: u8,
+    color: ui.Color,
+) -> ui.StyleId {
+    v.style(ui.Style {
+        font: ui.Font.sized(size_pt, face)
+        color: .Some(color)
+    })
+}
+
+priv fn centered_style<M>(
+    mut v: ui.View<M>,
+    size_pt: f32,
+    face: u8,
+    color: ui.Color,
+) -> ui.StyleId {
+    v.style(ui.Style {
+        font: ui.Font.aligned(size_pt, face, .Center)
+        color: .Some(color)
+    })
+}
+
+/// Local adapters so preview cards stay readable while the component modules remain copy-pasteable.
+priv fn btn(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    variant: blood_ui.components.button.ButtonVariant,
+    size: blood_ui.components.button.ButtonSize,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    blood_ui.components.button.button(
+        mut v,
+        key,
+        label,
+        blood_ui.components.button.ButtonProps { variant: variant, size: size },
+        theme,
+        move msg,
+    )
+}
+
+priv fn btn_icon(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    ic: blood_ui.components.icon.LucideIcon,
+    trailing: bool,
+    variant: blood_ui.components.button.ButtonVariant,
+    size: blood_ui.components.button.ButtonSize,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    blood_ui.components.button.button_with_icon(
+        mut v,
+        key,
+        label,
+        ic,
+        trailing,
+        blood_ui.components.button.ButtonProps { variant: variant, size: size },
+        theme,
+        move msg,
+    )
+}
+
+priv fn btn_icon_full(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    ic: blood_ui.components.icon.LucideIcon,
+    trailing: bool,
+    variant: blood_ui.components.button.ButtonVariant,
+    size: blood_ui.components.button.ButtonSize,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    blood_ui.components.button.button_with_icon(
+        mut v,
+        key,
+        label,
+        ic,
+        trailing,
+        blood_ui.components.button.ButtonProps { variant: variant, size: size, full_width: true },
+        theme,
+        move msg,
+    )
+}
+
+priv fn icon_btn(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    ic: blood_ui.components.icon.LucideIcon,
+    variant: blood_ui.components.button.ButtonVariant,
+    size: blood_ui.components.button.ButtonSize,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    blood_ui.components.button.icon_button(
+        mut v,
+        key,
+        label,
+        ic,
+        blood_ui.components.button.ButtonProps { variant: variant, size: size },
+        theme,
+        move msg,
+    )
+}
+
+priv fn btn_disabled(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    variant: blood_ui.components.button.ButtonVariant,
+    size: blood_ui.components.button.ButtonSize,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.button.button(
+        mut v,
+        key,
+        label,
+        blood_ui.components.button.ButtonProps { variant: variant, size: size, disabled: true },
+        theme,
+        Msg.ButtonClick(0u64),
+    )
+}
+
+priv fn bdg(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    variant: blood_ui.components.badge.BadgeVariant,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.badge.badge(mut v, key, label, variant, theme)
+}
+
+/// Primary preview layout. Uses only `Theme` tokens so the theme toggle restyles everything.
+/// The top bar (and docs sidebar on desktop) stay pinned outside the scrolling body.
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let theme = blood_ui.styles.theme.tokens(s.mode)
+    let vw = v.width()
+    let compact = vw < 760.0
+    let wide = vw > CONTENT_MAX + PAGE_PAD * 2.0
+    let pad_x = if wide { (vw - CONTENT_MAX) * 0.5 } else { PAGE_PAD }
+    let root_st = v.style(ui.Style {
+        bg: .Some(theme.background)
+    })
+    let topbar_st = v.style(ui.Style {
+        bg: .Some(theme.background)
+        pad: ui.Insets { left: pad_x, top: 14.0, right: pad_x, bottom: 14.0 }
+    })
+    let content_st = v.style(ui.Style {
+        pad: ui.Insets { left: pad_x, top: 12.0, right: pad_x, bottom: 12.0 }
+    })
+    let footer_st = v.style(ui.Style {
+        pad: ui.Insets { left: pad_x, top: 8.0, right: pad_x, bottom: if compact { 20.0 } else { 24.0 } }
+    })
+    v.stack("app_root", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+        v.col("shell", ui.Box { w: .Fill, h: .Fill, style: root_st }, |mut v| {
+        v.col("topbar", ui.Box { w: .Fill, h: .Hug, style: topbar_st }, |mut v| {
+            nav(mut v, s, theme, compact, vw)
+        })
+        blood_ui.components.divider.divider(mut v, "topbar_rule", theme)
+        match s.route {
+            .Home => {
+                v.col("page", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                    v.col("content", ui.Box {
+                        w: .Fill
+                        h: .Fill
+                        align: .Center
+                        justify: .Center
+                        style: content_st
+                    }, |mut v| {
+                        hero(mut v, s, theme, compact, vw)
+                    })
+                    v.col("footer_bar", ui.Box { w: .Fill, h: .Hug, style: footer_st }, |mut v| {
+                        footer(mut v, s, theme, compact)
+                    })
+                })
+            }
+            .Docs => {
+                blood_ui.pages.docs.docs_shell(mut v, s.route, theme, compact, pad_x, |mut v| {
+                    blood_ui.pages.docs.docs_home(mut v, s.copy_target, theme, compact)
+                    v.spacer("gap_footer", .Fill, .Fill)
+                    footer(mut v, s, theme, compact)
+                })
+            }
+            .DesignSystem(p) => {
+                blood_ui.pages.docs.docs_shell(mut v, s.route, theme, compact, pad_x, |mut v| {
+                    match p {
+                        .Theme => blood_ui.pages.docs.theme_page(mut v, theme, compact)
+                        .Spacing => blood_ui.pages.docs.spacing_page(mut v, theme, compact)
+                        .Radius => blood_ui.pages.docs.radius_page(mut v, theme, compact)
+                        .Typography => blood_ui.pages.docs.typography_page(mut v, theme, compact)
+                        .Box => blood_ui.pages.docs.box_page(mut v, theme, compact)
+                    }
+                    v.spacer("gap_footer", .Fill, .Fill)
+                    footer(mut v, s, theme, compact)
+                })
+            }
+            .Component(c) => {
+                blood_ui.pages.docs.docs_shell(mut v, s.route, theme, compact, pad_x, |mut v| {
+                    match c {
+                        .Button => blood_ui.pages.docs.button_page(mut v, theme, compact, s.copy_target)
+                        .Badge => blood_ui.pages.docs.badge_page(mut v, theme, compact, s.copy_target)
+                        .Card => blood_ui.pages.docs.card_page(mut v, theme, compact, s.copy_target)
+                        .Switch => blood_ui.pages.docs.switch_page(mut v, s.email_digest, s.crash_reports, s.telemetry, theme, compact, s.copy_target)
+                        .Divider => blood_ui.pages.docs.divider_page(mut v, theme, compact, s.copy_target)
+                        .Sheet => blood_ui.pages.docs.sheet_page(mut v, theme, compact, s.copy_target)
+                        .Accordion => blood_ui.pages.docs.accordion_page(mut v, s.faq_accordion, s.multi_accordion, theme, compact, s.copy_target)
+                        .Dialog => blood_ui.pages.docs.dialog_page(mut v, theme, compact, s.copy_target)
+                        .Toast => blood_ui.pages.docs.toast_page(mut v, theme, compact, s.copy_target)
+                        .Alert => blood_ui.pages.docs.alert_page(mut v, theme, compact, s.copy_target)
+                        .AlertDialog => blood_ui.pages.docs.alert_dialog_page(mut v, theme, compact, s.copy_target)
+                        .AspectRatio => blood_ui.pages.docs.aspect_ratio_page(mut v, theme, compact, s.copy_target)
+                        .Avatar => blood_ui.pages.docs.avatar_page(mut v, theme, compact, s.copy_target)
+                        .Breadcrumb => blood_ui.pages.docs.breadcrumb_page(mut v, theme, compact, s.copy_target)
+                        .Calendar => blood_ui.pages.docs.calendar_page(mut v, s.calendar_state, theme, compact, s.copy_target)
+                        .Checkbox => blood_ui.pages.docs.checkbox_page(mut v, s.checkbox_checked, s.checkbox_indet, theme, compact, s.copy_target)
+                        .Combobox => blood_ui.pages.docs.combobox_page(mut v, s.combobox_open, s.combobox_selected, theme, compact, s.copy_target)
+                        .ContextMenu => blood_ui.pages.docs.context_menu_page(mut v, theme, compact, s.copy_target)
+                        .DatePicker => blood_ui.pages.docs.date_picker_page(mut v, s.date_picker_open, s.calendar_state, theme, compact, s.copy_target)
+                        .Drawer => blood_ui.pages.docs.drawer_page(mut v, theme, compact, s.copy_target)
+                        .DropdownMenu => blood_ui.pages.docs.dropdown_menu_page(mut v, s.dropdown_menu_open, theme, compact, s.copy_target)
+                        .Empty => blood_ui.pages.docs.empty_page(mut v, theme, compact, s.copy_target)
+                        .HoverCard => blood_ui.pages.docs.hover_card_page(mut v, s.hover_card_open, theme, compact, s.copy_target)
+                        .Input => blood_ui.pages.docs.input_page(mut v, s.input_value, theme, compact, s.copy_target)
+                        .InputOtp => blood_ui.pages.docs.input_otp_page(mut v, s.otp_code, s.otp_focused, theme, compact, s.copy_target)
+                        .Kbd => blood_ui.pages.docs.kbd_page(mut v, theme, compact, s.copy_target)
+                        .Label => blood_ui.pages.docs.label_page(mut v, theme, compact, s.copy_target)
+                        .Pagination => blood_ui.pages.docs.pagination_page(mut v, s.page_index, theme, compact, s.copy_target)
+                        .Popover => blood_ui.pages.docs.popover_page(mut v, s.popover_open, theme, compact, s.copy_target)
+                        .Progress => blood_ui.pages.docs.progress_page(mut v, theme, compact, s.copy_target)
+                        .RadioGroup => blood_ui.pages.docs.radio_group_page(mut v, s.radio_state, theme, compact, s.copy_target)
+                        .ScrollArea => blood_ui.pages.docs.scroll_area_page(mut v, theme, compact, s.copy_target)
+                        .Select => blood_ui.pages.docs.select_page(mut v, s.select_state, theme, compact, s.copy_target)
+                        .Skeleton => blood_ui.pages.docs.skeleton_page(mut v, theme, compact, s.copy_target)
+                        .Slider => blood_ui.pages.docs.slider_page(mut v, s.slider_state, theme, compact, s.copy_target)
+                        .Spinner => blood_ui.pages.docs.spinner_page(mut v, theme, compact, s.copy_target)
+                        .Table => blood_ui.pages.docs.table_page(mut v, theme, compact, s.copy_target)
+                        .Tabs => blood_ui.pages.docs.tabs_page(mut v, s.tabs_state, theme, compact, s.copy_target)
+                        .Textarea => blood_ui.pages.docs.textarea_page(mut v, s.textarea_value, theme, compact, s.copy_target)
+                        .Toggle => blood_ui.pages.docs.toggle_page(mut v, s.toggle_pressed, theme, compact, s.copy_target)
+                        .ToggleGroup => blood_ui.pages.docs.toggle_group_page(mut v, s.toggle_group_state, theme, compact, s.copy_target)
+                        .Tooltip => blood_ui.pages.docs.tooltip_page(mut v, s.tooltip_slot, theme, compact, s.copy_target)
+                    }
+                    v.spacer("gap_footer", .Fill, .Fill)
+                    footer(mut v, s, theme, compact)
+                })
+            }
+        }
+    })
+    blood_ui.demo.dialog.default_overlay(mut v, s.default_dialog, theme)
+    blood_ui.demo.dialog.destructive_overlay(mut v, s.destructive_dialog, theme)
+    blood_ui.demo.sheet.demo_overlay(mut v, s.sheet_demo_side, s.sheet_last_side, theme)
+    blood_ui.demo.alert_dialog.demo_overlay(mut v, s.alert_dialog_open, theme)
+    blood_ui.demo.drawer.demo_overlay(mut v, s.drawer_open, theme)
+    blood_ui.demo.combobox.demo_overlay(mut v, s.combobox_open, s.overlay_anchor, s.combobox_selected, s.combobox_query, theme)
+    blood_ui.demo.select.demo_overlay(mut v, s.select_state, s.overlay_anchor, theme)
+    blood_ui.demo.popover.demo_overlay(mut v, s.popover_open, s.overlay_anchor, theme)
+    blood_ui.demo.dropdown_menu.demo_overlay(mut v, s.dropdown_menu_open, s.overlay_anchor, theme)
+    blood_ui.demo.context_menu.demo_overlay(mut v, s.context_menu_open, s.overlay_anchor, theme)
+    blood_ui.demo.date_picker.demo_overlay(mut v, s.date_picker_open, s.overlay_anchor, s.calendar_state, theme)
+    blood_ui.demo.tooltip.demo_overlay(mut v, s.tooltip_slot, s.overlay_anchor, theme)
+    blood_ui.demo.hover_card.demo_overlay(mut v, s.hover_card_open, s.overlay_anchor, theme)
+    blood_ui.pages.docs.sidebar_sheet(mut v, s.sidebar_open && compact, s.route, theme)
+    blood_ui.pages.docs.search_dialog(mut v, s.search_open, s.component_search, theme)
+    let toast_open = s.toast is .Some(_)
+    blood_ui.components.toast.toast_viewport(
+        mut v,
+        "toast_layer",
+        toast_open,
+        "Agent instruction copied",
+        "Give it to your coding agent.",
+        .Success,
+        theme,
+        Msg.DismissToast,
+    )
+    })
+}
+
+priv fn nav(mut v: ui.View<Msg>, s: State, theme: blood_ui.styles.theme.Theme, compact: bool, vw: f32) {
+    let show_brand_text = vw >= 520.0
+    let (theme_icon, theme_label) = match s.mode {
+        blood_ui.styles.theme.Mode.Light => (blood_ui.components.icon.LucideIcon.Moon, "Dark mode")
+        blood_ui.styles.theme.Mode.Dark => (blood_ui.components.icon.LucideIcon.Sun, "Light mode")
+    }
+    let docs_var: blood_ui.components.button.ButtonVariant = match s.route {
+        blood_ui.pages.routes.Route.Docs => .Secondary
+        blood_ui.pages.routes.Route.DesignSystem(_) => .Secondary
+        _ => .Ghost
+    }
+    let comps_var: blood_ui.components.button.ButtonVariant = match s.route {
+        blood_ui.pages.routes.Route.Component(_) => .Secondary
+        _ => .Ghost
+    }
+    v.row("nav", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 12.0 }, |mut v| {
+        v.row("nav_left", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: if compact { 6.0 } else { 14.0 } }, |mut v| {
+            if compact {
+                icon_btn(
+                    mut v,
+                    "menu_trigger",
+                    "Open navigation",
+                    .Menu,
+                    blood_ui.components.button.ButtonVariant.Outline,
+                    blood_ui.components.button.ButtonSize.Sm,
+                    theme,
+                    Msg.SetSidebarOpen(true),
+                )
+            }
+            v.row("brand_group", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+                blood_ui.components.logo.logo_button(mut v, "brand_link", 26.0, 20.0, show_brand_text, theme, Msg.Navigate(.Home))
+                if !compact && vw >= 1060.0 {
+                    let dot_st = v.style(blood_ui.styles.box.surface(
+                        theme.muted_foreground,
+                        ui.Color.clear(),
+                        0.0,
+                        blood_ui.styles.radius.FULL,
+                        .Rounded,
+                        ui.Insets.zero(),
+                    ))
+                    let note_st = text_style(mut v, 13.0, ui.FACE_REGULAR, theme.muted_foreground)
+                    v.row("agents_note", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+                        v.col("dot", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fixed { pt: 4.0 }, style: dot_st }, |mut _v| {})
+                        v.text("label", "Built for Agents", note_st)
+                    })
+                }
+            })
+            if !compact {
+                v.row("nav_links", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 4.0 }, |mut v| {
+                    btn(mut v, "nav_docs", "Docs", docs_var, .Sm, theme, Msg.Navigate(.Docs))
+                    btn(mut v, "nav_components", "Components", comps_var, .Sm, theme, Msg.Navigate(.Component(.Button)))
+                })
+            }
+        })
+        v.row("nav_actions", ui.Box { w: .Hug, h: .Hug, align: .Center, justify: .End, gap: if compact { 2.0 } else { 4.0 } }, |mut v| {
+            let sep_st = v.style(blood_ui.styles.box.hairline(theme.border))
+            if compact {
+                icon_btn(
+                    mut v,
+                    "search_trigger",
+                    "Search pages",
+                    .Search,
+                    blood_ui.components.button.ButtonVariant.Outline,
+                    blood_ui.components.button.ButtonSize.Sm,
+                    theme,
+                    Msg.SetSearchOpen(true),
+                )
+            } else {
+                btn_icon(
+                    mut v,
+                    "search_trigger",
+                    "Search pages...",
+                    .Search,
+                    false,
+                    blood_ui.components.button.ButtonVariant.Outline,
+                    blood_ui.components.button.ButtonSize.Sm,
+                    theme,
+                    Msg.SetSearchOpen(true),
+                )
+            }
+            v.row("search_sep_wrap", ui.Box { w: .Hug, h: .Hug, align: .Center, pad: ui.Insets.xy(4.0, 0.0) }, |mut v| {
+                v.decorative()
+                v.col("search_sep", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fixed { pt: 18.0 }, style: sep_st }, |mut v| {
+                    v.decorative()
+                })
+            })
+            social_link_button(mut v, "github", "GitHub", .Github, .Ghost, theme)
+            social_link_button(mut v, "x", "X", .X, .Ghost, theme)
+            social_link_button(mut v, "discord", "Discord", .Discord, .Ghost, theme)
+            v.row("theme_sep_wrap", ui.Box { w: .Hug, h: .Hug, align: .Center, pad: ui.Insets.xy(4.0, 0.0) }, |mut v| {
+                v.decorative()
+                v.col("theme_sep", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fixed { pt: 18.0 }, style: sep_st }, |mut v| {
+                    v.decorative()
+                })
+            })
+            icon_btn(
+                mut v,
+                "theme_toggle",
+                theme_label,
+                theme_icon,
+                blood_ui.components.button.ButtonVariant.Ghost,
+                blood_ui.components.button.ButtonSize.Sm,
+                theme,
+                Msg.ToggleTheme,
+            )
+        })
+    })
+}
+
+priv fn hero(mut v: ui.View<Msg>, s: State, theme: blood_ui.styles.theme.Theme, compact: bool, vw: f32) {
+    let headline_pt = if vw < 560.0 { 28.0 } else if vw < 960.0 { 52.0 } else { 60.0 }
+    v.col("hero", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: if compact { 28.0 } else { 40.0 } }, |mut v| {
+        hero_copy(mut v, theme, headline_pt, compact)
+        hero_sample(mut v, s, theme)
+    })
+}
+
+priv fn hero_copy(mut v: ui.View<Msg>, theme: blood_ui.styles.theme.Theme, headline_pt: f32, compact: bool) {
+    let title_st = centered_style(mut v, headline_pt, ui.FACE_BOLD, theme.foreground)
+    let mission_st = centered_style(mut v, if compact { 15.0 } else { 17.0 }, ui.FACE_REGULAR, theme.muted_foreground)
+    let title_h: ui.Sizing = if headline_pt < 32.0 { .Fixed { pt: 34.0 } } else { .Hug }
+    v.col("center", ui.Box { w: .Fill, h: .Hug, align: .Center, max_w: 720.0 }, |mut v| {
+        v.text_box("title_1", "Build your own", .Fill, title_h, title_st)
+        v.text_box("title_2", "component library.", .Fill, title_h, title_st)
+        v.spacer("gap_title", .Fill, .Fixed { pt: if compact { 14.0 } else { 18.0 } })
+        v.text_box("copy_1", "Free, open-source UI components for Blood.", .Fill, .Hug, mission_st)
+        v.text_box("copy_2", "Copy one in. Then change it.", .Fill, .Hug, mission_st)
+        v.spacer("gap_copy", .Fill, .Fixed { pt: if compact { 22.0 } else { 28.0 } })
+        v.row("cta", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+            btn(
+                mut v,
+                "cta_docs",
+                "Docs",
+                blood_ui.components.button.ButtonVariant.Default,
+                blood_ui.components.button.ButtonSize.Md,
+                theme,
+                Msg.Navigate(.Docs),
+            )
+            btn(
+                mut v,
+                "cta_components",
+                "Components",
+                blood_ui.components.button.ButtonVariant.Outline,
+                blood_ui.components.button.ButtonSize.Md,
+                theme,
+                Msg.Navigate(.Component(.Button)),
+            )
+        })
+    })
+}
+
+/// One real fragment of the kit, under the headline, so the page shows a component instead of a slogan.
+priv fn hero_sample(mut v: ui.View<Msg>, s: State, theme: blood_ui.styles.theme.Theme) {
+    v.col("preview", ui.Box { w: .Fill, h: .Hug, max_w: 420.0 }, |mut v| {
+        blood_ui.components.card.card(mut v, "sample", theme, |mut v| {
+            blood_ui.components.card.card_header(mut v, "header", "Notifications", "From the component kit", theme)
+            blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                v.row("tags", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                    blood_ui.components.badge.badge(mut v, "live", "Live", .Default, theme)
+                    blood_ui.components.badge.badge(mut v, "draft", "Draft", .Secondary, theme)
+                })
+                blood_ui.components.switch.switch_row(
+                    mut v,
+                    "digest",
+                    "Email digest",
+                    "A weekly summary.",
+                    s.email_digest,
+                    theme,
+                    Msg.ToggleEmailDigest,
+                )
+                blood_ui.components.button.button(
+                    mut v,
+                    "manage",
+                    "Manage",
+                    blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm, full_width: true },
+                    theme,
+                    Msg.ButtonClick(1u64),
+                )
+            })
+        })
+    })
+}
+
+/// External social button; the browser host (`web/host.js`) renders the logo directly from
+/// `https://cdn.paceui.com/brand-logos/{github,x,discord}.svg` onto the mirrored `<button>`.
+priv fn social_link_button(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    link: ExternalLink,
+    variant: blood_ui.components.button.ButtonVariant,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let p = blood_ui.components.button.palette(variant, theme)
+    v.stack(key, ui.Box { w: .Fixed { pt: 32.0 }, h: .Fixed { pt: 32.0 } }, |mut v| {
+        let owner = v.scope_id().child("action")
+        let action_st = v.style(ui.Style {
+            font: ui.Font.sized(0.0, 0u8)
+            bg: .Some(p.bg)
+            border: .Some(p.border)
+            border_w: p.border_w
+            hover_bg: .Some(p.hover_bg)
+            pressed_bg: .Some(p.pressed_bg)
+            color: .Some(ui.Color.clear())
+            radius: blood_ui.styles.radius.MD
+            pad: ui.Insets.zero()
+            focus_for: owner
+        })
+        v.button_box("action", label, .Fill, .Fill, action_st, Msg.OpenLink(link))
+    })
+}
+
+priv fn footer_by_link(mut v: ui.View<Msg>, theme: blood_ui.styles.theme.Theme) {
+    let by_st = text_style(mut v, 13.0, ui.FACE_REGULAR, theme.muted_foreground)
+    v.stack("by", ui.Box { w: .Hug, h: .Hug }, |mut v| {
+        let owner = v.scope_id().child("action")
+        let action_st = v.style(ui.Style {
+            font: ui.Font.sized(0.0, 0u8)
+            bg: .Some(ui.Color.clear())
+            hover_bg: .Some(ui.Color.clear())
+            pressed_bg: .Some(ui.Color.clear())
+            color: .Some(ui.Color.clear())
+            radius: blood_ui.styles.radius.MD
+            pad: ui.Insets.zero()
+            focus_for: owner
+        })
+        v.button_box("action", "by Den", .Fill, .Fill, action_st, Msg.OpenLink(.WithDen))
+        v.row("by_row", ui.Box { w: .Hug, h: .Hug, align: .Center }, |mut v| {
+            v.decorative()
+            v.text("label", "by Den", by_st)
+        })
+    })
+}
+
+priv fn footer(mut v: ui.View<Msg>, s: State, theme: blood_ui.styles.theme.Theme, compact: bool) {
+    let _ = s
+    if compact {
+        v.col("footer", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+            v.row("brand_group", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 6.0 }, |mut v| {
+                blood_ui.components.logo.logo_button(mut v, "brand", 18.0, 13.5, true, theme, Msg.OpenLink(.WithDen))
+                footer_by_link(mut v, theme)
+            })
+            v.row("socials", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 4.0 }, |mut v| {
+                social_link_button(mut v, "github", "GitHub", .Github, .Outline, theme)
+                social_link_button(mut v, "x", "X", .X, .Outline, theme)
+                social_link_button(mut v, "discord", "Discord", .Discord, .Outline, theme)
+            })
+        })
+    } else {
+        v.row("footer", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 16.0 }, |mut v| {
+            v.row("brand_group", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 6.0 }, |mut v| {
+                blood_ui.components.logo.logo_button(mut v, "brand", 18.0, 13.5, true, theme, Msg.OpenLink(.WithDen))
+                footer_by_link(mut v, theme)
+            })
+            v.row("socials", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 4.0 }, |mut v| {
+                social_link_button(mut v, "github", "GitHub", .Github, .Outline, theme)
+                social_link_button(mut v, "x", "X", .X, .Outline, theme)
+                social_link_button(mut v, "discord", "Discord", .Discord, .Outline, theme)
+            })
+        })
+    }
+}
+
+/// Native desktop entry point: `blood run` opens this window.
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.run("BloodUI", 900.0, 860.0, State {}, draw, on)
+    }
+}

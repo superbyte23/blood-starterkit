@@ -1,0 +1,62 @@
+/// Styling tokens, palette resolution, and `ui.Style` builders for Badge.
+namespace blood_ui.components.badge
+
+/// Resolved badge colors.
+@derive(Copy)
+pub struct BadgePalette {
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub border: ui.Color
+    pub border_w: f32
+}
+
+/// Pure token mapping, exposed so tests can assert on variant colors without rendering.
+pub fn palette(variant: BadgeVariant, theme: blood_ui.styles.theme.Theme) -> BadgePalette {
+    match variant {
+        BadgeVariant.Default => BadgePalette {
+            bg: theme.primary
+            fg: theme.primary_foreground
+            border: ui.Color.clear()
+            border_w: 0.0
+        }
+        BadgeVariant.Secondary => BadgePalette {
+            bg: theme.secondary
+            fg: theme.secondary_foreground
+            border: ui.Color.clear()
+            border_w: 0.0
+        }
+        BadgeVariant.Outline => BadgePalette {
+            bg: ui.Color.clear()
+            fg: theme.foreground
+            border: theme.border
+            border_w: 1.0
+        }
+        BadgeVariant.Destructive => BadgePalette {
+            bg: theme.destructive
+            fg: theme.destructive_foreground
+            border: ui.Color.clear()
+            border_w: 0.0
+        }
+    }
+}
+
+/// Badge geometry: compact pill (`padding_x: 10`, `padding_y: 2`, `radius: 999`).
+pub const PAD_X: f32 = blood_ui.styles.spacing.S2_5
+pub const PAD_Y: f32 = blood_ui.styles.spacing.S0_5
+pub const RADIUS: f32 = blood_ui.styles.radius.FULL
+pub const FONT_PT: f32 = blood_ui.styles.typography.XS
+
+priv fn container_style(p: BadgePalette) -> ui.Style {
+    blood_ui.styles.box.surface(
+        p.bg,
+        p.border,
+        p.border_w,
+        RADIUS,
+        .Capsule,
+        blood_ui.styles.spacing.pxy(PAD_X, PAD_Y),
+    )
+}
+
+priv fn label_style(p: BadgePalette) -> ui.Style {
+    blood_ui.styles.box.text(blood_ui.styles.typography.semibold(FONT_PT), p.fg)
+}

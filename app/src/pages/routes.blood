@@ -1,0 +1,34 @@
+/// Route table for the starter shell. Adding a route: add the variant, a `title`
+/// and `slug` arm, a list entry, and a page dispatch arm in `app.main.draw`.
+namespace app.pages.routes
+
+/// Every top-level route in the app.
+@derive(Eq, Show, Copy)
+pub enum Route {
+    Home
+    Tasks
+    Settings
+}
+
+/// Sidebar and header label for each route.
+pub fn Route.title(r: Route) -> str from {} {
+    match r {
+        .Home => "Home"
+        .Tasks => "Tasks"
+        .Settings => "Settings"
+    }
+}
+
+/// Slug used for stable widget keys ("nav_home", ...).
+pub fn Route.slug(r: Route) -> str from {} {
+    match r {
+        .Home => "home"
+        .Tasks => "tasks"
+        .Settings => "settings"
+    }
+}
+
+/// Ordered list driving the sidebar.
+pub fn all_routes() -> [Route; 3] {
+    [Route.Home, Route.Tasks, Route.Settings]
+}

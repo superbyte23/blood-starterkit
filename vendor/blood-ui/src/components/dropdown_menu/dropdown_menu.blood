@@ -1,0 +1,208 @@
+/// shadcn/ui-style DropdownMenu built on `blood_ui.primitives.menu`.
+///
+/// Renders `dropdown_menu_trigger` inline and mounts `dropdown_menu_overlay` inside the app root
+/// `stack` so menus float above surrounding content with zero layout shift.
+namespace blood_ui.components.dropdown_menu
+
+/// Emits a dropdown menu trigger button capturing its exact screen rect and toggling atomically.
+pub fn dropdown_menu_trigger<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move on_toggle: Msg,
+    on_toggle_at: |ui.Rect| -> Msg,
+) {
+    let p = blood_ui.components.button.palette(.Outline, theme)
+    let font = blood_ui.styles.typography.medium_aligned(blood_ui.styles.typography.SM, .Left)
+    v.stack(key, ui.Box { w: .Hug, h: .Fixed { pt: 32.0 } }, |mut v| {
+        let owner = v.scope_id().child("action")
+        let st = v.style(ui.Style {
+            font
+            bg: .Some(p.bg)
+            hover_bg: .Some(p.hover_bg)
+            pressed_bg: .Some(p.pressed_bg)
+            color: .Some(ui.Color.clear())
+            border: .Some(p.border)
+            border_w: p.border_w
+            radius: blood_ui.styles.radius.MD
+            pad: blood_ui.styles.spacing.sides(4.0, 42.0, 4.0, 12.0)
+            focus_for: owner
+        })
+        v.button_box("action", label, .Hug, .Fill, st, move on_toggle)
+        let flags = if open { ui.EXPANDED } else { 0u8 }
+        v.describe(flags, label)
+        v.on_input(|move ev| {
+            match ev.kind {
+                ui.InputKind.Down { button: .Left, clicks: _ } => .Send(on_toggle_at(ev.rect))
+                _ => .Pass
+            }
+        })
+        v.row("overlay", ui.Box {
+            w: .Fill
+            h: .Fill
+            align: .Center
+            justify: .SpaceBetween
+            gap: 8.0
+            pad: blood_ui.styles.spacing.px(12.0)
+        }, |mut v| {
+            v.decorative()
+            v.text("label", label, v.style(blood_ui.styles.box.text(font, p.fg)))
+            blood_ui.components.icon.icon(mut v, "icon", .ChevronDown, 15.0, p.fg)
+        })
+    })
+}
+
+/// Emits a floating dropdown menu overlay anchored to `anchor` when `open` is `true`.
+/// Mount inside the app root `stack` so siblings never shift.
+pub fn dropdown_menu_overlay<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    anchor: ui.Rect,
+    width: f32,
+    est_h: f32,
+    theme: blood_ui.styles.theme.Theme,
+    move on_dismiss: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    if !open {
+        let _ = move on_dismiss
+        return
+    }
+    let vw = v.width()
+    let vh = v.height()
+    let (px, py) = blood_ui.styles.box.overlay_pos(anchor, width, est_h, vw, vh, 6.0, false, 12.0)
+    let root_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: true
+        bg: .Some(ui.Color.clear())
+    })
+    let backdrop_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        pad: ui.Insets.zero()
+    })
+    let pos_st = v.style(ui.Style {
+        pad: ui.Insets { left: px, top: py, right: 0.0, bottom: 0.0 }
+    })
+    let st = v.style(menu_style(theme))
+    let rg = v.open_stack(key, ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: vh }, style: root_st })
+    defer { v.end(move rg) }
+    v.rect("backdrop", ui.Box { w: .Fill, h: .Fill, style: backdrop_st })
+    v.on_click(on_dismiss.clone())
+    v.decorative()
+    let pg = v.open_col("pos", ui.Box { w: .Hug, h: .Hug, style: pos_st })
+    defer { v.end(move pg) }
+    let mg = v.open_col("panel", ui.Box { w: .Fixed { pt: width }, h: .Hug, gap: 2.0, style: st })
+    defer { v.end(move mg) }
+    v.key(.Escape, ui.Mods {}, on_dismiss.clone())
+    body(mut v)
+}
+
+/// Emits a floating menu overlay placed directly at pointer `(anchor.x, anchor.y)`.
+pub fn dropdown_menu_overlay_at_point<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    point: ui.Rect,
+    width: f32,
+    est_h: f32,
+    theme: blood_ui.styles.theme.Theme,
+    move on_dismiss: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    if !open {
+        let _ = move on_dismiss
+        return
+    }
+    let vw = v.width()
+    let vh = v.height()
+    let (px, py) = if point.x > 0.0 || point.y > 0.0 {
+        blood_ui.styles.box.overlay_point_pos(point.x, point.y, width, est_h, vw, vh, 12.0)
+    } else {
+        blood_ui.styles.box.overlay_pos(ui.Rect.zero(), width, est_h, vw, vh, 0.0, false, 12.0)
+    }
+    let root_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: true
+        bg: .Some(ui.Color.clear())
+    })
+    let backdrop_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        pad: ui.Insets.zero()
+    })
+    let pos_st = v.style(ui.Style {
+        pad: ui.Insets { left: px, top: py, right: 0.0, bottom: 0.0 }
+    })
+    let st = v.style(menu_style(theme))
+    let rg = v.open_stack(key, ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: vh }, style: root_st })
+    defer { v.end(move rg) }
+    v.rect("backdrop", ui.Box { w: .Fill, h: .Fill, style: backdrop_st })
+    v.on_click(on_dismiss.clone())
+    let right_dismiss = on_dismiss.clone()
+    v.on_input(|move ev| {
+        match ev.kind {
+            ui.InputKind.Down { button: .Right, clicks: _ } => .Send(right_dismiss.clone())
+            _ => .Pass
+        }
+    })
+    v.decorative()
+    let pg = v.open_col("pos", ui.Box { w: .Hug, h: .Hug, style: pos_st })
+    defer { v.end(move pg) }
+    let mg = v.open_col("panel", ui.Box { w: .Fixed { pt: width }, h: .Hug, gap: 2.0, style: st })
+    defer { v.end(move mg) }
+    v.key(.Escape, ui.Mods {}, on_dismiss.clone())
+    body(mut v)
+}
+
+/// Emits a non-interactive section heading inside a menu.
+pub fn dropdown_menu_label<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    text: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.text(key, text, v.style(heading_style(theme)))
+}
+
+/// Emits a hairline separator between menu groups.
+pub fn dropdown_menu_separator<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.col(key, ui.Box { w: .Fill, h: .Hug, pad: blood_ui.styles.spacing.py(3.0) }, |mut v| {
+        blood_ui.components.divider.divider(mut v, "rule", theme)
+    })
+}
+
+/// Emits an interactive menu item with optional shortcut text and destructive styling.
+pub fn dropdown_menu_item<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    shortcut: str,
+    destructive: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    v.stack(key, ui.Box { w: .Fill, h: .Fixed { pt: ITEM_H } }, |mut v| {
+        let owner = v.scope_id().child("action")
+        v.button_box("action", label, .Fill, .Fill, v.style(item_style(destructive, theme, owner)), move msg)
+        v.row("overlay", ui.Box {
+            w: .Fill
+            h: .Fill
+            align: .Center
+            justify: .SpaceBetween
+            gap: 12.0
+            pad: blood_ui.styles.spacing.px(8.0)
+        }, |mut v| {
+            v.decorative()
+            v.text("label", label, v.style(item_label_style(destructive, theme)))
+            if shortcut != "" {
+                v.text("shortcut", shortcut, v.style(shortcut_style(theme)))
+            }
+        })
+    })
+}

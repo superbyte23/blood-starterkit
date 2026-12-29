@@ -1,0 +1,86 @@
+/// shadcn/ui-style Drawer (bottom sheet) with smooth slide-up/slide-down spring animation.
+namespace blood_ui.components.drawer
+
+/// Samples critically damped slide progress `0.0..=1.0` for `open`.
+/// Call unconditionally while mounted so closing animates smoothly back down off-screen.
+pub fn slide_progress<Msg>(mut v: ui.View<Msg>, name: str, open: bool) -> f32 {
+    let target: f32 = if open { 1.0 } else { 0.0 }
+    let tok = motion.Token {
+        enter: motion.Spring { duration: SLIDE_OPEN_S, bounce: 0.0 }
+        exit: motion.Spring { duration: SLIDE_CLOSE_S, bounce: 0.0 }
+    }
+    std.f32.clamp(v.spring(name, target, tok), 0.0, 1.0)
+}
+
+/// Emits a bottom-anchored drawer overlay that slides smoothly upward on open and downward on close.
+/// Mount inside the app root `stack` so the backdrop covers the entire viewport.
+pub fn drawer<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    height: f32,
+    theme: blood_ui.styles.theme.Theme,
+    move on_close: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let p = slide_progress(mut v, "${key}_slide", open)
+    if !open && p <= 0.002 {
+        let _ = move on_close
+        return
+    }
+    let vw = v.width()
+    let vh = v.height()
+    let ph = blood_ui.components.sheet.panel_height(height, vh)
+    let top_pad = slide_top(vh, ph, p)
+    let scrim_alpha = scrim_alpha_for(theme) * p
+    let root_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: open
+        clip_children: true
+        bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, scrim_alpha))
+    })
+    let backdrop_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        pad: ui.Insets.zero()
+    })
+    let pos_st = v.style(ui.Style {
+        clip_children: true
+        pad: ui.Insets { left: 0.0, top: top_pad, right: 0.0, bottom: 0.0 }
+    })
+    let p_st = v.style(panel_style(theme))
+    let rg = v.open_stack(key, ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: vh }, style: root_st })
+    defer { v.end(move rg) }
+    v.rect("backdrop", ui.Box { w: .Fill, h: .Fill, style: backdrop_st })
+    if open {
+        v.on_click(on_close.clone())
+    }
+    v.decorative()
+    let pg_outer = v.open_col("pos", ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: vh }, style: pos_st })
+    defer { v.end(move pg_outer) }
+    let pg = v.open_col("panel", ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: ph }, gap: 10.0, style: p_st })
+    defer { v.end(move pg) }
+    v.describe_dialog()
+    if open {
+        v.key(.Escape, ui.Mods {}, on_close.clone())
+    }
+    v.row("handle_row", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .Center }, |mut v| {
+        v.decorative()
+        v.rect("handle", ui.Box { w: .Fixed { pt: HANDLE_W }, h: .Fixed { pt: HANDLE_H }, style: v.style(handle_style(theme)) })
+    })
+    let sg = v.open_stack("panel_stack", ui.Box { w: .Fill, h: .Fill })
+    defer { v.end(move sg) }
+    let bg = v.open_col("body", ui.Box { w: .Fill, h: .Fill, gap: PANEL_GAP })
+    body(mut v)
+    v.end(move bg)
+    let cr = v.open_row("close_row", ui.Box { w: .Fill, h: .Hug, align: .Start, justify: .End })
+    blood_ui.components.button.icon_button(
+        mut v,
+        "close",
+        "Close",
+        .X,
+        blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+        theme,
+        on_close.clone(),
+    )
+    v.end(move cr)
+}

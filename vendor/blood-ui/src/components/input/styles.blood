@@ -1,0 +1,122 @@
+/// Styling tokens, metrics, and `ui.Style` builders for Input.
+namespace blood_ui.components.input
+
+pub const HEIGHT_SM: f32 = 32.0
+pub const HEIGHT_MD: f32 = 36.0
+pub const HEIGHT_LG: f32 = 40.0
+pub const ICON_SIZE: f32 = 16.0
+pub const FIELD_GAP: f32 = 6.0
+
+/// Resolved colors for an input field.
+pub struct InputPalette {
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub border: ui.Color
+    pub ring: ui.Color
+    pub helper_fg: ui.Color
+}
+
+/// Pure token mapping for default and invalid states.
+pub fn palette(invalid: bool, theme: blood_ui.styles.theme.Theme) -> InputPalette {
+    let border = if invalid { theme.destructive } else { theme.input }
+    let ring = if invalid { theme.destructive } else { theme.ring }
+    let helper_fg = if invalid { theme.destructive } else { theme.muted_foreground }
+    InputPalette {
+        bg: theme.background
+        fg: theme.foreground
+        border
+        ring
+        helper_fg
+    }
+}
+
+priv fn height_for(size: InputSize) -> f32 {
+    match size {
+        InputSize.Sm => HEIGHT_SM
+        InputSize.Md => HEIGHT_MD
+        InputSize.Lg => HEIGHT_LG
+    }
+}
+
+priv fn font_for(size: InputSize) -> f32 {
+    match size {
+        InputSize.Sm => blood_ui.styles.typography.SM
+        InputSize.Md => blood_ui.styles.typography.BASE
+        InputSize.Lg => blood_ui.styles.typography.MD
+    }
+}
+
+/// Vertical padding per size. The engine paints the caret and selection at the
+/// text-rect height (box minus padding), so zero vertical padding would make the
+/// caret span the full field height.
+priv fn pad_y_for(size: InputSize) -> f32 {
+    match size {
+        InputSize.Sm => 7.0
+        InputSize.Md => 8.0
+        InputSize.Lg => 9.0
+    }
+}
+
+priv fn field_style(
+    p: InputPalette,
+    size: InputSize,
+    radius: f32,
+    pad_left: f32,
+    pad_right: f32,
+    disabled: bool,
+) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(font_for(size), ui.FACE_REGULAR)
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: 1.0
+        color: .Some(p.fg)
+        radius
+        corners: .Rounded
+        pad: blood_ui.styles.spacing.sides(pad_y_for(size), pad_right, pad_y_for(size), pad_left)
+        opacity: if disabled { 0.5 } else { 1.0 }
+    }
+}
+
+priv fn shell_style(
+    p: InputPalette,
+    radius: f32,
+    disabled: bool,
+    focus_for: ui.Id,
+) -> ui.Style {
+    ui.Style {
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: 1.0
+        radius
+        corners: .Rounded
+        pad: blood_ui.styles.spacing.px(blood_ui.styles.spacing.S3)
+        opacity: if disabled { 0.5 } else { 1.0 }
+        focus_for
+    }
+}
+
+priv fn bare_input_style(p: InputPalette, size: InputSize) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(font_for(size), ui.FACE_REGULAR)
+        bg: .Some(ui.Color.clear())
+        border: .Some(ui.Color.clear())
+        border_w: 0.0
+        color: .Some(p.fg)
+        pad: blood_ui.styles.spacing.py(pad_y_for(size))
+    }
+}
+
+priv fn helper_style(p: InputPalette) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.SM)
+        color: .Some(p.helper_fg)
+    }
+}
+
+priv fn disabled_text_style(p: InputPalette, size: InputSize) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(font_for(size), ui.FACE_REGULAR)
+        color: .Some(p.fg)
+    }
+}

@@ -1,0 +1,22 @@
+/// Card demo: Composed card with header, divider, and badges.
+namespace blood_ui.demo.card
+
+pub fn composed_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, compact: bool, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "card_starter_card", "Composed card", theme, blood_ui.demo.CARD_DEMO_H, copied, |mut v| {
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 360.0 }, |mut v| {
+            blood_ui.components.card.card(mut v, "starter", theme, |mut v| {
+                blood_ui.components.card.card_header(mut v, "header", "Starter", "Copy-paste primitives", theme)
+                blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                    blood_ui.components.divider.divider(mut v, "rule", theme)
+                    v.row("tags", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                        blood_ui.components.badge.badge(mut v, "tag_tokens", "Tokens", .Default, theme)
+                        blood_ui.components.badge.badge(mut v, "tag_copy", "Copy-paste", .Outline, theme)
+                        if !compact {
+                            blood_ui.components.badge.badge(mut v, "tag_theme", "Theme-aware", .Secondary, theme)
+                        }
+                    })
+                })
+            })
+        })
+    })
+}

@@ -1,0 +1,37 @@
+/// `/docs/components/alert-dialog` — Alert Dialog documentation page.
+namespace blood_ui.pages.docs
+
+pub fn alert_dialog_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.AlertDialog))
+    component_page_frame(
+        mut v,
+        .AlertDialog,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("alert_dialog_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.alert_dialog.default_demo(mut v, theme, copy_target == .Some(.Demo(.AlertDialogDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "blood_ui.components.alert_dialog.alert_dialog(",
+                "    mut v, \"confirm\", open, \"Delete project?\",",
+                "    \"This action cannot be undone.\", \"Cancel\", \"Delete\",",
+                "    true, theme, Msg.Close, Msg.Confirm,",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "alert_dialog", "Modal dialog with dismiss_on_outside = false", theme, compact)
+            api_row(mut v, "r2", "destructive", "Uses neutral panel border with destructive confirm button", theme, compact)
+        },
+    )
+}

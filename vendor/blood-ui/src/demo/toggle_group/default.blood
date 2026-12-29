@@ -1,0 +1,18 @@
+/// Default interactive demo for `toggle_group`.
+namespace blood_ui.demo.toggle_group
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.toggle_group.ToggleGroupState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "toggle_group_default_card", "Multiple selection", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        let props = blood_ui.components.toggle.ToggleProps { variant: .Outline, size: .Sm }
+        blood_ui.components.toggle_group.toggle_group(mut v, "tg", |mut v| {
+            blood_ui.components.toggle_group.toggle_group_item(mut v, "b", "B", 0u64, state, props, theme, blood_ui.main.Msg.ToggleGroupItem(0u64))
+            blood_ui.components.toggle_group.toggle_group_item(mut v, "i", "I", 1u64, state, props, theme, blood_ui.main.Msg.ToggleGroupItem(1u64))
+            blood_ui.components.toggle_group.toggle_group_item(mut v, "u", "U", 2u64, state, props, theme, blood_ui.main.Msg.ToggleGroupItem(2u64))
+        })
+    })
+}

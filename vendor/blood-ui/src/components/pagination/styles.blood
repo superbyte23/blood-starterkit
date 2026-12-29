@@ -1,0 +1,4 @@
+/// Styling tokens for Pagination.
+namespace blood_ui.components.pagination
+
+pub const NAV_GAP: f32 = 4.0

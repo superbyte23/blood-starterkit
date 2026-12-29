@@ -1,0 +1,207 @@
+/// Unstyled, accessible Dialog structural primitives.
+///
+/// Carries zero color, font, radius, shadow, or icon opinions so themed components can compose
+/// these parts while preserving modal input blocking, backdrop click dismissal, Escape handling,
+/// and `Role.Dialog` accessibility semantics.
+///
+/// Uses `open_*` group builders paired with `defer { v.end(move g) }` (the `pkg/ui` primitive
+/// convention) so callers can freely move messages and borrow local state inside dialog bodies
+/// without closure capture restrictions.
+namespace blood_ui.primitives.dialog
+
+/// Behavior options for a dialog overlay instance.
+@derive(Eq, Show, Copy)
+pub struct DialogOptions {
+    pub open: bool = false
+    pub modal: bool = true
+    pub dismiss_on_escape: bool = true
+    pub dismiss_on_outside: bool = true
+}
+
+/// Converts headless `DialogState` into structural `DialogOptions`.
+@inline
+pub fn options_from_state(state: DialogState) -> DialogOptions {
+    DialogOptions {
+        open: state.open
+        modal: state.modal
+        dismiss_on_escape: state.dismiss_on_escape
+        dismiss_on_outside: state.dismiss_on_outside
+    }
+}
+
+/// Opens the unstyled full-area overlay root stack when `opts.open` is `true`.
+///
+/// Returns `.None` when closed so zero nodes are mounted and background input is untouched.
+/// Pair with `defer { v.end(move g) }` when `.Some(g)` is returned.
+pub fn open_root<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    opts: DialogOptions,
+    scrim_style: ui.Style,
+) -> Option<ui.Group> {
+    if !opts.open { return .None }
+    let st = v.style(ui.Style {
+        overlay: true
+        blocks_input: opts.modal
+        ..scrim_style
+    })
+    .Some(v.open_stack(key, ui.Box { w: .Fill, h: .Fill, style: st }))
+}
+
+/// Emits a full-area decorative backdrop hit layer inside an open `open_root` stack.
+///
+/// When `dismiss_on_outside` is `true`, clicking the backdrop dispatches `on_outside`.
+/// When `false`, drops `on_outside` so outside clicks are absorbed without dismissing.
+pub fn backdrop<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    dismiss_on_outside: bool,
+    move on_outside: Msg,
+) {
+    let st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        pad: ui.Insets.zero()
+    })
+    v.rect(key, ui.Box { w: .Fill, h: .Fill, style: st })
+    if dismiss_on_outside {
+        v.on_click(move on_outside)
+    } else {
+        let _ = move on_outside
+    }
+    v.decorative()
+}
+
+/// Opens the centering frame inside an open `open_root` stack.
+/// Pair with `close_center(mut v, move cg)` (or `defer { v.end(move cg.1); v.end(move cg.0) }`).
+pub fn open_center<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+) -> (ui.Group, ui.Group) {
+    let outer = v.open_col(key, ui.Box { w: .Fill, h: .Fill })
+    v.spacer("top", .Fixed { pt: 0.0 }, .Fill)
+    let mid = v.open_row("middle", ui.Box { w: .Fill, h: .Hug })
+    v.spacer("left", .Fill, .Fixed { pt: 0.0 })
+    (outer, mid)
+}
+
+/// Closes a centering frame opened with `open_center`.
+pub fn close_center<Msg>(
+    mut v: ui.View<Msg>,
+    move groups: (ui.Group, ui.Group),
+) {
+    let (outer, mid) = move groups
+    v.spacer("right", .Fill, .Fixed { pt: 0.0 })
+    v.end(move mid)
+    v.spacer("bottom", .Fixed { pt: 0.0 }, .Fill)
+    v.end(move outer)
+}
+
+/// Centers its body both horizontally and vertically inside an open `open_root` stack.
+pub fn centered<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let cg = open_center(mut v, key)
+    defer { close_center(mut v, move cg) }
+    body(mut v)
+}
+
+/// Opens the unstyled dialog panel container marked with `Role.Dialog`.
+///
+/// Marks the container as an overlay surface that blocks click-through to the backdrop below.
+/// Pair with `defer { v.end(move g) }`.
+pub fn open_content<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    width: f32,
+    gap: f32,
+    panel_style: ui.Style,
+) -> ui.Group {
+    let st = v.style(ui.Style {
+        overlay: true
+        blocks_input: true
+        ..panel_style
+    })
+    let g = v.open_col(key, ui.Box { w: .Fixed { pt: width }, h: .Hug, gap, style: st })
+    v.describe_dialog()
+    g
+}
+
+/// Binds the Escape key within the current dialog scope when `enabled` is `true`.
+/// When `false`, drops `on_escape` so Escape does not dismiss the dialog.
+pub fn bind_escape<Msg>(
+    mut v: ui.View<Msg>,
+    enabled: bool,
+    move on_escape: Msg,
+) {
+    if enabled {
+        v.key(.Escape, ui.Mods {}, move on_escape)
+    } else {
+        let _ = move on_escape
+    }
+}
+
+/// Emits the unstyled dialog panel container marked with `Role.Dialog` and Escape binding.
+pub fn content<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    width: f32,
+    gap: f32,
+    panel_style: ui.Style,
+    dismiss_on_escape: bool,
+    move on_escape: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let g = open_content(mut v, key, width, gap, panel_style)
+    defer { v.end(move g) }
+    bind_escape(mut v, dismiss_on_escape, move on_escape)
+    body(mut v)
+}
+
+/// Opens an unstyled vertical header container inside a dialog panel.
+/// Pair with `defer { v.end(move g) }`.
+pub fn open_header<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    gap: f32,
+) -> ui.Group {
+    v.open_col(key, ui.Box { w: .Fill, h: .Hug, gap })
+}
+
+/// Opens an unstyled horizontal footer action row aligned to the trailing edge.
+/// Pair with `defer { v.end(move g) }`.
+pub fn open_footer<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    gap: f32,
+) -> ui.Group {
+    v.open_row(key, ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .End, gap })
+}
+
+/// Convenience wrapper rendering a complete unstyled modal dialog overlay with backdrop,
+/// centering frame, `Role.Dialog` panel, and Escape dismissal when `opts.open` is `true`.
+pub fn root<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    opts: DialogOptions,
+    width: f32,
+    gap: f32,
+    scrim_style: ui.Style,
+    panel_style: ui.Style,
+    move on_close: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let .Some(rg) = open_root(mut v, key, opts, scrim_style) else {
+        let _ = move on_close
+        return
+    }
+    defer { v.end(move rg) }
+    backdrop(mut v, "backdrop", opts.dismiss_on_outside, on_close.clone())
+    let cg = open_center(mut v, "center")
+    defer { close_center(mut v, move cg) }
+    let pg = open_content(mut v, "panel", width, gap, panel_style)
+    defer { v.end(move pg) }
+    bind_escape(mut v, opts.dismiss_on_escape, on_close.clone())
+    body(mut v)
+}

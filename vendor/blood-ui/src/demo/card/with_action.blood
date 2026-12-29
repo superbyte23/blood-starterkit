@@ -1,0 +1,26 @@
+/// Card demo: Card with a full-width primary action button.
+namespace blood_ui.demo.card
+
+pub fn with_action_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "card_plan_card", "With action", theme, blood_ui.demo.CARD_DEMO_H, copied, |mut v| {
+        let note_st = blood_ui.demo.text_style(mut v, 13.0, ui.FACE_REGULAR, theme.muted_foreground)
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 360.0 }, |mut v| {
+            blood_ui.components.card.card(mut v, "plan", theme, |mut v| {
+                blood_ui.components.card.card_header(mut v, "header", "Pro plan", "$12 / month", theme)
+                blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                    v.text("note", "Every primitive, one flat price.", note_st)
+                    blood_ui.components.button.button_with_icon(
+                        mut v,
+                        "btn_upgrade",
+                        "Upgrade",
+                        .ArrowRight,
+                        true,
+                        blood_ui.components.button.ButtonProps { variant: .Default, size: .Md, full_width: true },
+                        theme,
+                        blood_ui.main.Msg.ButtonClick(9u64),
+                    )
+                })
+            })
+        })
+    })
+}

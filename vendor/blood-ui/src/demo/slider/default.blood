@@ -1,0 +1,16 @@
+/// Default interactive demo for `slider`.
+namespace blood_ui.demo.slider
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.slider.SliderState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "slider_default_card", "Draggable slider", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.slider.slider(
+            mut v, "vol", "Volume", state, 260.0, theme,
+            |val| blood_ui.main.Msg.SliderSet(val),
+        )
+    })
+}

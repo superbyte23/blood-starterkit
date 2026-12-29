@@ -1,0 +1,35 @@
+/// `/docs/components/slider` — Slider documentation page.
+namespace blood_ui.pages.docs
+
+pub fn slider_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.slider.SliderState,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Slider))
+    component_page_frame(
+        mut v,
+        .Slider,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("slider_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.slider.default_demo(mut v, state, theme, copy_target == .Some(.Demo(.SliderDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "slider.slider(mut v, \"vol\", \"Volume\", state, 260.0, theme, |val| Msg.SliderSet(val))",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "SliderState", "Bounded integer min/max/step/value", theme, compact)
+            api_row(mut v, "r2", "value_from_x", "Maps pointer X across track to step-snapped value", theme, compact)
+            api_row(mut v, "r3", "slider", "Directly draggable track + filled range + thumb", theme, compact)
+        },
+    )
+}

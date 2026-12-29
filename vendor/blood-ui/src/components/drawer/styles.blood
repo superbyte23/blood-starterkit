@@ -1,0 +1,49 @@
+/// Styling tokens and `ui.Style` builders for Drawer.
+namespace blood_ui.components.drawer
+
+pub const DEFAULT_HEIGHT: f32 = 300.0
+pub const SLIDE_OPEN_S: f32 = 0.28
+pub const SLIDE_CLOSE_S: f32 = 0.22
+pub const TOP_RADIUS: f32 = 16.0
+pub const HANDLE_W: f32 = 44.0
+pub const HANDLE_H: f32 = 4.0
+pub const PANEL_PAD: f32 = 20.0
+pub const PANEL_GAP: f32 = blood_ui.styles.spacing.S4
+
+priv fn scrim_alpha_for(theme: blood_ui.styles.theme.Theme) -> f32 {
+    match theme.mode {
+        blood_ui.styles.theme.Mode.Dark => blood_ui.components.sheet.SCRIM_ALPHA_DARK
+        blood_ui.styles.theme.Mode.Light => blood_ui.components.sheet.SCRIM_ALPHA_LIGHT
+    }
+}
+
+priv fn panel_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    let p = blood_ui.components.sheet.palette(theme)
+    ui.Style {
+        blocks_input: true
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: 1.0
+        radii: .Some(ui.CornerRadii { tl: TOP_RADIUS, tr: TOP_RADIUS, br: 0.0, bl: 0.0 })
+        corners: .Rounded
+        shadow_blur: blood_ui.components.sheet.SHADOW_BLUR
+        shadow_dy: -2.0
+        shadow_alpha: p.shadow_alpha
+        pad: blood_ui.styles.spacing.sides(10.0, PANEL_PAD, PANEL_PAD, PANEL_PAD)
+    }
+}
+
+priv fn handle_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.muted_foreground.with_alpha(0.35))
+        radius: blood_ui.styles.radius.FULL
+        corners: .Capsule
+    }
+}
+
+/// Computes the vertical offset (from viewport top) for slide progress `p` in `0.0..=1.0`.
+@inline
+pub fn slide_top(vh: f32, panel_h: f32, p: f32) -> f32 {
+    let clamped = std.f32.clamp(p, 0.0, 1.0)
+    (vh - panel_h * clamped).max(0.0)
+}

@@ -1,0 +1,36 @@
+/// Styling tokens and `ui.Style` builders for Card.
+namespace blood_ui.components.card
+
+/// Card geometry constants (points).
+pub const CARD_RADIUS: f32 = blood_ui.styles.radius.XL
+pub const CARD_PAD: f32 = blood_ui.styles.spacing.S5
+pub const CARD_GAP: f32 = blood_ui.styles.spacing.S3_5
+pub const CARD_HEADER_GAP: f32 = blood_ui.styles.spacing.S1
+pub const CARD_CONTENT_GAP: f32 = blood_ui.styles.spacing.S3
+pub const CARD_TITLE_PT: f32 = blood_ui.styles.typography.LG
+pub const CARD_SUBTITLE_PT: f32 = 13.0
+
+priv fn container_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.surface(
+        theme.card,
+        theme.border,
+        1.0,
+        CARD_RADIUS,
+        .Rounded,
+        blood_ui.styles.spacing.p(CARD_PAD),
+    )
+}
+
+priv fn title_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.text(
+        blood_ui.styles.typography.semibold(CARD_TITLE_PT),
+        theme.card_foreground,
+    )
+}
+
+priv fn subtitle_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(CARD_SUBTITLE_PT),
+        theme.muted_foreground,
+    )
+}

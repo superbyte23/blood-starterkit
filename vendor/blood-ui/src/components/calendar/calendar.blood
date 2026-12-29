@@ -1,0 +1,71 @@
+/// shadcn/ui-style monthly Calendar built on `blood_ui.primitives.calendar`.
+namespace blood_ui.components.calendar
+
+/// Emits a monthly calendar grid with month navigation and selectable days.
+pub fn calendar<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    state: blood_ui.primitives.calendar.CalendarState,
+    theme: blood_ui.styles.theme.Theme,
+    move on_prev_month: Msg,
+    move on_next_month: Msg,
+    on_select_day: |u64| -> Msg,
+) {
+    let total_days = blood_ui.primitives.calendar.days_in_month(state.year, state.month)
+    let title = "${blood_ui.primitives.calendar.month_name(state.month)} ${state.year}"
+    let weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+    let grid_w = CELL_SIZE * 7.0 + GRID_GAP * 6.0
+    v.col(key, ui.Box { w: .Hug, h: .Hug, gap: 10.0, style: v.style(frame_style(theme)) }, |mut v| {
+        v.row("header", ui.Box { w: .Fixed { pt: grid_w }, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+            blood_ui.components.button.icon_button(
+                mut v,
+                "prev",
+                "Previous month",
+                .ChevronLeft,
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                move on_prev_month,
+            )
+            let t_st = v.style(blood_ui.styles.box.text(blood_ui.styles.typography.semibold(13.5), theme.foreground))
+            v.text("month_label", title, t_st)
+            blood_ui.components.button.icon_button(
+                mut v,
+                "next",
+                "Next month",
+                .ChevronRight,
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                move on_next_month,
+            )
+        })
+        let wd_st = v.style(weekday_style(theme))
+        v.row("weekdays", ui.Box { w: .Fixed { pt: grid_w }, h: .Hug, gap: GRID_GAP }, |mut v| {
+            let wi = 0u64
+            for wd in weekdays {
+                v.row("wd_${wi}", ui.Box { w: .Fixed { pt: CELL_SIZE }, h: .Fixed { pt: 22.0 }, align: .Center, justify: .Center }, |mut v| {
+                    v.text("t", wd, wd_st)
+                })
+                wi += 1u64
+            }
+        })
+        v.col("weeks", ui.Box { w: .Fixed { pt: grid_w }, h: .Hug, gap: GRID_GAP }, |mut v| {
+            let day = 1u64
+            let row_ix = 0u64
+            while day <= total_days {
+                v.row("r_${row_ix}", ui.Box { w: .Fill, h: .Hug, gap: GRID_GAP }, |mut v| {
+                    let col_ix = 0u64
+                    while col_ix < 7u64 && day <= total_days {
+                        let d = day
+                        let is_sel = d == state.selected_day
+                        let owner = v.scope_id().child("d_${d}")
+                        let st = v.style(day_style(is_sel, theme, owner))
+                        v.button_box("d_${d}", "${d}", .Fixed { pt: CELL_SIZE }, .Fixed { pt: CELL_SIZE }, st, on_select_day(d))
+                        day += 1u64
+                        col_ix += 1u64
+                    }
+                })
+                row_ix += 1u64
+            }
+        })
+    })
+}

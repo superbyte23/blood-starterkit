@@ -1,0 +1,15 @@
+/// Default interactive demo for `skeleton`.
+namespace blood_ui.demo.skeleton
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "skeleton_default_card", "Loading placeholders", theme, copied, |mut v| {
+        v.col("items", ui.Box { w: .Fill, h: .Hug, gap: 14.0, max_w: 360.0 }, |mut v| {
+            blood_ui.components.skeleton.skeleton_profile(mut v, "prof", theme)
+            blood_ui.components.skeleton.skeleton(mut v, "card", .Fill, 84.0, blood_ui.styles.radius.LG, theme)
+        })
+    })
+}

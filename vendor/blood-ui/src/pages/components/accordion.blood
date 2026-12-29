@@ -1,0 +1,51 @@
+/// `/docs/components/accordion` — Accordion primitive & component documentation page.
+namespace blood_ui.pages.docs
+
+pub fn accordion_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    faq_state: ui.kit.AccordionState,
+    multi_state: ui.kit.AccordionState,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Accordion))
+    component_page_frame(
+        mut v,
+        .Accordion,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("accordion_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.accordion.default_demo(mut v, faq_state, theme, copy_target == .Some(.Demo(.AccordionDefault)))
+                blood_ui.demo.accordion.multiple_demo(mut v, multi_state, theme, copy_target == .Some(.Demo(.AccordionMultiple)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "// Headless primitive state (src/primitives/accordion/)",
+                "let faq = prim.accordion.with_open(prim.accordion.single(3, true), 0)",
+                "let _ = prim.accordion.toggle(mut faq, 1)",
+                "",
+                "// Styled component (src/components/accordion/)",
+                "accordion.accordion(mut v, \"faq\", .Default, theme, |mut v| {",
+                "    accordion.accordion_section(",
+                "        mut v, \"item_0\", \"Is it accessible?\", 0, faq,",
+                "        accordion.AccordionItemProps {}, theme, Msg.ToggleFaq(0),",
+                "        |mut v| { accordion.accordion_text(mut v, \"copy\", \"Yes.\", theme) },",
+                "    )",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "primitives.accordion", "open_root/item/trigger/indicator/content", theme, compact)
+            api_row(mut v, "r2", "state helpers", "single, multiple, with_open, toggle, expand_all", theme, compact)
+            api_row(mut v, "r3", "AccordionVariant", "Default (hairline) | Bordered (rounded card)", theme, compact)
+            api_row(mut v, "r4", "OPEN / CLOSE_DURATION_S", "Linear 0.24s open / 0.20s close (constant rate)", theme, compact)
+            api_row(mut v, "r5", "content_h", "Optional exact height; 0 uses 56pt fallback", theme, compact)
+            api_row(mut v, "r6", "a11y flags", "EXPANDED when open, DISABLED when disabled", theme, compact)
+        },
+    )
+}

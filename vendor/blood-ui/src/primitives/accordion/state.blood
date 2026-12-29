@@ -1,0 +1,90 @@
+/// Headless, zero-allocation state model and transitions for Accordion primitives.
+///
+/// Reuses `ui.kit.AccordionMode` and `ui.kit.AccordionState` so primitive state stays directly
+/// interoperable with Blood's `pkg/ui` kit (up to 64 items, single or multiple expansion,
+/// optional non-collapsible invariant, and out-of-bounds fail-closed mutations).
+namespace blood_ui.primitives.accordion
+
+/// Maximum number of accordion items tracked by a single `ui.kit.AccordionState`.
+pub const MAX_ITEMS: u64 = ui.kit.ACCORDION_MAX_SECTIONS
+
+/// Creates a collapsed single-item accordion state.
+@budget(max_heap_allocs: 0)
+pub fn single(count: u64, collapsible: bool) -> ui.kit.AccordionState {
+    ui.kit.AccordionState.new(count, .Single, collapsible)
+}
+
+/// Creates a collapsed multi-item accordion state.
+@budget(max_heap_allocs: 0)
+pub fn multiple(count: u64, collapsible: bool) -> ui.kit.AccordionState {
+    ui.kit.AccordionState.new(count, .Multiple, collapsible)
+}
+
+/// Returns a copy of `state` with item `index` expanded (no-op if `index` is out of bounds).
+@budget(max_heap_allocs: 0)
+pub fn with_open(state: ui.kit.AccordionState, index: u64) -> ui.kit.AccordionState {
+    let next = state
+    let _ = ui.kit.AccordionState.open(mut next, index)
+    next
+}
+
+/// Returns whether item `index` is currently expanded.
+@budget(max_heap_allocs: 0)
+pub fn is_open(state: ui.kit.AccordionState, index: u64) -> bool {
+    ui.kit.AccordionState.is_open(state, index)
+}
+
+/// Returns the number of currently expanded in-bounds items.
+@budget(max_heap_allocs: 0)
+pub fn open_count(state: ui.kit.AccordionState) -> u64 {
+    ui.kit.AccordionState.open_count(state)
+}
+
+/// Opens item `index`, collapsing other items when `state.mode` is `.Single`.
+@budget(max_heap_allocs: 0)
+pub fn open(mut state: ui.kit.AccordionState, index: u64) -> bool {
+    ui.kit.AccordionState.open(mut state, index)
+}
+
+/// Closes item `index` unless it is the last open item and `collapsible` is `false`.
+@budget(max_heap_allocs: 0)
+pub fn close(mut state: ui.kit.AccordionState, index: u64) -> bool {
+    ui.kit.AccordionState.close(mut state, index)
+}
+
+/// Toggles item `index`, returning `true` when the active mask changed.
+@budget(max_heap_allocs: 0)
+pub fn toggle(mut state: ui.kit.AccordionState, index: u64) -> bool {
+    ui.kit.AccordionState.toggle(mut state, index)
+}
+
+/// Toggles item `index` only when `disabled` is `false`.
+@budget(max_heap_allocs: 0)
+pub fn toggle_enabled(mut state: ui.kit.AccordionState, index: u64, disabled: bool) -> bool {
+    if disabled { return false }
+    ui.kit.AccordionState.toggle(mut state, index)
+}
+
+/// Collapses all open items (preserves the lowest open item when `collapsible` is `false`).
+@budget(max_heap_allocs: 0)
+pub fn collapse_all(mut state: ui.kit.AccordionState) -> bool {
+    ui.kit.AccordionState.collapse_all(mut state)
+}
+
+/// Expands all in-bounds items when `state.mode` is `.Multiple`.
+/// Returns `false` in `.Single` mode or when all items are already open.
+@budget(max_heap_allocs: 0)
+pub fn expand_all(mut state: ui.kit.AccordionState) -> bool {
+    match state.mode {
+        ui.kit.AccordionMode.Single => false
+        ui.kit.AccordionMode.Multiple => {
+            let limit = if state.count > MAX_ITEMS { MAX_ITEMS } else { state.count }
+            if limit == 0u64 { return false }
+            let valid = if limit >= 64u64 { std.u64.MAX } else { (1u64 << limit) - 1u64 }
+            let prev = state.mask & valid
+            if prev == valid { return false }
+            state.mask = valid
+            true
+        }
+    }
+}

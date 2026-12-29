@@ -1,0 +1,104 @@
+/// `/docs/design-system/box` — reusable `ui.Style` constructors page.
+namespace blood_ui.pages.docs
+
+priv fn box_swatch(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    name: str,
+    spec: str,
+    chip_style: ui.Style,
+    theme: blood_ui.styles.theme.Theme,
+    sample: |mut ui.View<blood_ui.main.Msg>| -> (),
+) {
+    let chip_id = v.scope_id().child(key).child("chip")
+    let hovered = v.hover_within(chip_id)
+    let chip_st = v.style(chip_style)
+    let name_st = text_st(mut v, blood_ui.styles.typography.medium(12.5), theme.foreground)
+    let spec_st = text_st(mut v, ui.Font.sized(11.5, MONO_FACE), theme.foreground)
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+        v.col("chip", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Center, justify: .Center, style: chip_st }, |mut v| {
+            if hovered {
+                v.text("spec", spec, spec_st)
+            } else {
+                sample(mut v)
+            }
+        })
+        v.on_input(|move _ev| .Pass)
+        v.text("name", name, name_st)
+    })
+}
+
+priv fn box_swatches(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let card_chip = ui.Style {
+        bg: .Some(theme.card)
+        hover_bg: .Some(theme.accent)
+        border: .Some(theme.border)
+        border_w: 1.0
+        radius: blood_ui.styles.radius.MD
+        corners: .Rounded
+        pad: ui.Insets.xy(20.0, 0.0)
+    }
+    let surface_chip = ui.Style {
+        hover_bg: .Some(blood_ui.styles.theme.hover_fill(theme.secondary, theme.secondary_foreground))
+        ..blood_ui.styles.box.surface(
+            theme.secondary,
+            theme.border,
+            1.0,
+            blood_ui.styles.radius.MD,
+            .Rounded,
+            ui.Insets.xy(20.0, 0.0),
+        )
+    }
+    let text_sample_st = text_st(mut v, blood_ui.styles.typography.semibold(18.0), theme.foreground)
+    let surface_sample_st = text_st(mut v, blood_ui.styles.typography.regular(12.0), theme.muted_foreground)
+    let rule_st = v.style(blood_ui.styles.box.hairline(theme.border))
+    box_swatch(mut v, "text", "box.text", "font + color", card_chip, theme, |mut v| {
+        v.text("sample", "Aa", text_sample_st)
+    })
+    box_swatch(mut v, "surface", "box.surface", "bg + border + r", surface_chip, theme, |mut v| {
+        v.text("sample", "Surface", surface_sample_st)
+    })
+    box_swatch(mut v, "hairline", "box.hairline", "1pt sharp rule", card_chip, theme, |mut v| {
+        v.rect("rule", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: rule_st })
+    })
+}
+
+pub fn box_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+) {
+    design_system_page_frame(
+        mut v,
+        .Box,
+        theme,
+        compact,
+        |mut v| {
+            if compact {
+                v.grid("box_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0)], |mut v| {
+                    box_swatches(mut v, theme)
+                })
+            } else {
+                v.grid("box_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0)], |mut v| {
+                    box_swatches(mut v, theme)
+                })
+            }
+        },
+        |mut v| {
+            let lines = [
+                "box.text(font, theme.foreground)",
+                "box.surface(bg, border, 1.0, r, .Rounded, pad)",
+                "box.hairline(theme.border)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "box.text()", "Builds ui.Style with font and color", theme, compact)
+            api_row(mut v, "r2", "box.surface()", "Background, border, radius, corners, pad", theme, compact)
+            api_row(mut v, "r3", "box.hairline()", "Sharp fill rule for dividers", theme, compact)
+        },
+    )
+}

@@ -1,0 +1,79 @@
+/// shadcn/ui-style structured data Table.
+namespace blood_ui.components.table
+
+/// Emits a bordered table container.
+pub fn table<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    theme: blood_ui.styles.theme.Theme,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 0.0, style: v.style(table_style(theme)) }, |mut v| {
+        body(mut v)
+    })
+}
+
+/// Emits a table header row with subtle secondary surface and bottom hairline.
+pub fn table_header<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    theme: blood_ui.styles.theme.Theme,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 0.0 }, |mut v| {
+        v.row("cells", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 12.0, style: v.style(header_bg_style(theme)) }, |mut v| {
+            body(mut v)
+        })
+        blood_ui.components.divider.divider(mut v, "rule", theme)
+    })
+}
+
+/// Emits a single data row with optional bottom hairline.
+pub fn table_row<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    show_divider: bool,
+    theme: blood_ui.styles.theme.Theme,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 0.0 }, |mut v| {
+        v.row("cells", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 12.0, style: v.style(row_style()) }, |mut v| {
+            body(mut v)
+        })
+        if show_divider {
+            blood_ui.components.divider.divider(mut v, "rule", theme)
+        }
+    })
+}
+
+/// Emits a column header cell.
+pub fn table_head<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    width: ui.Sizing,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.text_box(key, label, width, .Hug, v.style(head_text_style(theme)))
+}
+
+/// Emits a standard body cell.
+pub fn table_cell<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    text: str,
+    width: ui.Sizing,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.text_box(key, text, width, .Hug, v.style(cell_text_style(theme)))
+}
+
+/// Emits a muted table caption line below the table.
+pub fn table_caption<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    text: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.text_box(key, text, .Fill, .Hug, v.style(caption_style(theme)))
+}

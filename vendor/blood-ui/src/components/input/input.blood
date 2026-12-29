@@ -1,0 +1,106 @@
+/// shadcn/ui-style single-line Input wrapping `ui.View.field`.
+namespace blood_ui.components.input
+
+/// Height and type-scale preset for `input`.
+@derive(Eq, Show, Copy)
+pub enum InputSize {
+    Sm
+    Md
+    Lg
+}
+
+/// Configuration for `input`.
+@derive(Copy, Eq)
+pub struct InputProps {
+    pub size: InputSize = .Md
+    pub radius: blood_ui.styles.radius.Radius = blood_ui.styles.radius.default_control()
+    pub invalid: bool = false
+    pub disabled: bool = false
+}
+
+/// Emits a themed single-line text field.
+pub fn input<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    placeholder: str,
+    value: str,
+    props: InputProps,
+    theme: blood_ui.styles.theme.Theme,
+    send: |move str| -> Msg,
+) {
+    let p = palette(props.invalid, theme)
+    let h = height_for(props.size)
+    let r = blood_ui.styles.radius.to_pt(props.radius)
+    if props.disabled {
+        let st = v.style(field_style(p, props.size, r, 12.0, 12.0, true))
+        let display = if value != "" { value } else { placeholder }
+        let t_st = v.style(disabled_text_style(p, props.size))
+        v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: h }, align: .Center, style: st }, |mut v| {
+            v.describe(ui.DISABLED, display)
+            v.text_box("value", display, .Fill, .Hug, t_st)
+        })
+        return
+    }
+    let st = v.style(field_style(p, props.size, r, 12.0, 12.0, false))
+    v.field(key, placeholder, value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: h }, style: st }, send)
+}
+
+/// Emits a themed input with a leading Lucide icon inside the bordered shell.
+pub fn input_with_icon<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    placeholder: str,
+    value: str,
+    ic: blood_ui.components.icon.LucideIcon,
+    props: InputProps,
+    theme: blood_ui.styles.theme.Theme,
+    send: |move str| -> Msg,
+) {
+    let p = palette(props.invalid, theme)
+    let h = height_for(props.size)
+    let r = blood_ui.styles.radius.to_pt(props.radius)
+    let field_owner = v.scope_id().child(key).child("field")
+    let box_st = v.style(shell_style(p, r, props.disabled, field_owner))
+    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: h }, align: .Center, gap: 8.0, style: box_st }, |mut v| {
+        blood_ui.components.icon.icon(mut v, "icon", ic, ICON_SIZE, theme.muted_foreground)
+        if props.disabled {
+            let display = if value != "" { value } else { placeholder }
+            let t_st = v.style(disabled_text_style(p, props.size))
+            v.describe(ui.DISABLED, display)
+            v.text_box("value", display, .Fill, .Hug, t_st)
+        } else {
+            let f_st = v.style(bare_input_style(p, props.size))
+            v.field("field", placeholder, value, ui.FieldSpec { w: .Fill, h: .Fill, style: f_st }, send)
+        }
+    })
+}
+
+/// Emits a labeled input field with an optional helper or validation message.
+pub fn input_field<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label_text: str,
+    placeholder: str,
+    value: str,
+    helper: str,
+    props: InputProps,
+    theme: blood_ui.styles.theme.Theme,
+    send: |move str| -> Msg,
+) {
+    let p = palette(props.invalid, theme)
+    let label_var: blood_ui.components.label.LabelVariant = if props.invalid { .Destructive } else { .Default }
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: FIELD_GAP }, |mut v| {
+        blood_ui.components.label.label(
+            mut v,
+            "label",
+            label_text,
+            blood_ui.components.label.LabelProps { variant: label_var, disabled: props.disabled },
+            theme,
+        )
+        input(mut v, "input", placeholder, value, props, theme, send)
+        if helper != "" {
+            let h_st = v.style(helper_style(p))
+            v.text_box("helper", helper, .Fill, .Hug, h_st)
+        }
+    })
+}

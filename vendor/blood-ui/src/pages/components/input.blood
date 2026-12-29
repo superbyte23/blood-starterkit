@@ -1,0 +1,37 @@
+/// `/docs/components/input` — Input documentation page.
+namespace blood_ui.pages.docs
+
+pub fn input_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    value: str,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Input))
+    component_page_frame(
+        mut v,
+        .Input,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("input_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.input.default_demo(mut v, value, theme, copy_target == .Some(.Demo(.InputDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "input.input(mut v, \"email\", \"you@example.com\", val, .{}, theme, Msg.Change)",
+                "input.input_with_icon(mut v, \"q\", \"Search...\", q, .Search, .{}, theme, Msg.Change)",
+                "input.input_field(mut v, \"f\", \"Email\", \"you@example.com\", val, \"\", .{}, theme, Msg.Change)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "InputSize", "Sm (32) | Md (36) | Lg (40)", theme, compact)
+            api_row(mut v, "r2", "InputProps", "size, radius, invalid, disabled", theme, compact)
+            api_row(mut v, "r3", "input_with_icon", "Input shell with leading Lucide icon", theme, compact)
+        },
+    )
+}

@@ -1,0 +1,77 @@
+/// shadcn/ui-style pressable Toggle button.
+namespace blood_ui.components.toggle
+
+/// Visual style of a toggle button.
+@derive(Eq, Show, Copy)
+pub enum ToggleVariant {
+    Default
+    Outline
+}
+
+/// Height preset for `toggle`.
+@derive(Eq, Show, Copy)
+pub enum ToggleSize {
+    Sm
+    Md
+    Lg
+}
+
+/// Props for `toggle`.
+@derive(Copy, Eq)
+pub struct ToggleProps {
+    pub variant: ToggleVariant = .Default
+    pub size: ToggleSize = .Md
+    pub disabled: bool = false
+}
+
+/// Emits a two-state toggle button that dispatches `msg` on press.
+pub fn toggle<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    pressed: bool,
+    props: ToggleProps,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    let p = palette(props.variant, pressed, theme)
+    let h = height_for(props.size)
+    let pad = pad_for(props.size)
+    let font = font_for(props.size)
+    let radius = blood_ui.styles.radius.to_pt(blood_ui.styles.radius.default_control())
+    if props.disabled {
+        let _ = move msg
+        let st = v.style(ui.Style {
+            bg: .Some(p.bg)
+            border: .Some(p.border)
+            border_w: p.border_w
+            color: .Some(p.fg)
+            radius
+            pad
+            font
+            opacity: 0.45
+        })
+        v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: h }, align: .Center, style: st }, |mut v| {
+            v.describe(ui.DISABLED, label)
+            v.text("label", label, v.style(blood_ui.styles.box.text(font, p.fg)))
+        })
+        return
+    }
+    let owner = v.scope_id().child(key)
+    let st = v.style(ui.Style {
+        font
+        bg: .Some(p.bg)
+        hover_bg: .Some(p.hover_bg)
+        pressed_bg: .Some(blood_ui.styles.theme.hover_fill(theme.accent, theme.accent_foreground))
+        pressed_opacity: .Some(0.92)
+        color: .Some(p.fg)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius
+        pad
+        focus_for: owner
+    })
+    v.button_box(key, label, .Hug, .Fixed { pt: h }, st, move msg)
+    let flags = if pressed { ui.CHECKED } else { 0u8 }
+    v.describe(flags, label)
+}

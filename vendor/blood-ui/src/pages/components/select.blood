@@ -1,0 +1,42 @@
+/// `/docs/components/select` — Select documentation page.
+namespace blood_ui.pages.docs
+
+pub fn select_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.select.SelectState,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Select))
+    component_page_frame(
+        mut v,
+        .Select,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("select_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.select.default_demo(mut v, state, theme, copy_target == .Some(.Demo(.SelectDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "// Inline trigger (zero layout shift)",
+                "select.select_trigger(mut v, \"t\", current, \"Choose...\", state.open, theme, Msg.Toggle, Msg.Anchor)",
+                "",
+                "// Root-mounted floating overlay",
+                "select.select_overlay(mut v, \"c\", state.open, anchor, 118.0, theme, Msg.Dismiss, |mut v| {",
+                "    select.select_item(mut v, \"i0\", \"Light\", sel == 0, theme, Msg.Choose(0))",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "SelectState", "open, selected, count", theme, compact)
+            api_row(mut v, "r2", "select_trigger", "Trigger capturing screen rect for overlay", theme, compact)
+            api_row(mut v, "r3", "select_overlay", "Floating popover menu with backdrop & Escape", theme, compact)
+            api_row(mut v, "r4", "select_item", "Option row with Check glyph", theme, compact)
+        },
+    )
+}

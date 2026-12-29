@@ -1,0 +1,47 @@
+/// shadcn/ui-style Skeleton loading placeholder shapes.
+namespace blood_ui.components.skeleton
+
+/// Emits a rounded rectangular skeleton block.
+pub fn skeleton<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    width: ui.Sizing,
+    height: f32,
+    radius: f32,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.rect(key, ui.Box {
+        w: width
+        h: .Fixed { pt: height }
+        style: v.style(rounded_style(radius, theme))
+    })
+}
+
+/// Emits a circular skeleton placeholder (ideal for avatars).
+pub fn skeleton_circle<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    diameter: f32,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.rect(key, ui.Box {
+        w: .Fixed { pt: diameter }
+        h: .Fixed { pt: diameter }
+        style: v.style(circle_style(theme))
+    })
+}
+
+/// Emits a compact card-row skeleton composition (avatar + two text lines).
+pub fn skeleton_profile<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.row(key, ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 12.0 }, |mut v| {
+        skeleton_circle(mut v, "avatar", 40.0, theme)
+        v.col("lines", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
+            skeleton(mut v, "l1", .Fixed { pt: 180.0 }, 12.0, blood_ui.styles.radius.MD, theme)
+            skeleton(mut v, "l2", .Fixed { pt: 132.0 }, 12.0, blood_ui.styles.radius.MD, theme)
+        })
+    })
+}

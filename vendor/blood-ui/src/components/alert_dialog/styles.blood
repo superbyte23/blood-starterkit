@@ -1,0 +1,4 @@
+/// Styling tokens for AlertDialog.
+namespace blood_ui.components.alert_dialog
+
+pub const DEFAULT_SIZE: blood_ui.components.dialog.DialogSize = .Sm

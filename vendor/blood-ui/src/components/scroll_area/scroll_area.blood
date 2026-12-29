@@ -1,0 +1,23 @@
+/// shadcn/ui-style ScrollArea wrapper around `ui.View.scroll`.
+namespace blood_ui.components.scroll_area
+
+/// Emits a fixed-height clipped scrollable container.
+pub fn scroll_area<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    height: f32,
+    bordered: bool,
+    pad: f32,
+    theme: blood_ui.styles.theme.Theme,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let f_st = v.style(ui.Style { clip_children: true, ..frame_style(bordered, theme) })
+    let inner_st = v.style(ui.Style { pad: ui.Insets.all(pad) })
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: height }, style: f_st }, |mut v| {
+        v.scroll("viewport", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+            v.col("content", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: inner_st }, |mut v| {
+                body(mut v)
+            })
+        })
+    })
+}

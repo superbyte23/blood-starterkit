@@ -1,0 +1,24 @@
+/// Styling tokens for Kbd keyboard shortcut badges.
+namespace blood_ui.components.kbd
+
+pub const PAD_X: f32 = 6.0
+pub const PAD_Y: f32 = 2.0
+pub const FONT_PT: f32 = 11.5
+
+priv fn chip_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.surface(
+        theme.muted,
+        theme.border,
+        1.0,
+        blood_ui.styles.radius.SM,
+        .Rounded,
+        blood_ui.styles.spacing.pxy(PAD_X, PAD_Y),
+    )
+}
+
+priv fn label_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(FONT_PT, ui.FACE_MONO)
+        color: .Some(theme.muted_foreground)
+    }
+}

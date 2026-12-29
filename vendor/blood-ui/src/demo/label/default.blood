@@ -1,0 +1,16 @@
+/// Default interactive demo for `label`.
+namespace blood_ui.demo.label
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "label_default_card", "Variants", theme, copied, |mut v| {
+        v.col("labels", ui.Box { w: .Fill, h: .Hug, gap: 10.0, max_w: 320.0 }, |mut v| {
+            blood_ui.components.label.label(mut v, "def", "Default label", blood_ui.components.label.LabelProps {}, theme)
+            blood_ui.components.label.label(mut v, "req", "Required field", blood_ui.components.label.LabelProps { required: true }, theme)
+            blood_ui.components.label.label_with_hint(mut v, "hint", "Display name", "Shown on public profile cards.", blood_ui.components.label.LabelProps { variant: .Muted }, theme)
+        })
+    })
+}

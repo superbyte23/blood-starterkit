@@ -1,0 +1,33 @@
+/// Switch demo: Notifications settings rows.
+namespace blood_ui.demo.switch
+
+pub fn notifications_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    email_digest: bool,
+    crash_reports: bool,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "switch_notifications_card", "Notifications", theme, blood_ui.demo.SWITCH_DEMO_H, copied, |mut v| {
+        v.col("stack", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+            blood_ui.components.switch.switch_row(
+                mut v,
+                "email_digest",
+                "Email digest",
+                "Receive a weekly summary of activity.",
+                email_digest,
+                theme,
+                blood_ui.main.Msg.ToggleEmailDigest,
+            )
+            blood_ui.components.switch.switch_row(
+                mut v,
+                "crash_reports",
+                "Crash reports",
+                "Send anonymous diagnostics on failure.",
+                crash_reports,
+                theme,
+                blood_ui.main.Msg.ToggleCrashReports,
+            )
+        })
+    })
+}

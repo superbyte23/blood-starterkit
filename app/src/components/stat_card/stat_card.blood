@@ -1,0 +1,26 @@
+/// Example app component: a small stat tile. Demonstrates the kit's component
+/// convention — structure and behavior here, styling tokens in `styles.blood`.
+namespace app.components.stat_card
+
+/// Emits a themed stat tile: muted title, bold value, and an optional hint
+/// (pass `""` for `hint` to omit it).
+pub fn stat_card<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    value: str,
+    hint: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let st = v.style(card_style(theme))
+    let title_st = v.style(title_style(theme))
+    let value_st = v.style(value_style(theme))
+    let hint_st = v.style(hint_style(theme))
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: st }, |mut v| {
+        v.text("title", title, title_st)
+        v.text("value", value, value_st)
+        if hint != "" {
+            v.text("hint", hint, hint_st)
+        }
+    })
+}

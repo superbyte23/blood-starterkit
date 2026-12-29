@@ -1,0 +1,63 @@
+/// Styling tokens and `ui.Style` builders for Textarea.
+namespace blood_ui.components.textarea
+
+pub const DEFAULT_MIN_H: f32 = 80.0
+pub const FIELD_LINE_H: f32 = 24.0
+pub const FIELD_GAP: f32 = 6.0
+pub const PAD_X: f32 = 12.0
+pub const PAD_Y: f32 = 12.0
+
+/// Resolved colors for a textarea.
+pub struct TextareaPalette {
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub border: ui.Color
+    pub helper_fg: ui.Color
+}
+
+/// Pure token mapping for default and invalid states.
+pub fn palette(invalid: bool, theme: blood_ui.styles.theme.Theme) -> TextareaPalette {
+    TextareaPalette {
+        bg: theme.background
+        fg: theme.foreground
+        border: if invalid { theme.destructive } else { theme.input }
+        helper_fg: if invalid { theme.destructive } else { theme.muted_foreground }
+    }
+}
+
+priv fn box_style(p: TextareaPalette, radius: f32, disabled: bool) -> ui.Style {
+    ui.Style {
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: 1.0
+        radius
+        corners: .Rounded
+        pad: blood_ui.styles.spacing.pxy(PAD_X, PAD_Y)
+        opacity: if disabled { 0.5 } else { 1.0 }
+    }
+}
+
+priv fn field_style(p: TextareaPalette) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(blood_ui.styles.typography.BASE, ui.FACE_REGULAR)
+        bg: .Some(ui.Color.clear())
+        border: .Some(ui.Color.clear())
+        border_w: 0.0
+        color: .Some(p.fg)
+        pad: ui.Insets.zero()
+    }
+}
+
+priv fn helper_style(p: TextareaPalette) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.SM)
+        color: .Some(p.helper_fg)
+    }
+}
+
+priv fn placeholder_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE)
+        color: .Some(theme.muted_foreground)
+    }
+}

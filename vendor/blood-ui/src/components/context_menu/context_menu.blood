@@ -1,0 +1,74 @@
+/// shadcn/ui-style ContextMenu reusing `blood_ui.primitives.menu` and `dropdown_menu` overlays.
+///
+/// Renders `context_menu_trigger` inline (opens on right pointer press) and mounts
+/// `context_menu_overlay` inside the app root `stack` so menus float at the cursor with zero
+/// layout shift.
+namespace blood_ui.components.context_menu
+
+/// Emits a target region that captures the pointer location and opens the context menu on right-click.
+pub fn context_menu_trigger<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    hint: str,
+    theme: blood_ui.styles.theme.Theme,
+    move on_toggle: Msg,
+    on_toggle_at: |ui.Rect| -> Msg,
+) {
+    v.stack(key, ui.Box { w: .Fill, h: .Fixed { pt: AREA_H } }, |mut v| {
+        let owner = v.scope_id().child("action")
+        let btn_st = v.style(ui.Style {
+            font: ui.Font.sized(0.0, 0u8)
+            bg: .Some(ui.Color.clear())
+            hover_bg: .Some(theme.accent.with_alpha(0.35))
+            pressed_bg: .Some(theme.secondary.with_alpha(0.5))
+            color: .Some(ui.Color.clear())
+            radius: blood_ui.styles.radius.MD
+            focus_for: owner
+        })
+        v.button_box("action", hint, .Fill, .Fill, btn_st, move on_toggle)
+        v.on_input(|move ev| {
+            match ev.kind {
+                ui.InputKind.Down { button: .Right, clicks: _ } => {
+                    .Send(on_toggle_at(ui.Rect { x: ev.rect.x + ev.x, y: ev.rect.y + ev.y, w: 0.0, h: 0.0 }))
+                }
+                ui.InputKind.Down { button: .Left, clicks: _ } => .Take
+                ui.InputKind.Up { button: .Left } => .Take
+                _ => .Pass
+            }
+        })
+        v.row("surface", ui.Box {
+            w: .Fill
+            h: .Fill
+            align: .Center
+            justify: .Center
+            style: v.style(area_style(theme))
+        }, |mut v| {
+            v.decorative()
+            v.text("hint", hint, v.style(hint_style(theme)))
+        })
+    })
+}
+
+/// Emits a floating context menu overlay positioned at `point` (`point.x`, `point.y`).
+/// Mount inside the app root `stack` so surrounding elements never shift.
+pub fn context_menu_overlay<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    point: ui.Rect,
+    theme: blood_ui.styles.theme.Theme,
+    move on_dismiss: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    blood_ui.components.dropdown_menu.dropdown_menu_overlay_at_point(
+        mut v,
+        key,
+        open,
+        point,
+        MENU_W,
+        120.0,
+        theme,
+        move on_dismiss,
+        body,
+    )
+}

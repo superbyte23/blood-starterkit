@@ -1,0 +1,86 @@
+/// `/docs/design-system/typography` — Geist type scale and weight helpers page.
+namespace blood_ui.pages.docs
+
+priv fn type_swatch(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    name: str,
+    spec: str,
+    font: ui.Font,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let chip_id = v.scope_id().child(key).child("chip")
+    let hovered = v.hover_within(chip_id)
+    let chip_st = v.style(ui.Style {
+        bg: .Some(theme.card)
+        hover_bg: .Some(theme.accent)
+        border: .Some(theme.border)
+        border_w: 1.0
+        radius: blood_ui.styles.radius.MD
+        corners: .Rounded
+    })
+    let name_st = text_st(mut v, blood_ui.styles.typography.medium(12.5), theme.foreground)
+    let spec_st = text_st(mut v, ui.Font.sized(11.5, MONO_FACE), theme.foreground)
+    let sample_st = text_st(mut v, font, theme.foreground)
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+        v.col("chip", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Center, justify: .Center, style: chip_st }, |mut v| {
+            if hovered {
+                v.text("spec", spec, spec_st)
+            } else {
+                v.text("sample", "Aa", sample_st)
+            }
+        })
+        v.on_input(|move _ev| .Pass)
+        v.text("name", name, name_st)
+    })
+}
+
+priv fn type_swatches(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    type_swatch(mut v, "xl", "XL", "20pt bold", blood_ui.styles.typography.bold(blood_ui.styles.typography.XL), theme)
+    type_swatch(mut v, "lg", "LG", "16pt semibold", blood_ui.styles.typography.semibold(blood_ui.styles.typography.LG), theme)
+    type_swatch(mut v, "md", "MD", "14.5pt medium", blood_ui.styles.typography.medium(blood_ui.styles.typography.MD), theme)
+    type_swatch(mut v, "base", "BASE", "13.5pt regular", blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE), theme)
+    type_swatch(mut v, "sm", "SM", "12.5pt regular", blood_ui.styles.typography.regular(blood_ui.styles.typography.SM), theme)
+    type_swatch(mut v, "xs", "XS", "11.5pt semibold", blood_ui.styles.typography.semibold(blood_ui.styles.typography.XS), theme)
+}
+
+pub fn typography_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+) {
+    design_system_page_frame(
+        mut v,
+        .Typography,
+        theme,
+        compact,
+        |mut v| {
+            if compact {
+                v.grid("type_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0)], |mut v| {
+                    type_swatches(mut v, theme)
+                })
+            } else {
+                v.grid("type_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0)], |mut v| {
+                    type_swatches(mut v, theme)
+                })
+            }
+        },
+        |mut v| {
+            let lines = [
+                "font: typography.regular(typography.BASE)",
+                "font: typography.semibold(typography.LG)",
+                "font: typography.medium_aligned(13.5, .Center)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "XS / SM / BASE", "11.5pt / 12.5pt / 13.5pt", theme, compact)
+            api_row(mut v, "r2", "MD / LG / XL", "14.5pt / 16.0pt / 20.0pt", theme, compact)
+            api_row(mut v, "r3", "regular / medium", "FACE_REGULAR / FACE_MEDIUM helpers", theme, compact)
+            api_row(mut v, "r4", "semibold / bold", "FACE_SEMIBOLD / FACE_BOLD helpers", theme, compact)
+        },
+    )
+}

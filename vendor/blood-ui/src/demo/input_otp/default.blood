@@ -1,0 +1,17 @@
+/// Default interactive demo for `input_otp`.
+namespace blood_ui.demo.input_otp
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    code: str,
+    focused: bool,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "input_otp_default_card", "Verification code", theme, copied, |mut v| {
+        blood_ui.components.input_otp.input_otp_with_focus(
+            mut v, "otp", code, 6u64, focused, theme,
+            |move s| blood_ui.main.Msg.OtpChange(move s),
+        )
+    })
+}

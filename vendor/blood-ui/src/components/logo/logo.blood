@@ -1,0 +1,43 @@
+/// Brand logo component combining the theme-matched square icon mark with Geist `"BloodUI"` text.
+///
+/// The browser host (`web/host.js`) renders `/favicon.svg` (dark mode) or `/favicon-light.svg`
+/// (light mode) into the left-aligned square slot inside the mirrored accessible `<button>`.
+namespace blood_ui.components.logo
+
+/// Emits an accessible logo button labeled `"BloodUI"` with a square icon slot on the left and
+/// optional semibold `"BloodUI"` wordmark text beside it.
+///
+/// Uses key `"action"` for the inner `button_box` so callers can target `<key>.action` reliably.
+pub fn logo_button<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    icon_size: f32,
+    font_size: f32,
+    show_text: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    let text_st = v.style(ui.Style {
+        font: ui.Font.sized(font_size, ui.FACE_SEMIBOLD)
+        color: .Some(theme.foreground)
+    })
+    v.stack(key, ui.Box { w: .Hug, h: .Hug }, |mut v| {
+        let owner = v.scope_id().child("action")
+        let action_st = v.style(ui.Style {
+            font: ui.Font.sized(0.0, 0u8)
+            bg: .Some(ui.Color.clear())
+            color: .Some(ui.Color.clear())
+            radius: blood_ui.styles.radius.MD
+            pad: ui.Insets.zero()
+            focus_for: owner
+        })
+        v.button_box("action", "BloodUI", .Fill, .Fill, action_st, move msg)
+        v.row("brand_row", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: if show_text { 8.0 } else { 0.0 } }, |mut v| {
+            v.decorative()
+            v.col("icon_slot", ui.Box { w: .Fixed { pt: icon_size }, h: .Fixed { pt: icon_size } }, |mut _v| {})
+            if show_text {
+                v.text("brand", "BloodUI", text_st)
+            }
+        })
+    })
+}

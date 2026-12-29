@@ -1,0 +1,12 @@
+/// Stroke styling helpers for Lucide vector icons.
+namespace blood_ui.components.icon
+
+priv const DEFAULT_STROKE: f32 = 2.0
+
+priv fn stroke(color: ui.Color, size: f32, width: f32) -> ui.canvas.StrokeStyle {
+    ui.canvas.StrokeStyle {
+        width: width * (size / 24.0)
+        ink: color
+        caps: ui.CAP_ROUND
+    }
+}

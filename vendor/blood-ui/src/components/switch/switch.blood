@@ -1,0 +1,56 @@
+/// Standard pill-and-circle toggle switch row with label, optional description, and theme tokens.
+namespace blood_ui.components.switch
+
+/// Emits a labeled switch row. `description` is optional: pass `""` to omit it.
+///
+/// Uses compact `36x20` capsule track geometry with a `16x16` circular thumb, accessible switch
+/// role, focus ring, and smooth slide/fade transition, styled directly from `theme` tokens.
+pub fn switch_row<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    description: str,
+    checked: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    let thumb_color = thumb_fill(checked, theme)
+    let thumb_x = if checked { TRACK_W - THUMB_SIZE - THUMB_INSET } else { THUMB_INSET }
+    let thumb_right = TRACK_W - THUMB_SIZE - thumb_x
+    v.col(key, ui.Box { h: .Hug, gap: 0.0 }, |mut v| {
+        v.stack("control", ui.Box { h: .Fixed { pt: ROW_HEIGHT } }, |mut v| {
+            let owner = v.scope_id().child("action")
+            let action_st = v.style(action_style(theme, TRACK_W))
+            v.button_box("action", label, ui.Sizing.Fill, ui.Sizing.Fill, action_st, move msg)
+            v.describe_switch(checked)
+            v.row("overlay", ui.Box {
+                h: .Fill
+                align: ui.Align.Center
+                style: v.style(overlay_style())
+            }, |mut v| {
+                v.decorative()
+                v.spacer("lead", ui.Sizing.Fill, ui.Sizing.Fill)
+                let track_st = v.style(track_style(theme.input, owner))
+                v.stack("track", ui.Box { w: .Fixed { pt: TRACK_W }, h: .Fixed { pt: TRACK_H }, style: track_st }, |mut v| {
+                    let accent_st = v.style(accent_style(theme.primary, checked))
+                    v.col("accent", ui.Box { w: .Fill, h: .Fill, style: accent_st }, |mut _v| {})
+                    v.col("rail", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style {
+                        pad: blood_ui.styles.spacing.sides(
+                            THUMB_INSET,
+                            thumb_right,
+                            THUMB_INSET,
+                            thumb_x,
+                        )
+                    }) }, |mut v| {
+                        let thumb_st = v.style(thumb_style(thumb_color))
+                        v.col("thumb", ui.Box { w: .Fixed { pt: THUMB_SIZE }, h: .Fixed { pt: THUMB_SIZE }, style: thumb_st }, |mut _v| {})
+                    })
+                })
+            })
+        })
+        if description != "" {
+            let desc_st = v.style(description_style(theme))
+            v.text("description", description, desc_st)
+        }
+    })
+}

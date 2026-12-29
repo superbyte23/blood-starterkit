@@ -1,0 +1,45 @@
+/// Default interactive demo for `select`.
+namespace blood_ui.demo.select
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.select.SelectState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    let opts = ["Light", "Dark", "System"]
+    let current = opts[if state.selected > 2u64 { 2u64 } else { state.selected }]
+    blood_ui.demo.preview_card(mut v, "select_default_card", "Dropdown picker", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 260.0 }, |mut v| {
+            blood_ui.components.select.select_trigger(
+                mut v, "trigger", current, "Choose theme...", state.open, theme,
+                blood_ui.main.Msg.ToggleSelect,
+                |r| blood_ui.main.Msg.ToggleSelectAt(blood_ui.main.AnchorRect.from_rect(r)),
+            )
+        })
+    })
+}
+
+/// Root-mounted floating overlay for the select demo (zero layout shift).
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.select.SelectState,
+    anchor: ui.Rect,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let opts = ["Light", "Dark", "System"]
+    blood_ui.components.select.select_overlay(
+        mut v, "select_demo_overlay", state.open, anchor, 118.0, theme,
+        blood_ui.main.Msg.SetSelectOpen(false),
+        |mut v| {
+            let ix = 0u64
+            for opt in opts {
+                blood_ui.components.select.select_item(
+                    mut v, "opt_${ix}", opt, ix == state.selected, theme,
+                    blood_ui.main.Msg.ChooseSelect(ix),
+                )
+                ix += 1u64
+            }
+        },
+    )
+}

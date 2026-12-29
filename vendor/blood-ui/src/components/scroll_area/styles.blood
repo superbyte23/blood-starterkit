@@ -1,0 +1,19 @@
+/// Styling tokens for ScrollArea.
+namespace blood_ui.components.scroll_area
+
+pub const DEFAULT_PAD: f32 = 12.0
+
+priv fn frame_style(bordered: bool, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    if bordered {
+        blood_ui.styles.box.surface(
+            theme.card,
+            theme.border,
+            1.0,
+            blood_ui.styles.radius.MD,
+            .Rounded,
+            ui.Insets.zero(),
+        )
+    } else {
+        ui.Style { bg: .Some(ui.Color.clear()) }
+    }
+}

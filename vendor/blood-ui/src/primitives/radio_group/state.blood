@@ -1,0 +1,46 @@
+/// Headless, zero-allocation state model for RadioGroup primitives.
+namespace blood_ui.primitives.radio_group
+
+/// Tracks the currently selected item index and item count.
+@derive(Eq, Show, Copy)
+pub struct RadioGroupState {
+    pub selected: u64 = 0u64
+    pub count: u64 = 0u64
+}
+
+/// Creates a radio group state with `count` items and `selected` clamped in bounds.
+@budget(max_heap_allocs: 0)
+pub fn new(count: u64, selected: u64) -> RadioGroupState {
+    let sel = if count == 0u64 { 0u64 } else if selected >= count { count - 1u64 } else { selected }
+    RadioGroupState { selected: sel, count }
+}
+
+/// Returns whether item `index` is currently selected.
+@budget(max_heap_allocs: 0)
+pub fn is_selected(state: RadioGroupState, index: u64) -> bool {
+    index < state.count && state.selected == index
+}
+
+/// Selects item `index`, returning `true` when selection changed.
+@budget(max_heap_allocs: 0)
+pub fn select(mut state: RadioGroupState, index: u64) -> bool {
+    if index >= state.count || state.selected == index { return false }
+    state.selected = index
+    true
+}
+
+/// Moves selection to the next item (wrapping). Returns `true` when changed.
+@budget(max_heap_allocs: 0)
+pub fn select_next(mut state: RadioGroupState) -> bool {
+    if state.count <= 1u64 { return false }
+    state.selected = (state.selected + 1u64) % state.count
+    true
+}
+
+/// Moves selection to the previous item (wrapping). Returns `true` when changed.
+@budget(max_heap_allocs: 0)
+pub fn select_prev(mut state: RadioGroupState) -> bool {
+    if state.count <= 1u64 { return false }
+    state.selected = if state.selected == 0u64 { state.count - 1u64 } else { state.selected - 1u64 }
+    true
+}

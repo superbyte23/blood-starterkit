@@ -1,0 +1,185 @@
+/// Styling tokens, metrics, palette resolution, and `ui.Style` builders for Accordion.
+namespace blood_ui.components.accordion
+
+pub const TRIGGER_HEIGHT: f32 = 44.0
+pub const TRIGGER_FONT_PT: f32 = blood_ui.styles.typography.BASE
+pub const CONTENT_FONT_PT: f32 = blood_ui.styles.typography.BASE
+pub const CHEVRON_SIZE: f32 = 16.0
+pub const CHEVRON_STROKE: f32 = 1.75
+pub const CONTENT_GAP: f32 = blood_ui.styles.spacing.S2
+pub const CONTENT_LINE_GAP: f32 = blood_ui.styles.spacing.S1
+pub const CONTENT_PAD_BOTTOM: f32 = blood_ui.styles.spacing.S4
+/// Fallback height (points) used for animated reveal/collapse when `content_h` is `0.0`.
+pub const DEFAULT_CONTENT_HEIGHT: f32 = 56.0
+/// Conservative average character width (points) for wrapping `CONTENT_FONT_PT` proportional text.
+priv const CHAR_WIDTH_EST_PT: f32 = 7.5
+priv const DEFAULT_WRAP_WIDTH_PT: f32 = 380.0
+pub const BORDERED_RADIUS: f32 = blood_ui.styles.radius.XL
+pub const BORDERED_PAD_X: f32 = blood_ui.styles.spacing.S4
+
+/// Resolved colors for one accordion variant.
+pub struct AccordionPalette {
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub muted_fg: ui.Color
+    pub chevron: ui.Color
+    pub border: ui.Color
+    pub border_w: f32
+    pub hover_bg: ui.Color
+    pub pressed_bg: ui.Color
+}
+
+/// Pure token mapping so tests can verify variant colors without rendering.
+pub fn palette(
+    variant: AccordionVariant,
+    theme: blood_ui.styles.theme.Theme,
+) -> AccordionPalette {
+    match variant {
+        AccordionVariant.Default => AccordionPalette {
+            bg: ui.Color.clear()
+            fg: theme.foreground
+            muted_fg: theme.muted_foreground
+            chevron: theme.muted_foreground
+            border: theme.border
+            border_w: 0.0
+            hover_bg: ui.Color.clear()
+            pressed_bg: ui.Color.clear()
+        }
+        AccordionVariant.Bordered => AccordionPalette {
+            bg: theme.card
+            fg: theme.card_foreground
+            muted_fg: theme.muted_foreground
+            chevron: theme.muted_foreground
+            border: theme.border
+            border_w: 1.0
+            hover_bg: ui.Color.clear()
+            pressed_bg: ui.Color.clear()
+        }
+    }
+}
+
+priv fn root_style(variant: AccordionVariant, p: AccordionPalette) -> ui.Style {
+    match variant {
+        AccordionVariant.Default => ui.Style {}
+        AccordionVariant.Bordered => ui.Style {
+            bg: .Some(p.bg)
+            border: .Some(p.border)
+            border_w: p.border_w
+            radius: BORDERED_RADIUS
+            corners: .Rounded
+            clip_children: true
+        }
+    }
+}
+
+priv fn trigger_style(
+    variant: AccordionVariant,
+    p: AccordionPalette,
+    disabled: bool,
+) -> ui.Style {
+    let pad_l = match variant {
+        AccordionVariant.Default => 0.0
+        AccordionVariant.Bordered => BORDERED_PAD_X
+    }
+    let pad_r = match variant {
+        AccordionVariant.Default => CHEVRON_SIZE + blood_ui.styles.spacing.S4
+        AccordionVariant.Bordered => BORDERED_PAD_X + CHEVRON_SIZE + blood_ui.styles.spacing.S2
+    }
+    let radius = match variant {
+        AccordionVariant.Default => blood_ui.styles.radius.MD
+        AccordionVariant.Bordered => blood_ui.styles.radius.NONE
+    }
+    let font = blood_ui.styles.typography.medium_aligned(TRIGGER_FONT_PT, .Left)
+    if disabled {
+        ui.Style {
+            font
+            color: .Some(p.fg)
+            bg: .Some(ui.Color.clear())
+            radius
+            pad: blood_ui.styles.spacing.sides(0.0, pad_r, 0.0, pad_l)
+            opacity: 0.45
+        }
+    } else {
+        ui.Style {
+            font
+            color: .Some(p.fg)
+            bg: .Some(ui.Color.clear())
+            hover_bg: .Some(ui.Color.clear())
+            pressed_bg: .Some(ui.Color.clear())
+            radius
+            pad: blood_ui.styles.spacing.sides(0.0, pad_r, 0.0, pad_l)
+        }
+    }
+}
+
+priv fn indicator_style(variant: AccordionVariant, disabled: bool) -> ui.Style {
+    let pad_r = match variant {
+        AccordionVariant.Default => blood_ui.styles.spacing.S1
+        AccordionVariant.Bordered => BORDERED_PAD_X
+    }
+    ui.Style {
+        pad: blood_ui.styles.spacing.sides(0.0, pad_r, 0.0, 0.0)
+        opacity: if disabled { 0.45 } else { 1.0 }
+    }
+}
+
+priv fn content_style(variant: AccordionVariant) -> ui.Style {
+    let pad_x = match variant {
+        AccordionVariant.Default => 0.0
+        AccordionVariant.Bordered => BORDERED_PAD_X
+    }
+    ui.Style {
+        pad: blood_ui.styles.spacing.sides(
+            0.0,
+            pad_x,
+            CONTENT_PAD_BOTTOM,
+            pad_x,
+        )
+    }
+}
+
+/// Estimates a safe column limit for wrapping `CONTENT_FONT_PT` text inside `width_pt`.
+pub fn wrap_cols(width_pt: f32) -> u64 {
+    let cols = if width_pt > 0.0 { (width_pt / CHAR_WIDTH_EST_PT).to_u64() } else { 16u64 }
+    if cols < 16u64 { 16u64 } else { cols }
+}
+
+priv fn content_text_style(p: AccordionPalette) -> ui.Style {
+    blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(CONTENT_FONT_PT),
+        p.muted_fg,
+    )
+}
+
+priv fn chevron_pt(x: f32, y: f32, size: f32, cos_a: f32, sin_a: f32) -> ui.canvas.Pt {
+    let s = size / 24.0
+    let dx = x - 12.0
+    let dy = y - 12.0
+    ui.canvas.Pt.new((12.0 + dx * cos_a - dy * sin_a) * s, (12.0 + dx * sin_a + dy * cos_a) * s)
+}
+
+/// Draws a Lucide `ChevronDown` rotated smoothly by `progress * PI` (0° closed → 180° open).
+priv fn rotating_chevron<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    size: f32,
+    color: ui.Color,
+    stroke_w: f32,
+    progress: f32,
+) {
+    let angle = std.f32.clamp(progress, 0.0, 1.0) * std.f32.PI
+    let cos_a = std.f32.cos(angle)
+    let sin_a = std.f32.sin(angle)
+    let st = ui.canvas.StrokeStyle {
+        width: stroke_w * (size / 24.0)
+        ink: color
+        caps: ui.CAP_ROUND
+    }
+    v.canvas_static(key, ui.Size { w: size, h: size }, |mut c| {
+        let p0 = chevron_pt(6.0, 9.0, size, cos_a, sin_a)
+        let p1 = chevron_pt(12.0, 15.0, size, cos_a, sin_a)
+        let p2 = chevron_pt(18.0, 9.0, size, cos_a, sin_a)
+        c.line(p0, p1, st)
+        c.line(p1, p2, st)
+    })
+}

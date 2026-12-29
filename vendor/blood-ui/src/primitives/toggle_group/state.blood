@@ -1,0 +1,46 @@
+/// Headless, zero-allocation bitmask state for ToggleGroup primitives.
+namespace blood_ui.primitives.toggle_group
+
+/// Selection mode for a toggle group.
+@derive(Eq, Show, Copy)
+pub enum ToggleMode {
+    Single
+    Multiple
+}
+
+/// Bitmask state tracking up to 64 active toggle items.
+@derive(Eq, Show, Copy)
+pub struct ToggleGroupState {
+    pub mask: u64 = 0u64
+    pub count: u64 = 0u64
+    pub mode: ToggleMode = .Single
+}
+
+/// Creates a toggle group state.
+@budget(max_heap_allocs: 0)
+pub fn new(count: u64, mode: ToggleMode, initial_mask: u64) -> ToggleGroupState {
+    let valid = if count >= 64u64 { std.u64.MAX } else if count == 0u64 { 0u64 } else { (1u64 << count) - 1u64 }
+    ToggleGroupState { mask: initial_mask & valid, count, mode }
+}
+
+/// Returns whether item `index` is pressed.
+@budget(max_heap_allocs: 0)
+pub fn is_pressed(state: ToggleGroupState, index: u64) -> bool {
+    index < state.count && index < 64u64 && ((state.mask >> index) & 1u64) == 1u64
+}
+
+/// Toggles item `index`, enforcing single-select when `mode` is `.Single`.
+@budget(max_heap_allocs: 0)
+pub fn toggle(mut state: ToggleGroupState, index: u64) -> bool {
+    if index >= state.count || index >= 64u64 { return false }
+    let bit = 1u64 << index
+    match state.mode {
+        ToggleMode.Single => {
+            state.mask = if (state.mask & bit) != 0u64 { 0u64 } else { bit }
+        }
+        ToggleMode.Multiple => {
+            state.mask = state.mask ^ bit
+        }
+    }
+    true
+}

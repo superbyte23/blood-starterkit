@@ -1,0 +1,62 @@
+/// Styling tokens for DropdownMenu.
+namespace blood_ui.components.dropdown_menu
+
+pub const MENU_W: f32 = 216.0
+pub const MENU_PAD: f32 = 4.0
+pub const ITEM_H: f32 = 32.0
+pub const EST_MENU_H: f32 = 180.0
+
+priv fn menu_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        blocks_input: true
+        shadow_blur: 6.0
+        shadow_dy: 2.0
+        shadow_alpha: match theme.mode {
+            blood_ui.styles.theme.Mode.Dark => 0.14
+            blood_ui.styles.theme.Mode.Light => 0.05
+        }
+        ..blood_ui.styles.box.surface(
+            theme.popover,
+            theme.border,
+            1.0,
+            blood_ui.styles.radius.LG,
+            .Rounded,
+            ui.Insets.all(MENU_PAD),
+        )
+    }
+}
+
+priv fn heading_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.semibold(blood_ui.styles.typography.SM)
+        color: .Some(theme.popover_foreground)
+        pad: blood_ui.styles.spacing.pxy(8.0, 6.0)
+    }
+}
+
+priv fn item_style(destructive: bool, theme: blood_ui.styles.theme.Theme, focus_for: ui.Id) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(0.0, 0u8)
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(if destructive { theme.destructive.with_alpha(0.12) } else { theme.accent })
+        pressed_bg: .Some(theme.secondary)
+        color: .Some(ui.Color.clear())
+        radius: blood_ui.styles.radius.SM
+        pad: blood_ui.styles.spacing.px(8.0)
+        focus_for
+    }
+}
+
+priv fn item_label_style(destructive: bool, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE)
+        color: .Some(if destructive { theme.destructive } else { theme.popover_foreground })
+    }
+}
+
+priv fn shortcut_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(11.0, ui.FACE_MONO)
+        color: .Some(theme.muted_foreground)
+    }
+}

@@ -1,0 +1,77 @@
+/// Dialog demo: alert-style destructive confirmation ignoring outside clicks.
+namespace blood_ui.demo.dialog
+
+pub fn destructive_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    let hint_st = blood_ui.demo.text_style(mut v, 12.5, ui.FACE_REGULAR, theme.muted_foreground)
+    blood_ui.demo.preview_card(mut v, "dialog_destructive_card", "Destructive confirmation", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.col("controls", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+            blood_ui.components.dialog.dialog_trigger(
+                mut v,
+                "delete_btn",
+                "Delete project",
+                .Destructive,
+                theme,
+                blood_ui.main.Msg.SetDestructiveDialog(true),
+            )
+            v.text("hint", "Requires explicit confirmation", hint_st)
+        })
+    })
+}
+
+/// Full-viewport overlay mounted at the app root while `state.open` is `true`.
+pub fn destructive_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.dialog.DialogState,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.dialog.dialog_from_state(
+        mut v,
+        "destructive_dialog",
+        state,
+        .Default,
+        .Sm,
+        false,
+        theme,
+        blood_ui.main.Msg.SetDestructiveDialog(false),
+        |mut v| {
+            let inner_w = blood_ui.components.dialog.width_for(.Sm, v.width())
+                - blood_ui.components.dialog.PANEL_PAD * 2.0
+            blood_ui.components.dialog.dialog_header_custom(mut v, "header", |mut v| {
+                let title_st = v.style(blood_ui.styles.box.text(
+                    blood_ui.styles.typography.semibold(blood_ui.components.dialog.TITLE_FONT_PT),
+                    theme.popover_foreground,
+                ))
+                v.text_box("title", "Delete project?", .Fill, .Hug, title_st)
+                blood_ui.components.dialog.dialog_text_wrapped(
+                    mut v,
+                    "description",
+                    "This action cannot be undone. All components, tokens, and demo configs will be permanently removed.",
+                    blood_ui.components.dialog.wrap_cols(inner_w),
+                    theme,
+                )
+            })
+            blood_ui.components.dialog.dialog_footer(mut v, "footer", |mut v| {
+                blood_ui.components.button.button(
+                    mut v,
+                    "cancel",
+                    "Cancel",
+                    blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.SetDestructiveDialog(false),
+                )
+                blood_ui.components.button.button(
+                    mut v,
+                    "confirm",
+                    "Delete",
+                    blood_ui.components.button.ButtonProps { variant: .Destructive, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.SetDestructiveDialog(false),
+                )
+            })
+        },
+    )
+}

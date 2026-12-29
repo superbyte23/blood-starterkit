@@ -1,0 +1,86 @@
+/// `/docs/design-system/radius` — corner radius tokens page.
+namespace blood_ui.pages.docs
+
+priv fn radius_swatch(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    name: str,
+    pts_label: str,
+    r: f32,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let chip_id = v.scope_id().child(key).child("chip")
+    let hovered = v.hover_within(chip_id)
+    let chip_st = v.style(ui.Style {
+        hover_bg: .Some(blood_ui.styles.theme.hover_fill(theme.secondary, theme.secondary_foreground))
+        ..blood_ui.styles.box.surface(
+            theme.secondary,
+            theme.border,
+            1.0,
+            r,
+            .Rounded,
+            ui.Insets.zero(),
+        )
+    })
+    let name_st = text_st(mut v, blood_ui.styles.typography.medium(12.5), theme.foreground)
+    let pts_st = text_st(mut v, ui.Font.sized(11.5, MONO_FACE), theme.foreground)
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+        v.col("chip", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Center, justify: .Center, style: chip_st }, |mut v| {
+            if hovered {
+                v.text("pts", pts_label, pts_st)
+            }
+        })
+        v.on_input(|move _ev| .Pass)
+        v.text("name", name, name_st)
+    })
+}
+
+priv fn radius_swatches(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    radius_swatch(mut v, "none", "NONE", "0pt", blood_ui.styles.radius.NONE, theme)
+    radius_swatch(mut v, "sm", "SM", "4pt", blood_ui.styles.radius.SM, theme)
+    radius_swatch(mut v, "md", "MD", "6pt", blood_ui.styles.radius.MD, theme)
+    radius_swatch(mut v, "lg", "LG", "8pt", blood_ui.styles.radius.LG, theme)
+    radius_swatch(mut v, "xl", "XL", "12pt", blood_ui.styles.radius.XL, theme)
+    radius_swatch(mut v, "full", "FULL", "999pt", blood_ui.styles.radius.FULL, theme)
+}
+
+pub fn radius_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+) {
+    design_system_page_frame(
+        mut v,
+        .Radius,
+        theme,
+        compact,
+        |mut v| {
+            if compact {
+                v.grid("rad_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0)], |mut v| {
+                    radius_swatches(mut v, theme)
+                })
+            } else {
+                v.grid("rad_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0)], |mut v| {
+                    radius_swatches(mut v, theme)
+                })
+            }
+        },
+        |mut v| {
+            let lines = [
+                "radius: radius.LG          // 8pt",
+                "radius: radius.FULL        // 999pt capsule",
+                "let r: Radius = radius.default_control()",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "Radius", "Refinement type: u16 where self <= 32", theme, compact)
+            api_row(mut v, "r2", "NONE / SM / MD", "0pt / 4pt / 6pt", theme, compact)
+            api_row(mut v, "r3", "LG / XL / FULL", "8pt / 12pt / 999pt", theme, compact)
+            api_row(mut v, "r4", "default_control / to_pt", "Returns Radius(8u16) and converts to f32", theme, compact)
+        },
+    )
+}

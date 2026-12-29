@@ -1,0 +1,23 @@
+/// Switch demo: Privacy telemetry row.
+namespace blood_ui.demo.switch
+
+pub fn privacy_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    telemetry: bool,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "switch_privacy_card", "Privacy", theme, blood_ui.demo.SWITCH_DEMO_H, copied, |mut v| {
+        v.col("stack", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+            blood_ui.components.switch.switch_row(
+                mut v,
+                "telemetry",
+                "Usage telemetry",
+                "Share anonymous usage data.",
+                telemetry,
+                theme,
+                blood_ui.main.Msg.ToggleTelemetry,
+            )
+        })
+    })
+}

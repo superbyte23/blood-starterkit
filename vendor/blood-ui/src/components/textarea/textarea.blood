@@ -1,0 +1,84 @@
+/// shadcn/ui-style multi-line Textarea component.
+namespace blood_ui.components.textarea
+
+/// Configuration for `textarea`.
+@derive(Copy, Eq)
+pub struct TextareaProps {
+    pub height: f32 = DEFAULT_MIN_H
+    pub radius: blood_ui.styles.radius.Radius = blood_ui.styles.radius.default_control()
+    pub invalid: bool = false
+    pub disabled: bool = false
+}
+
+/// Emits a themed multi-line textarea shell backed by `ui.View.field`.
+/// For full rich document editing with cursors and undo, compose `textarea_frame` around `v.editor`.
+pub fn textarea<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    placeholder: str,
+    value: str,
+    props: TextareaProps,
+    theme: blood_ui.styles.theme.Theme,
+    send: |move str| -> Msg,
+) {
+    let p = palette(props.invalid, theme)
+    let r = blood_ui.styles.radius.to_pt(props.radius)
+    let outer_st = v.style(box_style(p, r, props.disabled))
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: props.height }, align: .Start, justify: .Start, style: outer_st }, |mut v| {
+        if props.disabled {
+            let display = if value != "" { value } else { placeholder }
+            let t_st = v.style(placeholder_style(theme))
+            v.describe(ui.DISABLED, display)
+            v.text_box("value", display, .Fill, .Hug, t_st)
+        } else {
+            let f_st = v.style(field_style(p))
+            v.field("field", placeholder, value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: FIELD_LINE_H }, style: f_st }, send)
+        }
+    })
+}
+
+/// Emits a bordered textarea container for custom body content (such as `v.editor`).
+pub fn textarea_frame<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    props: TextareaProps,
+    theme: blood_ui.styles.theme.Theme,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let p = palette(props.invalid, theme)
+    let r = blood_ui.styles.radius.to_pt(props.radius)
+    let outer_st = v.style(box_style(p, r, props.disabled))
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: props.height }, style: outer_st }, |mut v| {
+        body(mut v)
+    })
+}
+
+/// Emits a labeled textarea with an optional helper or validation message.
+pub fn textarea_field<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label_text: str,
+    placeholder: str,
+    value: str,
+    helper: str,
+    props: TextareaProps,
+    theme: blood_ui.styles.theme.Theme,
+    send: |move str| -> Msg,
+) {
+    let p = palette(props.invalid, theme)
+    let label_var: blood_ui.components.label.LabelVariant = if props.invalid { .Destructive } else { .Default }
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: FIELD_GAP }, |mut v| {
+        blood_ui.components.label.label(
+            mut v,
+            "label",
+            label_text,
+            blood_ui.components.label.LabelProps { variant: label_var, disabled: props.disabled },
+            theme,
+        )
+        textarea(mut v, "textarea", placeholder, value, props, theme, send)
+        if helper != "" {
+            let h_st = v.style(helper_style(p))
+            v.text_box("helper", helper, .Fill, .Hug, h_st)
+        }
+    })
+}

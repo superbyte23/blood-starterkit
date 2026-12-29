@@ -1,0 +1,386 @@
+/// Pure state-machine tests and headless render tests for the preview app.
+namespace blood_ui.main_tests
+
+test "state transitions are pure and emit no effects" {
+    let s = blood_ui.main.State {}
+    assert s.mode is .Light
+    assert s.clicks == 0u64
+    assert blood_ui.main.enabled_switches(s) == 1u64
+
+    let cmds = blood_ui.main.on(mut s, blood_ui.main.Msg.ToggleTheme, ui.Cmds.new<blood_ui.main.Msg>())
+    assert ui.Cmds.is_empty(cmds)
+    assert s.mode is .Dark
+
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ButtonClick(4), ui.Cmds.new<blood_ui.main.Msg>())
+    assert s.clicks == 1u64 && s.last_click == 4u64
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ButtonClick(1), ui.Cmds.new<blood_ui.main.Msg>())
+    assert s.clicks == 2u64 && s.last_click == 1u64
+
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ToggleEmailDigest, ui.Cmds.new<blood_ui.main.Msg>())
+    assert !s.email_digest
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ToggleCrashReports, ui.Cmds.new<blood_ui.main.Msg>())
+    assert s.crash_reports
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ToggleTelemetry, ui.Cmds.new<blood_ui.main.Msg>())
+    assert s.telemetry
+    assert blood_ui.main.enabled_switches(s) == 2u64
+
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ToggleFaq(1u64), ui.Cmds.new<blood_ui.main.Msg>())
+    assert !blood_ui.primitives.accordion.is_open(s.faq_accordion, 0u64)
+    assert blood_ui.primitives.accordion.is_open(s.faq_accordion, 1u64)
+
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ToggleMultiAccordion(1u64), ui.Cmds.new<blood_ui.main.Msg>())
+    assert blood_ui.primitives.accordion.open_count(s.multi_accordion) == 2u64
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ToggleMultiAccordion(2u64), ui.Cmds.new<blood_ui.main.Msg>())
+    assert !blood_ui.primitives.accordion.is_open(s.multi_accordion, 2u64)
+
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.SetDefaultDialog(true), ui.Cmds.new<blood_ui.main.Msg>())
+    assert s.default_dialog.open
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.SetDestructiveDialog(true), ui.Cmds.new<blood_ui.main.Msg>())
+    assert s.destructive_dialog.open
+
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.Reset, ui.Cmds.new<blood_ui.main.Msg>())
+    assert s.clicks == 0u64 && s.last_click == 0u64
+    assert s.email_digest && !s.crash_reports && !s.telemetry
+    assert blood_ui.main.enabled_switches(s) == 1u64
+    assert blood_ui.primitives.accordion.is_open(s.faq_accordion, 0u64)
+    assert blood_ui.primitives.accordion.open_count(s.multi_accordion) == 1u64
+    assert !s.default_dialog.open && !s.destructive_dialog.open
+    // Reset leaves the selected color scheme alone.
+    assert s.mode is .Dark
+}
+
+test "switches toggle independently and round-trip" {
+    let s = blood_ui.main.State {}
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ToggleTelemetry, ui.Cmds.new<blood_ui.main.Msg>())
+    assert s.telemetry && !s.crash_reports && s.email_digest
+    assert blood_ui.main.enabled_switches(s) == 2u64
+    let _ = blood_ui.main.on(mut s, blood_ui.main.Msg.ToggleTelemetry, ui.Cmds.new<blood_ui.main.Msg>())
+    assert !s.telemetry
+    assert blood_ui.main.enabled_switches(s) == 1u64
+}
+
+test "home hero and component pages route header, button, and switch interactions" {
+    let app = blood_ui.main.State {}
+    let w = ui.Scene.open<blood_ui.main.Msg>(160, 900.0, 2200.0)
+    let sh = ui.Window.headless(.Dark)
+    let text = ui.OutlineText {}
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    assert sh.core.fb.quads.len() > 0u64
+    assert sh.core.fb.runs.len() > 0u64
+
+    let toggle_id = ui.key("app_root").child("shell").child("topbar").child("nav").child("nav_actions").child("theme_toggle").child("action")
+    let .Some(toggle) = w.a11y.node(toggle_id) else { assert false; return }
+    assert toggle.role is .Button
+
+    let docs_id = ui.key("app_root").child("shell").child("page").child("content").child("hero").child("center").child("cta").child("cta_docs")
+    let .Some(docs_btn) = w.a11y.node(docs_id) else { assert false; return }
+    assert docs_btn.role is .Button
+    let components_id = ui.key("app_root").child("shell").child("page").child("content").child("hero").child("center").child("cta").child("cta_components")
+    let .Some(components_btn) = w.a11y.node(components_id) else { assert false; return }
+    assert components_btn.role is .Button
+    let manage_id = ui.key("app_root").child("shell").child("page").child("content").child("hero").child("preview").child("sample").child("content").child("manage")
+    let .Some(manage_btn) = w.a11y.node(manage_id) else { assert false; return }
+    assert manage_btn.role is .Button
+    let digest_id = ui.key("app_root").child("shell").child("page").child("content").child("hero").child("preview").child("sample").child("content").child("digest").child("control").child("action")
+    let .Some(digest) = w.a11y.node(digest_id) else { assert false; return }
+    assert digest.role is .Switch
+    assert w.a11y.node(ui.key("app_root").child("shell").child("page").child("content").child("button_section")) is .None
+
+    w.input_with(mut app, .Activate { id: toggle_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.mode is .Dark
+
+    let _ = blood_ui.main.on(mut app, .Navigate(.Component(.Button)), ui.Cmds.new<blood_ui.main.Msg>())
+    w.invalidate()
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let default_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("button_list").child("btn_default_card_wrap").child("btn_default_card").child("content").child("demo").child("btn_default").child("action")
+    let .Some(default_btn) = w.a11y.node(default_id) else { assert false; return }
+    assert default_btn.role is .Button
+    w.input_with(mut app, .Activate { id: default_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.clicks == 1u64 && app.last_click == 0u64
+
+    let _ = blood_ui.main.on(mut app, .Navigate(.Component(.Switch)), ui.Cmds.new<blood_ui.main.Msg>())
+    w.invalidate()
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let switch_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("switch_list").child("switch_notifications_card_wrap").child("switch_notifications_card").child("content").child("demo").child("stack").child("email_digest").child("control").child("action")
+    let .Some(email_sw) = w.a11y.node(switch_id) else { assert false; return }
+    assert email_sw.role is .Switch
+    assert (email_sw.flags & ui.CHECKED) != 0u8
+    let telemetry_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("switch_list").child("switch_privacy_card_wrap").child("switch_privacy_card").child("content").child("demo").child("stack").child("telemetry").child("control").child("action")
+    let .Some(telemetry_sw) = w.a11y.node(telemetry_id) else { assert false; return }
+    assert telemetry_sw.role is .Switch
+    assert (telemetry_sw.flags & ui.CHECKED) == 0u8
+
+    w.input_with(mut app, .Activate { id: switch_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert !app.email_digest
+    w.input_with(mut app, .Activate { id: telemetry_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.telemetry
+    assert blood_ui.main.enabled_switches(app) == 1u64
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let .Some(telemetry_on) = w.a11y.node(telemetry_id) else { assert false; return }
+    assert (telemetry_on.flags & ui.CHECKED) != 0u8
+
+    let _ = blood_ui.main.on(mut app, .Navigate(.Home), ui.Cmds.new<blood_ui.main.Msg>())
+    w.invalidate()
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let footer_brand_id = ui.key("app_root").child("shell").child("page").child("footer_bar").child("footer").child("brand_group").child("brand").child("action")
+    let footer_by_id = ui.key("app_root").child("shell").child("page").child("footer_bar").child("footer").child("brand_group").child("by").child("action")
+    let footer_gh_id = ui.key("app_root").child("shell").child("page").child("footer_bar").child("footer").child("socials").child("github").child("action")
+    let footer_x_id = ui.key("app_root").child("shell").child("page").child("footer_bar").child("footer").child("socials").child("x").child("action")
+    let footer_discord_id = ui.key("app_root").child("shell").child("page").child("footer_bar").child("footer").child("socials").child("discord").child("action")
+    assert w.a11y.node(footer_brand_id) is .Some(_)
+    assert w.a11y.node(footer_by_id) is .Some(_)
+    assert w.a11y.node(footer_gh_id) is .Some(_)
+    assert w.a11y.node(footer_x_id) is .Some(_)
+    assert w.a11y.node(footer_discord_id) is .Some(_)
+    assert w.a11y.node(ui.key("app_root").child("shell").child("page").child("footer_bar").child("footer").child("reset").child("action")) is .None
+
+    w.input_with(mut app, .Activate { id: footer_brand_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.pending_link == .Some(.WithDen)
+    assert app.link_seq == 1u64
+    w.input_with(mut app, .Activate { id: footer_by_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.pending_link == .Some(.WithDen)
+    assert app.link_seq == 2u64
+    w.input_with(mut app, .Activate { id: footer_gh_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.pending_link == .Some(.Github)
+    assert app.link_seq == 3u64
+    w.input_with(mut app, .Activate { id: footer_x_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.pending_link == .Some(.X)
+    assert app.link_seq == 4u64
+    w.input_with(mut app, .Activate { id: footer_discord_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.pending_link == .Some(.Discord)
+    assert app.link_seq == 5u64
+    assert app.mode is .Dark
+}
+
+test "main app opens full-viewport dialog overlay covering shell" {
+    let app = blood_ui.main.State { route: .Component(.Dialog) }
+    let w = ui.Scene.open<blood_ui.main.Msg>(180, 900.0, 860.0)
+    let sh = ui.Window.headless(.Light)
+    let text = ui.OutlineText {}
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+
+    let trigger_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("dialog_list").child("dialog_default_card_wrap").child("dialog_default_card").child("content").child("demo").child("controls").child("open_btn")
+    let scrim_id = ui.key("app_root").child("default_dialog")
+    let panel_id = scrim_id.child("center").child("middle").child("panel")
+    assert w.a11y.node(panel_id) is .None
+
+    w.input_with(mut app, .Activate { id: trigger_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.default_dialog.open
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let .Some(scrim) = w.a11y.node(scrim_id) else { assert false; return }
+    assert scrim.bounds.x == 0.0 && scrim.bounds.y == 0.0
+    assert scrim.bounds.w == 900.0 && scrim.bounds.h == 860.0
+    let .Some(panel) = w.a11y.node(panel_id) else { assert false; return }
+    assert panel.role is .Dialog
+    let found_centered_quad = false
+    for q in sh.core.fb.quads {
+        let r = q.rect.to_array()
+        if (r[2] - 440.0).abs() < 1.0 && (r[3] - panel.bounds.h).abs() < 1.0 {
+            let cx = r[0] + r[2] * 0.5
+            let cy = r[1] + r[3] * 0.5
+            assert (cx - 450.0).abs() < 1.0
+            assert (cy - 430.0).abs() < 1.0
+            found_centered_quad = true
+        }
+    }
+    assert found_centered_quad
+}
+
+test "preview lays out in a narrow viewport without dropping controls" {
+    let app = blood_ui.main.State { mode: .Light }
+    let w = ui.Scene.open<blood_ui.main.Msg>(160, 380.0, 900.0)
+    let sh = ui.Window.headless(.Light)
+    let text = ui.OutlineText {}
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    assert sh.core.fb.quads.len() > 0u64
+    assert sh.core.fb.runs.len() > 0u64
+    let toggle_id = ui.key("app_root").child("shell").child("topbar").child("nav").child("nav_actions").child("theme_toggle").child("action")
+    let .Some(toggle) = w.a11y.node(toggle_id) else { assert false; return }
+    assert toggle.role is .Button
+}
+
+test "routes round-trip codes and canonical docs paths" {
+    assert blood_ui.pages.routes.Route.Home.path() == "/"
+    assert blood_ui.pages.routes.Route.Docs.path() == "/docs"
+    assert blood_ui.pages.routes.Route.from_code(0u32) is .Home
+    assert blood_ui.pages.routes.Route.from_code(1u32) is .Docs
+    assert blood_ui.pages.routes.Route.from_code(99u32) is .Home
+    for c in blood_ui.pages.routes.all_components() {
+        let r = blood_ui.pages.routes.Route.Component(c)
+        assert blood_ui.pages.routes.Route.from_code(r.to_code()) == r
+        assert r.path() == "/docs/components/${c.slug()}"
+    }
+    for p in blood_ui.pages.routes.all_design_system() {
+        let r = blood_ui.pages.routes.Route.DesignSystem(p)
+        assert blood_ui.pages.routes.Route.from_code(r.to_code()) == r
+        assert r.path() == "/docs/design-system/${p.slug()}"
+    }
+}
+
+test "docs and every component doc page render headlessly and navigate" {
+    let app = blood_ui.main.State {}
+    let w = ui.Scene.open<blood_ui.main.Msg>(180, 1080.0, 2200.0)
+    let sh = ui.Window.headless(.Light)
+    let text = ui.OutlineText {}
+
+    // Navigate Home -> /docs via sticky top nav button
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let nav_docs_id = ui.key("app_root").child("shell").child("topbar").child("nav").child("nav_left").child("nav_links").child("nav_docs")
+    let .Some(_) = w.a11y.node(nav_docs_id) else { assert false; return }
+    w.input_with(mut app, .Activate { id: nav_docs_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.route is .Docs
+
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    assert sh.core.fb.quads.len() > 0u64
+    assert sh.core.fb.runs.len() > 0u64
+
+    // Copy the Button install instruction from /docs
+    let docs_body = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body")
+    let copy_button_instruction_id = docs_body.child("getting_started").child("start_actions").child("copy_button_instruction").child("action")
+    let .Some(copy_button_instruction_btn) = w.a11y.node(copy_button_instruction_id) else { assert false; return }
+    assert copy_button_instruction_btn.role is .Button
+    w.input_with(mut app, .Activate { id: copy_button_instruction_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.copy_target == .Some(.Component(.Button))
+    assert app.toast == .Some(.AgentCopied)
+    let button_prompt = blood_ui.pages.routes.DocComponent.Button.install_prompt("http://localhost:8080")
+    assert button_prompt == "Read http://localhost:8080/AGENT.md first. Follow http://localhost:8080/r/button.json to add Button to this project."
+    let _ = blood_ui.main.on(mut app, .DismissToast, ui.Cmds.new<blood_ui.main.Msg>())
+
+    // Navigate /docs -> /docs/design-system/theme via sticky sidebar link
+    let theme_link_id = ui.key("app_root").child("shell").child("docs_layout").child("sidebar_scroll").child("sidebar_wrap").child("sidebar").child("link_ds_theme")
+    let .Some(_) = w.a11y.node(theme_link_id) else { assert false; return }
+    w.input_with(mut app, .Activate { id: theme_link_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.route == blood_ui.pages.routes.Route.DesignSystem(.Theme)
+
+    // Render every design-system page in desktop & narrow modes
+    for p in blood_ui.pages.routes.all_design_system() {
+        let _ = blood_ui.main.on(mut app, .Navigate(.DesignSystem(p)), ui.Cmds.new<blood_ui.main.Msg>())
+        let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+        assert sh.core.fb.quads.len() > 0u64
+        assert sh.core.fb.runs.len() > 0u64
+    }
+
+    // Navigate /docs/design-system/box -> /docs/components/button via sticky sidebar link
+    let btn_link_id = ui.key("app_root").child("shell").child("docs_layout").child("sidebar_scroll").child("sidebar_wrap").child("sidebar").child("link_button")
+    let .Some(_) = w.a11y.node(btn_link_id) else { assert false; return }
+    w.input_with(mut app, .Activate { id: btn_link_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.route == blood_ui.pages.routes.Route.Component(.Button)
+
+    // Render every component doc page in desktop & narrow modes
+    for c in blood_ui.pages.routes.all_components() {
+        let _ = blood_ui.main.on(mut app, .Navigate(.Component(c)), ui.Cmds.new<blood_ui.main.Msg>())
+        let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+        assert sh.core.fb.quads.len() > 0u64
+        assert sh.core.fb.runs.len() > 0u64
+        let copy_btn_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("comp_header").child("title_row").child("use_in_project").child("action")
+        let .Some(copy_btn) = w.a11y.node(copy_btn_id) else { assert false; return }
+        assert copy_btn.role is .Button
+    }
+
+    // Activating the "Use in project" button records the copied component and increments copy_seq
+    let _ = blood_ui.main.on(mut app, .Navigate(.Component(.Button)), ui.Cmds.new<blood_ui.main.Msg>())
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let copy_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("comp_header").child("title_row").child("use_in_project").child("action")
+    w.input_with(mut app, .Activate { id: copy_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.copy_target == .Some(.Component(.Button))
+    assert app.copy_seq == 2u64
+    assert app.toast == .Some(.AgentCopied)
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let dismiss_id = ui.key("app_root").child("toast_layer").child("toast").child("dismiss").child("action")
+    let .Some(dismiss_btn) = w.a11y.node(dismiss_id) else { assert false; return }
+    assert dismiss_btn.role is .Button
+    w.input_with(mut app, .Activate { id: dismiss_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.toast is .None
+    let prompt = blood_ui.pages.routes.DocComponent.Button.install_prompt("http://localhost:8080")
+    assert prompt == "Read http://localhost:8080/AGENT.md first. Follow http://localhost:8080/r/button.json to add Button to this project."
+
+    // Activating a demo title copy button records the copied demo, increments copy_seq, and opens the toast
+    let demo_copy_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("button_list").child("btn_default_card_wrap").child("title_row").child("copy_demo").child("action")
+    let .Some(demo_copy_btn) = w.a11y.node(demo_copy_id) else { assert false; return }
+    assert demo_copy_btn.role is .Button
+    w.input_with(mut app, .Activate { id: demo_copy_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.copy_target == .Some(.Demo(.ButtonDefault))
+    assert app.copy_seq == 3u64
+    assert app.toast == .Some(.AgentCopied)
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let demo_copied_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("button_list").child("btn_default_card_wrap").child("title_row").child("copy_demo").child("action")
+    let .Some(demo_copied_btn) = w.a11y.node(demo_copied_id) else { assert false; return }
+    assert demo_copied_btn.role is .Button
+    let demo_prompt = blood_ui.pages.routes.DocDemo.ButtonDefault.install_prompt("http://localhost:8080")
+    assert demo_prompt == "Read http://localhost:8080/AGENT.md first. Open http://localhost:8080/r/button-default.json and follow its files list to install this example into the current project."
+
+    // Navigating clears the copied indicator while preserving monotonic copy_seq
+    let _ = blood_ui.main.on(mut app, .Navigate(.Component(.Card)), ui.Cmds.new<blood_ui.main.Msg>())
+    assert app.copy_target is .None
+    assert app.copy_seq == 3u64
+
+    // Compact /docs renders cleanly without inline compact nav, and topbar button opens sidebar sheet
+    let narrow = ui.Scene.open<blood_ui.main.Msg>(180, 390.0, 2200.0)
+    narrow.prefer(.Instant)
+    let _ = blood_ui.main.on(mut app, .Navigate(.Docs), ui.Cmds.new<blood_ui.main.Msg>())
+    let _ = narrow.step_with(app, mut sh, text, blood_ui.main.draw)
+    assert sh.core.fb.quads.len() > 0u64
+    assert sh.core.fb.runs.len() > 0u64
+    let old_chip = ui.key("app_root").child("shell").child("page").child("content").child("docs_layout").child("compact_docs_nav")
+    assert narrow.a11y.node(old_chip) is .None
+
+    let menu_id = ui.key("app_root").child("shell").child("topbar").child("nav").child("nav_left").child("menu_trigger").child("action")
+    let .Some(menu_btn) = narrow.a11y.node(menu_id) else { assert false; return }
+    assert menu_btn.role is .Button
+    // Topbar menu links are desktop-only; compact navigation lives in the sidebar sheet.
+    assert narrow.a11y.node(ui.key("app_root").child("shell").child("topbar").child("nav").child("nav_left").child("nav_links")) is .None
+    narrow.input_with(mut app, .Activate { id: menu_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.sidebar_open
+    let _ = narrow.step_with(app, mut sh, text, blood_ui.main.draw)
+
+    let sheet_link_id = ui.key("app_root").child("sidebar_sheet").child("pos").child("clip").child("panel").child("content").child("panel_stack").child("body").child("sheet_sidebar_scroll").child("sidebar").child("link_sheet")
+    let .Some(sheet_link) = narrow.a11y.node(sheet_link_id) else { assert false; return }
+    assert sheet_link.role is .Button
+    narrow.input_with(mut app, .Activate { id: sheet_link_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.route == blood_ui.pages.routes.Route.Component(.Sheet)
+    assert !app.sidebar_open
+
+    // Clicking the top brand logo navigates back to Home
+    let _ = narrow.step_with(app, mut sh, text, blood_ui.main.draw)
+    let brand_id = ui.key("app_root").child("shell").child("topbar").child("nav").child("nav_left").child("brand_group").child("brand_link").child("action")
+    let .Some(brand_btn) = narrow.a11y.node(brand_id) else { assert false; return }
+    assert brand_btn.role is .Button
+    assert brand_btn.bounds.w > 0.0 && brand_btn.bounds.h > 0.0
+    narrow.input_with(mut app, .Activate { id: brand_id }, blood_ui.main.draw, blood_ui.main.on)
+    assert app.route is .Home
+}
+
+test "docs intro page pins footer to bottom of viewport" {
+    let app = blood_ui.main.State { route: .Docs }
+    let w = ui.Scene.open<blood_ui.main.Msg>(180, 1080.0, 900.0)
+    let sh = ui.Window.headless(.Light)
+    let text = ui.OutlineText {}
+    let _ = w.step_with(app, mut sh, text, blood_ui.main.draw)
+    let docs_scroll = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll")
+    let docs_body = docs_scroll.child("docs_body")
+    let .Some(scroll_node) = w.a11y.node(docs_scroll) else { assert false; return }
+    let .Some(body_node) = w.a11y.node(docs_body) else { assert false; return }
+    assert body_node.bounds.h >= scroll_node.bounds.h - 2.0
+    // Confirm the footer text run renders near the bottom of the 900pt viewport.
+    let footer_max_y = 0.0f32
+    for run in sh.core.fb.runs {
+        let r = run.rect.to_array()
+        if r[1] > footer_max_y { footer_max_y = r[1] }
+    }
+    assert footer_max_y > 800.0
+
+    // Compact mode also keeps docs body at least viewport height.
+    let narrow = ui.Scene.open<blood_ui.main.Msg>(180, 390.0, 900.0)
+    let _ = narrow.step_with(app, mut sh, text, blood_ui.main.draw)
+    let n_scroll = ui.key("app_root").child("shell").child("page")
+    let n_content = n_scroll.child("content")
+    let .Some(ns) = narrow.a11y.node(n_scroll) else { assert false; return }
+    let .Some(nc) = narrow.a11y.node(n_content) else { assert false; return }
+    assert nc.bounds.h >= ns.bounds.h - 2.0
+    let narrow_footer_max_y = 0.0f32
+    for run in sh.core.fb.runs {
+        let r = run.rect.to_array()
+        if r[1] > narrow_footer_max_y { narrow_footer_max_y = r[1] }
+    }
+    assert narrow_footer_max_y > 800.0
+}

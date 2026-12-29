@@ -1,0 +1,32 @@
+/// Default interactive demo for `checkbox`.
+namespace blood_ui.demo.checkbox
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    checked: bool,
+    indet_state: blood_ui.components.checkbox.CheckedState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    let indet_desc = match indet_state {
+        blood_ui.components.checkbox.CheckedState.Indeterminate => "State: indeterminate — click to cycle."
+        blood_ui.components.checkbox.CheckedState.Checked => "State: checked — click to cycle."
+        blood_ui.components.checkbox.CheckedState.Unchecked => "State: unchecked — click to cycle."
+    }
+    blood_ui.demo.preview_card_top(mut v, "checkbox_default_card", "States", theme, copied, |mut v| {
+        v.col("items", ui.Box { w: .Fill, h: .Hug, gap: 4.0, max_w: 380.0 }, |mut v| {
+            blood_ui.components.checkbox.checkbox_row(
+                mut v, "terms", "Accept terms", "Read the MIT license before copying source.",
+                blood_ui.components.checkbox.from_bool(checked), false, theme, blood_ui.main.Msg.ToggleCheckbox,
+            )
+            blood_ui.components.checkbox.checkbox_row(
+                mut v, "indet", "Partial selection", indet_desc,
+                indet_state, false, theme, blood_ui.main.Msg.ToggleCheckboxIndet,
+            )
+            blood_ui.components.checkbox.checkbox_row(
+                mut v, "disabled", "Disabled option", "",
+                .Unchecked, true, theme, blood_ui.main.Msg.ToggleCheckbox,
+            )
+        })
+    })
+}

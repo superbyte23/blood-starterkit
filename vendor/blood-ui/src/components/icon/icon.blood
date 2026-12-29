@@ -1,0 +1,388 @@
+/// Lucide-style vector icon primitives rendered with `ui.canvas` strokes.
+///
+/// Every icon uses the standard Lucide `24x24` coordinate space with round caps and joins, so
+/// icons stay sharp at any DPI across native (Metal/Vulkan/D3D12), WebGPU, and Canvas 2D with
+/// zero external font files or Wasm imports.
+namespace blood_ui.components.icon
+
+priv const PI: f32 = 3.14159265359
+priv const TAU: f32 = 6.28318530718
+
+/// Available Lucide icons.
+@derive(Eq, Show, Copy)
+pub enum LucideIcon {
+    Sun
+    Moon
+    Star
+    Trash2
+    Ghost
+    RotateCcw
+    ArrowLeft
+    ArrowRight
+    Check
+    X
+    Plus
+    Search
+    Bell
+    Shield
+    Sparkles
+    Copy
+    Layers
+    ChevronDown
+    ChevronUp
+    ChevronLeft
+    ChevronRight
+    ChevronsUpDown
+    Minus
+    Info
+    AlertTriangle
+    CircleCheck
+    Calendar
+    MoreHorizontal
+    Inbox
+    Loader
+    Menu
+}
+
+/// Canonical kebab-case Lucide icon name.
+pub fn name(ic: LucideIcon) -> str {
+    match ic {
+        LucideIcon.Sun => "sun"
+        LucideIcon.Moon => "moon"
+        LucideIcon.Star => "star"
+        LucideIcon.Trash2 => "trash-2"
+        LucideIcon.Ghost => "ghost"
+        LucideIcon.RotateCcw => "rotate-ccw"
+        LucideIcon.ArrowLeft => "arrow-left"
+        LucideIcon.ArrowRight => "arrow-right"
+        LucideIcon.Check => "check"
+        LucideIcon.X => "x"
+        LucideIcon.Plus => "plus"
+        LucideIcon.Search => "search"
+        LucideIcon.Bell => "bell"
+        LucideIcon.Shield => "shield"
+        LucideIcon.Sparkles => "sparkles"
+        LucideIcon.Copy => "copy"
+        LucideIcon.Layers => "layers"
+        LucideIcon.ChevronDown => "chevron-down"
+        LucideIcon.ChevronUp => "chevron-up"
+        LucideIcon.ChevronLeft => "chevron-left"
+        LucideIcon.ChevronRight => "chevron-right"
+        LucideIcon.ChevronsUpDown => "chevrons-up-down"
+        LucideIcon.Minus => "minus"
+        LucideIcon.Info => "info"
+        LucideIcon.AlertTriangle => "alert-triangle"
+        LucideIcon.CircleCheck => "circle-check"
+        LucideIcon.Calendar => "calendar"
+        LucideIcon.MoreHorizontal => "more-horizontal"
+        LucideIcon.Inbox => "inbox"
+        LucideIcon.Loader => "loader"
+        LucideIcon.Menu => "menu"
+    }
+}
+
+priv fn pt(x: f32, y: f32, size: f32) -> ui.canvas.Pt {
+    let s = size / 24.0
+    ui.canvas.Pt.new(x * s, y * s)
+}
+
+priv fn rounded_rect(
+    mut c: ui.canvas.Ctx,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    r: f32,
+    size: f32,
+    st: ui.canvas.StrokeStyle,
+) {
+    let s = size / 24.0
+    let sr = r * s
+    c.line(pt(x + r, y, size), pt(x + w - r, y, size), st)
+    c.line(pt(x + w, y + r, size), pt(x + w, y + h - r, size), st)
+    c.line(pt(x + w - r, y + h, size), pt(x + r, y + h, size), st)
+    c.line(pt(x, y + h - r, size), pt(x, y + r, size), st)
+    c.arc(pt(x + w - r, y + r, size), sr, -0.5 * PI, 0.0, st)
+    c.arc(pt(x + w - r, y + h - r, size), sr, 0.0, 0.5 * PI, st)
+    c.arc(pt(x + r, y + h - r, size), sr, 0.5 * PI, PI, st)
+    c.arc(pt(x + r, y + r, size), sr, PI, 1.5 * PI, st)
+}
+
+/// Draws `ic` into a `size x size` canvas context.
+pub fn paint(mut c: ui.canvas.Ctx, ic: LucideIcon, size: f32, color: ui.Color, stroke_w: f32) {
+    let st = stroke(color, size, stroke_w)
+    let s = size / 24.0
+    match ic {
+        LucideIcon.Sun => {
+            c.arc(pt(12.0, 12.0, size), 4.0 * s, 0.0, TAU, st)
+            c.line(pt(12.0, 2.0, size), pt(12.0, 4.0, size), st)
+            c.line(pt(12.0, 20.0, size), pt(12.0, 22.0, size), st)
+            c.line(pt(4.93, 4.93, size), pt(6.34, 6.34, size), st)
+            c.line(pt(17.66, 17.66, size), pt(19.07, 19.07, size), st)
+            c.line(pt(2.0, 12.0, size), pt(4.0, 12.0, size), st)
+            c.line(pt(20.0, 12.0, size), pt(22.0, 12.0, size), st)
+            c.line(pt(6.34, 17.66, size), pt(4.93, 19.07, size), st)
+            c.line(pt(19.07, 4.93, size), pt(17.66, 6.34, size), st)
+        }
+        LucideIcon.Moon => {
+            // Outer arc from (21, 12) clockwise through bottom & left to (12, 3),
+            // closed by inner crescent arc centered at (18, 6) with r = sqrt(45).
+            c.arc(pt(12.0, 12.0, size), 9.0 * s, 0.0, 1.5 * PI, st)
+            c.arc(pt(18.0, 6.0, size), 6.7082 * s, 1.107149, 3.60524, st)
+        }
+        LucideIcon.Star => {
+            let p0 = pt(12.0, 2.965, size)
+            let p1 = pt(14.94, 8.915, size)
+            let p2 = pt(21.5, 9.865, size)
+            let p3 = pt(16.75, 14.495, size)
+            let p4 = pt(17.87, 21.035, size)
+            let p5 = pt(12.0, 17.945, size)
+            let p6 = pt(6.13, 21.035, size)
+            let p7 = pt(7.25, 14.495, size)
+            let p8 = pt(2.5, 9.865, size)
+            let p9 = pt(9.06, 8.915, size)
+            c.line(p0, p1, st)
+            c.line(p1, p2, st)
+            c.line(p2, p3, st)
+            c.line(p3, p4, st)
+            c.line(p4, p5, st)
+            c.line(p5, p6, st)
+            c.line(p6, p7, st)
+            c.line(p7, p8, st)
+            c.line(p8, p9, st)
+            c.line(p9, p0, st)
+        }
+        LucideIcon.Trash2 => {
+            c.line(pt(3.0, 5.75, size), pt(21.0, 5.75, size), st)
+            c.line(pt(8.0, 5.75, size), pt(8.0, 4.25, size), st)
+            c.quad_bezier(pt(8.0, 4.25, size), pt(8.0, 2.75, size), pt(9.5, 2.75, size), st)
+            c.line(pt(9.5, 2.75, size), pt(14.5, 2.75, size), st)
+            c.quad_bezier(pt(14.5, 2.75, size), pt(16.0, 2.75, size), pt(16.0, 4.25, size), st)
+            c.line(pt(16.0, 4.25, size), pt(16.0, 5.75, size), st)
+            c.line(pt(5.0, 5.75, size), pt(5.0, 19.25, size), st)
+            c.quad_bezier(pt(5.0, 19.25, size), pt(5.0, 21.25, size), pt(7.0, 21.25, size), st)
+            c.line(pt(7.0, 21.25, size), pt(17.0, 21.25, size), st)
+            c.quad_bezier(pt(17.0, 21.25, size), pt(19.0, 21.25, size), pt(19.0, 19.25, size), st)
+            c.line(pt(19.0, 19.25, size), pt(19.0, 5.75, size), st)
+            c.line(pt(10.0, 10.75, size), pt(10.0, 16.75, size), st)
+            c.line(pt(14.0, 10.75, size), pt(14.0, 16.75, size), st)
+        }
+        LucideIcon.Ghost => {
+            c.arc(pt(12.0, 10.5, size), 8.0 * s, PI, TAU, st)
+            c.line(pt(4.0, 10.5, size), pt(4.0, 21.5, size), st)
+            c.line(pt(20.0, 10.5, size), pt(20.0, 21.5, size), st)
+            c.line(pt(4.0, 21.5, size), pt(7.0, 18.5, size), st)
+            c.line(pt(7.0, 18.5, size), pt(10.0, 21.5, size), st)
+            c.line(pt(10.0, 21.5, size), pt(12.0, 19.5, size), st)
+            c.line(pt(12.0, 19.5, size), pt(14.0, 21.5, size), st)
+            c.line(pt(14.0, 21.5, size), pt(17.0, 18.5, size), st)
+            c.line(pt(17.0, 18.5, size), pt(20.0, 21.5, size), st)
+            c.line(pt(9.0, 10.5, size), pt(9.0, 10.55, size), st)
+            c.line(pt(15.0, 10.5, size), pt(15.0, 10.55, size), st)
+        }
+        LucideIcon.RotateCcw => {
+            c.arc(pt(12.0, 12.0, size), 9.0 * s, -0.5 * PI, PI, st)
+            c.quad_bezier(pt(12.0, 3.0, size), pt(7.5, 3.0, size), pt(5.26, 5.74, size), st)
+            c.line(pt(5.26, 5.74, size), pt(3.0, 8.0, size), st)
+            c.line(pt(3.0, 3.0, size), pt(3.0, 8.0, size), st)
+            c.line(pt(3.0, 8.0, size), pt(8.0, 8.0, size), st)
+        }
+        LucideIcon.ArrowLeft => {
+            c.line(pt(19.0, 12.0, size), pt(5.0, 12.0, size), st)
+            c.line(pt(12.0, 5.0, size), pt(5.0, 12.0, size), st)
+            c.line(pt(12.0, 19.0, size), pt(5.0, 12.0, size), st)
+        }
+        LucideIcon.ArrowRight => {
+            c.line(pt(5.0, 12.0, size), pt(19.0, 12.0, size), st)
+            c.line(pt(12.0, 5.0, size), pt(19.0, 12.0, size), st)
+            c.line(pt(12.0, 19.0, size), pt(19.0, 12.0, size), st)
+        }
+        LucideIcon.Check => {
+            c.line(pt(4.0, 12.5, size), pt(9.0, 17.5, size), st)
+            c.line(pt(9.0, 17.5, size), pt(20.0, 6.5, size), st)
+        }
+        LucideIcon.X => {
+            c.line(pt(18.0, 6.0, size), pt(6.0, 18.0, size), st)
+            c.line(pt(6.0, 6.0, size), pt(18.0, 18.0, size), st)
+        }
+        LucideIcon.Plus => {
+            c.line(pt(5.0, 12.0, size), pt(19.0, 12.0, size), st)
+            c.line(pt(12.0, 5.0, size), pt(12.0, 19.0, size), st)
+        }
+        LucideIcon.Search => {
+            c.arc(pt(10.75, 10.75, size), 7.5 * s, 0.0, TAU, st)
+            c.line(pt(20.75, 20.75, size), pt(16.15, 16.15, size), st)
+        }
+        LucideIcon.Bell => {
+            c.arc(pt(12.0, 8.0, size), 6.0 * s, PI, TAU, st)
+            c.cubic_bezier(pt(6.0, 8.0, size), pt(6.0, 13.0, size), pt(4.5, 15.0, size), pt(3.2, 16.4, size), st)
+            c.line(pt(3.2, 16.4, size), pt(20.8, 16.4, size), st)
+            c.cubic_bezier(pt(18.0, 8.0, size), pt(18.0, 13.0, size), pt(19.5, 15.0, size), pt(20.8, 16.4, size), st)
+            c.arc(pt(12.0, 19.6, size), 2.1 * s, 0.08 * PI, 0.92 * PI, st)
+        }
+        LucideIcon.Shield => {
+            c.cubic_bezier(
+                pt(12.0, 2.5, size),
+                pt(15.0, 4.7, size),
+                pt(18.0, 5.2, size),
+                pt(20.0, 5.5, size),
+                st,
+            )
+            c.cubic_bezier(
+                pt(20.0, 5.5, size),
+                pt(20.0, 13.0, size),
+                pt(17.5, 18.2, size),
+                pt(12.0, 21.5, size),
+                st,
+            )
+            c.cubic_bezier(
+                pt(12.0, 2.5, size),
+                pt(9.0, 4.7, size),
+                pt(6.0, 5.2, size),
+                pt(4.0, 5.5, size),
+                st,
+            )
+            c.cubic_bezier(
+                pt(4.0, 5.5, size),
+                pt(4.0, 13.0, size),
+                pt(6.5, 18.2, size),
+                pt(12.0, 21.5, size),
+                st,
+            )
+        }
+        LucideIcon.Sparkles => {
+            c.quad_bezier(pt(11.5, 3.0, size), pt(11.5, 12.0, size), pt(20.5, 12.0, size), st)
+            c.quad_bezier(pt(20.5, 12.0, size), pt(11.5, 12.0, size), pt(11.5, 21.0, size), st)
+            c.quad_bezier(pt(11.5, 21.0, size), pt(11.5, 12.0, size), pt(2.5, 12.0, size), st)
+            c.quad_bezier(pt(2.5, 12.0, size), pt(11.5, 12.0, size), pt(11.5, 3.0, size), st)
+            c.line(pt(19.5, 3.0, size), pt(19.5, 7.0, size), st)
+            c.line(pt(17.5, 5.0, size), pt(21.5, 5.0, size), st)
+            c.line(pt(5.5, 18.0, size), pt(5.5, 20.0, size), st)
+            c.line(pt(4.5, 19.0, size), pt(6.5, 19.0, size), st)
+        }
+        LucideIcon.Copy => {
+            rounded_rect(mut c, 7.5, 7.5, 13.0, 13.0, 2.0, size, st)
+            c.line(pt(3.5, 15.5, size), pt(3.5, 5.0, size), st)
+            c.arc(pt(5.0, 5.0, size), 1.5 * s, PI, 1.5 * PI, st)
+            c.line(pt(5.0, 3.5, size), pt(15.5, 3.5, size), st)
+        }
+        LucideIcon.Layers => {
+            c.line(pt(12.0, 2.25, size), pt(21.5, 7.25, size), st)
+            c.line(pt(21.5, 7.25, size), pt(12.0, 12.25, size), st)
+            c.line(pt(12.0, 12.25, size), pt(2.5, 7.25, size), st)
+            c.line(pt(2.5, 7.25, size), pt(12.0, 2.25, size), st)
+            c.line(pt(2.5, 12.25, size), pt(12.0, 17.25, size), st)
+            c.line(pt(12.0, 17.25, size), pt(21.5, 12.25, size), st)
+            c.line(pt(2.5, 16.75, size), pt(12.0, 21.75, size), st)
+            c.line(pt(12.0, 21.75, size), pt(21.5, 16.75, size), st)
+        }
+        LucideIcon.ChevronDown => {
+            c.line(pt(6.0, 9.0, size), pt(12.0, 15.0, size), st)
+            c.line(pt(12.0, 15.0, size), pt(18.0, 9.0, size), st)
+        }
+        LucideIcon.ChevronUp => {
+            c.line(pt(18.0, 15.0, size), pt(12.0, 9.0, size), st)
+            c.line(pt(12.0, 9.0, size), pt(6.0, 15.0, size), st)
+        }
+        LucideIcon.ChevronLeft => {
+            c.line(pt(15.0, 18.0, size), pt(9.0, 12.0, size), st)
+            c.line(pt(9.0, 12.0, size), pt(15.0, 6.0, size), st)
+        }
+        LucideIcon.ChevronRight => {
+            c.line(pt(9.0, 18.0, size), pt(15.0, 12.0, size), st)
+            c.line(pt(15.0, 12.0, size), pt(9.0, 6.0, size), st)
+        }
+        LucideIcon.ChevronsUpDown => {
+            c.line(pt(7.0, 15.0, size), pt(12.0, 20.0, size), st)
+            c.line(pt(12.0, 20.0, size), pt(17.0, 15.0, size), st)
+            c.line(pt(7.0, 9.0, size), pt(12.0, 4.0, size), st)
+            c.line(pt(12.0, 4.0, size), pt(17.0, 9.0, size), st)
+        }
+        LucideIcon.Minus => {
+            c.line(pt(5.0, 12.0, size), pt(19.0, 12.0, size), st)
+        }
+        LucideIcon.Info => {
+            c.arc(pt(12.0, 12.0, size), 10.0 * s, 0.0, TAU, st)
+            c.line(pt(12.0, 16.0, size), pt(12.0, 12.0, size), st)
+            c.line(pt(12.0, 8.0, size), pt(12.01, 8.0, size), st)
+        }
+        LucideIcon.AlertTriangle => {
+            c.line(pt(12.0, 3.2, size), pt(21.4, 19.6, size), st)
+            c.line(pt(21.4, 19.6, size), pt(2.6, 19.6, size), st)
+            c.line(pt(2.6, 19.6, size), pt(12.0, 3.2, size), st)
+            c.line(pt(12.0, 9.0, size), pt(12.0, 13.0, size), st)
+            c.line(pt(12.0, 16.5, size), pt(12.01, 16.5, size), st)
+        }
+        LucideIcon.CircleCheck => {
+            c.arc(pt(12.0, 12.0, size), 10.0 * s, 0.0, TAU, st)
+            c.line(pt(9.0, 12.0, size), pt(11.0, 14.0, size), st)
+            c.line(pt(11.0, 14.0, size), pt(15.0, 10.0, size), st)
+        }
+        LucideIcon.Calendar => {
+            rounded_rect(mut c, 3.0, 4.0, 18.0, 18.0, 2.0, size, st)
+            c.line(pt(16.0, 2.0, size), pt(16.0, 6.0, size), st)
+            c.line(pt(8.0, 2.0, size), pt(8.0, 6.0, size), st)
+            c.line(pt(3.0, 10.0, size), pt(21.0, 10.0, size), st)
+        }
+        LucideIcon.MoreHorizontal => {
+            c.arc(pt(5.0, 12.0, size), 1.0 * s, 0.0, TAU, st)
+            c.arc(pt(12.0, 12.0, size), 1.0 * s, 0.0, TAU, st)
+            c.arc(pt(19.0, 12.0, size), 1.0 * s, 0.0, TAU, st)
+        }
+        LucideIcon.Inbox => {
+            c.line(pt(2.0, 12.0, size), pt(8.0, 12.0, size), st)
+            c.line(pt(8.0, 12.0, size), pt(10.0, 15.0, size), st)
+            c.line(pt(10.0, 15.0, size), pt(14.0, 15.0, size), st)
+            c.line(pt(14.0, 15.0, size), pt(16.0, 12.0, size), st)
+            c.line(pt(16.0, 12.0, size), pt(22.0, 12.0, size), st)
+            c.line(pt(5.45, 5.11, size), pt(2.0, 12.0, size), st)
+            c.line(pt(2.0, 12.0, size), pt(2.0, 18.0, size), st)
+            c.arc(pt(4.0, 18.0, size), 2.0 * s, 0.5 * PI, PI, st)
+            c.line(pt(4.0, 20.0, size), pt(20.0, 20.0, size), st)
+            c.arc(pt(20.0, 18.0, size), 2.0 * s, 0.0, 0.5 * PI, st)
+            c.line(pt(22.0, 18.0, size), pt(22.0, 12.0, size), st)
+            c.line(pt(22.0, 12.0, size), pt(18.55, 5.11, size), st)
+            c.line(pt(7.24, 4.0, size), pt(16.76, 4.0, size), st)
+        }
+        LucideIcon.Loader => {
+            c.line(pt(12.0, 2.0, size), pt(12.0, 6.0, size), st)
+            c.line(pt(12.0, 18.0, size), pt(12.0, 22.0, size), st)
+            c.line(pt(4.93, 4.93, size), pt(7.76, 7.76, size), st)
+            c.line(pt(16.24, 16.24, size), pt(19.07, 19.07, size), st)
+            c.line(pt(2.0, 12.0, size), pt(6.0, 12.0, size), st)
+            c.line(pt(18.0, 12.0, size), pt(22.0, 12.0, size), st)
+            c.line(pt(4.93, 19.07, size), pt(7.76, 16.24, size), st)
+            c.line(pt(16.24, 7.76, size), pt(19.07, 4.93, size), st)
+        }
+        LucideIcon.Menu => {
+            c.line(pt(4.0, 6.0, size), pt(20.0, 6.0, size), st)
+            c.line(pt(4.0, 12.0, size), pt(20.0, 12.0, size), st)
+            c.line(pt(4.0, 18.0, size), pt(20.0, 18.0, size), st)
+        }
+    }
+}
+
+/// Emits a Lucide vector icon at `size x size` logical points with the default 2px stroke weight.
+pub fn icon<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    ic: LucideIcon,
+    size: f32,
+    color: ui.Color,
+) {
+    icon_weighted(mut v, key, ic, size, color, DEFAULT_STROKE)
+}
+
+/// Emits a Lucide vector icon with a custom `24x24`-space stroke width.
+pub fn icon_weighted<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    ic: LucideIcon,
+    size: f32,
+    color: ui.Color,
+    stroke_w: f32,
+) {
+    v.canvas_static(key, ui.Size { w: size, h: size }, |mut c| {
+        paint(mut c, ic, size, color, stroke_w)
+    })
+}

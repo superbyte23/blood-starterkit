@@ -1,0 +1,39 @@
+/// `/docs/components/date-picker` — Date Picker documentation page.
+namespace blood_ui.pages.docs
+
+pub fn date_picker_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    state: blood_ui.primitives.calendar.CalendarState,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.DatePicker))
+    component_page_frame(
+        mut v,
+        .DatePicker,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("date_picker_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.date_picker.default_demo(mut v, open, state, theme, copy_target == .Some(.Demo(.DatePickerDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "date_picker.date_picker_trigger(mut v, \"dp\", open, state, theme, Msg.Toggle, Msg.Anchor)",
+                "date_picker.date_picker_overlay(",
+                "    mut v, \"ov\", open, anchor, state, theme,",
+                "    Msg.Close, Msg.PrevMonth, Msg.NextMonth, |d| Msg.SelectDay(d),",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "date_picker_trigger", "ISO-formatted trigger capturing anchor rect", theme, compact)
+            api_row(mut v, "r2", "date_picker_overlay", "Floating calendar overlay with backdrop & Escape", theme, compact)
+        },
+    )
+}

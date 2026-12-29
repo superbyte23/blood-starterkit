@@ -1,0 +1,73 @@
+/// Styling tokens and `ui.Style` builders for RadioGroup.
+namespace blood_ui.components.radio_group
+
+pub const OUTER_SIZE: f32 = 16.0
+pub const DOT_SIZE: f32 = 8.0
+pub const ITEM_GAP: f32 = 10.0
+pub const GROUP_GAP: f32 = 6.0
+pub const MIN_ROW_H: f32 = 34.0
+pub const RING_TOP_OFFSET: f32 = 2.0
+
+/// Resolved colors for a radio indicator.
+pub struct RadioPalette {
+    pub bg: ui.Color
+    pub border: ui.Color
+    pub dot: ui.Color
+}
+
+/// Pure token mapping for selected vs unselected radio items.
+pub fn palette(selected: bool, theme: blood_ui.styles.theme.Theme) -> RadioPalette {
+    RadioPalette {
+        bg: theme.background
+        border: if selected { theme.primary } else { theme.input }
+        dot: theme.primary
+    }
+}
+
+priv fn ring_style(p: RadioPalette, disabled: bool, focus_for: ui.Id) -> ui.Style {
+    ui.Style {
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: 1.5
+        radius: blood_ui.styles.radius.FULL
+        corners: .Circle
+        opacity: if disabled { 0.5 } else { 1.0 }
+        focus_for
+    }
+}
+
+priv fn dot_style(p: RadioPalette) -> ui.Style {
+    ui.Style {
+        bg: .Some(p.dot)
+        radius: blood_ui.styles.radius.FULL
+        corners: .Circle
+    }
+}
+
+priv fn action_style(theme: blood_ui.styles.theme.Theme, focus_for: ui.Id) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(0.0, 0u8)
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(theme.accent.with_alpha(0.35))
+        color: .Some(ui.Color.clear())
+        radius: blood_ui.styles.radius.MD
+        pad: ui.Insets.zero()
+        focus_for
+    }
+}
+
+priv fn label_style(disabled: bool, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium(blood_ui.styles.typography.BASE)
+        color: .Some(theme.foreground)
+        opacity: if disabled { 0.5 } else { 1.0 }
+    }
+}
+
+priv fn description_style(disabled: bool, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.SM)
+        color: .Some(theme.muted_foreground)
+        opacity: if disabled { 0.5 } else { 1.0 }
+    }
+}

@@ -1,0 +1,36 @@
+/// `/docs/components/input-otp` — Input OTP documentation page.
+namespace blood_ui.pages.docs
+
+pub fn input_otp_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    code: str,
+    focused: bool,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.InputOtp))
+    component_page_frame(
+        mut v,
+        .InputOtp,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("input_otp_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.input_otp.default_demo(mut v, code, focused, theme, copy_target == .Some(.Demo(.InputOtpDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "input_otp.input_otp(mut v, \"otp\", code, 6u64, theme, Msg.OtpChange)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "input_otp", "Clickable segmented boxes with transparent overlaid input", theme, compact)
+            api_row(mut v, "r2", "clamp_code", "Clamps code length to slot count", theme, compact)
+            api_row(mut v, "r3", "is_complete", "Checks code length >= expected length", theme, compact)
+        },
+    )
+}

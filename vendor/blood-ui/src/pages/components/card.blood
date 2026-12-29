@@ -1,0 +1,41 @@
+/// `/docs/components/card` — Card component documentation page.
+namespace blood_ui.pages.docs
+
+pub fn card_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Card))
+    component_page_frame(
+        mut v,
+        .Card,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("card_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.card.composed_demo(mut v, theme, compact, copy_target == .Some(.Demo(.CardComposed)))
+                blood_ui.demo.card.with_action_demo(mut v, theme, copy_target == .Some(.Demo(.CardWithAction)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "card.card(mut v, \"billing\", theme, |mut v| {",
+                "    card.card_header(mut v, \"header\", \"Pro\", \"Monthly\", theme)",
+                "    card.card_content(mut v, \"content\", theme, |mut v| {",
+                "        v.text(\"copy\", \"Everything included.\", st)",
+                "    })",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "CARD_RADIUS", "radius.XL (12pt)", theme, compact)
+            api_row(mut v, "r2", "CARD_PAD", "spacing.S5 (20pt uniform inset)", theme, compact)
+            api_row(mut v, "r3", "CARD_GAP / CONTENT", "spacing.S3_5 (14pt) / spacing.S3 (12pt)", theme, compact)
+            api_row(mut v, "r4", "subtitle", "Pass \"\" to omit muted subtitle text", theme, compact)
+        },
+    )
+}

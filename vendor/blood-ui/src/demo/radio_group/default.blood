@@ -1,0 +1,19 @@
+/// Default interactive demo for `radio_group`.
+namespace blood_ui.demo.radio_group
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.radio_group.RadioGroupState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "radio_group_default_card", "Options", theme, copied, |mut v| {
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 360.0 }, |mut v| {
+            blood_ui.components.radio_group.radio_group(mut v, "rg", |mut v| {
+                blood_ui.components.radio_group.radio_item(mut v, "r0", "Default", "Comfortable spacing for most apps.", state.selected == 0u64, false, theme, blood_ui.main.Msg.SelectRadio(0u64))
+                blood_ui.components.radio_group.radio_item(mut v, "r1", "Compact", "Tighter layout for dense dashboards.", state.selected == 1u64, false, theme, blood_ui.main.Msg.SelectRadio(1u64))
+                blood_ui.components.radio_group.radio_item(mut v, "r2", "Custom", "Disabled option preview.", state.selected == 2u64, true, theme, blood_ui.main.Msg.SelectRadio(2u64))
+            })
+        })
+    })
+}

@@ -1,0 +1,58 @@
+/// Tasks page: a tabs strip over a switch-driven task list. Completion is a
+/// bitmask in `State.tasks_done`; every flip is verified by `main_tests.blood`.
+namespace app.pages.tasks
+
+pub const TASK_COUNT: u64 = 3u64
+
+/// The three switch rows on the Open tab. Keys `task_0..2` are stable for tests.
+priv fn task_rows(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.col("open_rows", ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+        blood_ui.components.switch.switch_row(
+            mut v, "task_0", "Write the design doc", "",
+            app.main.task_is_done(s, 0u64), theme, app.main.Msg.ToggleTask(0u64),
+        )
+        blood_ui.components.switch.switch_row(
+            mut v, "task_1", "Scaffold the shell", "",
+            app.main.task_is_done(s, 1u64), theme, app.main.Msg.ToggleTask(1u64),
+        )
+        blood_ui.components.switch.switch_row(
+            mut v, "task_2", "Ship something", "",
+            app.main.task_is_done(s, 2u64), theme, app.main.Msg.ToggleTask(2u64),
+        )
+    })
+}
+
+pub fn tasks(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let done = app.main.done_count(s, TASK_COUNT)
+    let body_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE),
+        theme.muted_foreground,
+    ))
+    blood_ui.components.tabs.tabs(mut v, "tabs", |mut v| {
+        blood_ui.components.tabs.tabs_list(mut v, "list", theme, |mut v| {
+            blood_ui.components.tabs.tabs_trigger(mut v, "t_open", "Open", s.tabs.active == 0u64, theme, app.main.Msg.SelectTab(0u64))
+            blood_ui.components.tabs.tabs_trigger(mut v, "t_done", "Done", s.tabs.active == 1u64, theme, app.main.Msg.SelectTab(1u64))
+            blood_ui.components.tabs.tabs_trigger(mut v, "t_all", "All", s.tabs.active == 2u64, theme, app.main.Msg.SelectTab(2u64))
+        })
+        blood_ui.components.tabs.tabs_content(mut v, "p_open", s.tabs.active == 0u64, |mut v| {
+            task_rows(mut v, s, theme)
+        })
+        blood_ui.components.tabs.tabs_content(mut v, "p_done", s.tabs.active == 1u64, |mut v| {
+            v.text("done_note", "${done} of 3 tasks done", body_st)
+        })
+        blood_ui.components.tabs.tabs_content(mut v, "p_all", s.tabs.active == 2u64, |mut v| {
+            v.col("all_col", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
+                blood_ui.components.badge.badge(mut v, "all_badge", "3 tasks", blood_ui.components.badge.BadgeVariant.Secondary, theme)
+                v.text("all_note", "Flip the switches on the Open tab; the bitmask lives in State.", body_st)
+            })
+        })
+    })
+}

@@ -1,0 +1,36 @@
+/// `/docs/components/toggle` — Toggle documentation page.
+namespace blood_ui.pages.docs
+
+pub fn toggle_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    pressed: bool,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Toggle))
+    component_page_frame(
+        mut v,
+        .Toggle,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("toggle_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.toggle.default_demo(mut v, pressed, theme, copy_target == .Some(.Demo(.ToggleDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "toggle.toggle(mut v, \"b\", \"Bold\", pressed, .{}, theme, Msg.Flip)",
+                "toggle.toggle(mut v, \"i\", \"Italic\", pressed, toggle.ToggleProps { variant: .Outline }, theme, Msg.Flip)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "ToggleVariant", "Default | Outline", theme, compact)
+            api_row(mut v, "r2", "ToggleSize", "Sm | Md | Lg", theme, compact)
+            api_row(mut v, "r3", "ToggleProps", "variant, size, disabled", theme, compact)
+        },
+    )
+}

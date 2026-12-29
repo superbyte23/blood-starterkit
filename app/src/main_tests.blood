@@ -1,0 +1,62 @@
+/// Pure state-machine tests and a headless shell smoke test for the starter app.
+namespace app.main_tests
+
+test "state transitions are pure and emit no effects" {
+    let s = app.main.State {}
+    assert s.mode is .Light
+    assert s.route is .Home
+    assert s.counter == 0u64
+
+    let cmds = app.main.on(mut s, app.main.Msg.ToggleTheme, ui.Cmds.new<app.main.Msg>())
+    assert ui.Cmds.is_empty(cmds)
+    assert s.mode is .Dark
+
+    let _ = app.main.on(mut s, app.main.Msg.Navigate(.Tasks), ui.Cmds.new<app.main.Msg>())
+    assert s.route is .Tasks
+
+    let _ = app.main.on(mut s, app.main.Msg.CounterAdd, ui.Cmds.new<app.main.Msg>())
+    let _ = app.main.on(mut s, app.main.Msg.CounterAdd, ui.Cmds.new<app.main.Msg>())
+    assert s.counter == 2u64
+    let _ = app.main.on(mut s, app.main.Msg.CounterReset, ui.Cmds.new<app.main.Msg>())
+    assert s.counter == 0u64
+
+    let _ = app.main.on(mut s, app.main.Msg.SetDraft("hello"), ui.Cmds.new<app.main.Msg>())
+    assert s.draft == "hello"
+
+    assert !app.main.task_is_done(s, 1u64)
+    let _ = app.main.on(mut s, app.main.Msg.ToggleTask(1u64), ui.Cmds.new<app.main.Msg>())
+    assert app.main.task_is_done(s, 1u64)
+    assert app.main.done_count(s, 3u64) == 1u64
+    let _ = app.main.on(mut s, app.main.Msg.ToggleTask(1u64), ui.Cmds.new<app.main.Msg>())
+    assert !app.main.task_is_done(s, 1u64)
+    assert app.main.done_count(s, 3u64) == 0u64
+
+    let _ = app.main.on(mut s, app.main.Msg.SelectTab(2u64), ui.Cmds.new<app.main.Msg>())
+    assert s.tabs.active == 2u64
+
+    let _ = app.main.on(mut s, app.main.Msg.ToggleNotifications, ui.Cmds.new<app.main.Msg>())
+    assert !s.notifications
+    let _ = app.main.on(mut s, app.main.Msg.ToggleBeta, ui.Cmds.new<app.main.Msg>())
+    assert s.beta
+}
+
+test "shell renders and sidebar navigation and theme toggle route" {
+    let app_state = app.main.State {}
+    let w = ui.Scene.open<app.main.Msg>(160, 960.0, 700.0)
+    let sh = ui.Window.headless(.Dark)
+    let text = ui.OutlineText {}
+    let _ = w.step_with(app_state, mut sh, text, app.main.draw)
+    assert sh.core.fb.quads.len() > 0u64
+    assert sh.core.fb.runs.len() > 0u64
+
+    let tasks_id = ui.key("app_root").child("shell").child("sidebar").child("nav_tasks")
+    let .Some(nav) = w.a11y.node(tasks_id) else { assert false; return }
+    assert nav.role is .Button
+    w.input_with(mut app_state, .Activate { id: tasks_id }, app.main.draw, app.main.on)
+    assert app_state.route is .Tasks
+
+    let toggle_id = ui.key("app_root").child("shell").child("main_col").child("header").child("theme_toggle").child("action")
+    let .Some(toggle) = w.a11y.node(toggle_id) else { assert false; return }
+    w.input_with(mut app_state, .Activate { id: toggle_id }, app.main.draw, app.main.on)
+    assert app_state.mode is .Dark
+}

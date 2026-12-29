@@ -1,0 +1,16 @@
+/// Default interactive demo for `kbd`.
+namespace blood_ui.demo.kbd
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "kbd_default_card", "Keyboard shortcuts", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.row("keys", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 16.0 }, |mut v| {
+            blood_ui.components.kbd.kbd(mut v, "esc", "Esc", theme)
+            blood_ui.components.kbd.kbd_combo(mut v, "search", "Ctrl", "K", theme)
+            blood_ui.components.kbd.kbd_combo(mut v, "save", "Cmd", "S", theme)
+        })
+    })
+}

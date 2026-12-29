@@ -1,0 +1,65 @@
+/// shadcn/ui-style InputOTP with direct typing inside the segmented boxes.
+namespace blood_ui.components.input_otp
+
+/// Emits `length` styled OTP code cells covered by a transparent interactive `v.field`
+/// so clicking any box lets you type, paste, and backspace directly without a second input below.
+pub fn input_otp<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    code: str,
+    length: u64,
+    theme: blood_ui.styles.theme.Theme,
+    on_change: |move str| -> Msg,
+) {
+    input_otp_with_focus(mut v, key, code, length, false, theme, on_change)
+}
+
+/// Like `input_otp`, showing the active slot ring and caret only while `focused` is `true`.
+pub fn input_otp_with_focus<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    code: str,
+    length: u64,
+    focused: bool,
+    theme: blood_ui.styles.theme.Theme,
+    on_change: |move str| -> Msg,
+) {
+    let clamped = blood_ui.primitives.input_otp.clamp_code(code, length)
+    let len = std.bytes.of_str(clamped).len()
+    let active_ix = if len >= length && length > 0u64 { length - 1u64 } else { len }
+    let total_w = total_width(length)
+    v.stack(key, ui.Box { w: .Fixed { pt: total_w }, h: .Fixed { pt: SLOT_H } }, |mut v| {
+        let owner = v.scope_id().child("code_input")
+        v.row("slots", ui.Box { w: .Fixed { pt: total_w }, h: .Fixed { pt: SLOT_H }, align: .Center, gap: SLOT_GAP }, |mut v| {
+            let i = 0u64
+            while i < length {
+                let ch = blood_ui.primitives.input_otp.slot_char(clamped, i)
+                let is_active = i == active_ix
+                let show_active = focused && is_active
+                let slot_focus = if is_active { owner } else { ui.NO_KEY }
+                v.row("s_${i}", ui.Box {
+                    w: .Fixed { pt: SLOT_W }
+                    h: .Fixed { pt: SLOT_H }
+                    align: .Center
+                    justify: .Center
+                    style: v.style(slot_style(show_active, theme, slot_focus))
+                }, |mut v| {
+                    if ch != "" {
+                        v.text("d", ch, v.style(digit_style(theme)))
+                    } else if show_active {
+                        v.rect("caret", ui.Box { w: .Fixed { pt: 1.5 }, h: .Fixed { pt: 20.0 }, style: v.style(caret_style(theme)) })
+                    }
+                })
+                i += 1u64
+            }
+        })
+        let inp_st = v.style(overlay_input_style())
+        v.field(
+            "code_input",
+            "OTP code",
+            clamped,
+            ui.FieldSpec { w: .Fill, h: .Fill, style: inp_st },
+            on_change,
+        )
+    })
+}

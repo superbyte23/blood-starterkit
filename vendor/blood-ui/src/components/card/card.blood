@@ -1,0 +1,49 @@
+/// shadcn/ui-style Card primitives mapped onto `blood_ui.styles` tokens.
+namespace blood_ui.components.card
+
+/// Emits the outer card container: `theme.card` fill, 1pt `theme.border`, rounded corners,
+/// uniform padding, and a 14pt internal gap between header and content.
+pub fn card<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    theme: blood_ui.styles.theme.Theme,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let st = v.style(container_style(theme))
+    v.col(key, ui.Box { style: st, h: .Hug, gap: CARD_GAP }, |mut v| {
+        body(mut v)
+    })
+}
+
+/// Emits a card header with a 16pt semibold title and an optional 13pt muted subtitle
+/// (pass `""` for `subtitle` to omit it). A `Card` calls this with key `"header"`.
+pub fn card_header<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    subtitle: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.col(key, ui.Box { h: .Hug, gap: CARD_HEADER_GAP }, |mut v| {
+        let title_st = v.style(title_style(theme))
+        v.text("title", title, title_st)
+        if subtitle != "" {
+            let sub_st = v.style(subtitle_style(theme))
+            v.text("subtitle", subtitle, sub_st)
+        }
+    })
+}
+
+/// Emits a card content column with a consistent 12pt gap. A `Card` calls this with key
+/// `"content"`.
+pub fn card_content<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    theme: blood_ui.styles.theme.Theme,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let _ = theme
+    v.col(key, ui.Box { h: .Hug, gap: CARD_CONTENT_GAP }, |mut v| {
+        body(mut v)
+    })
+}

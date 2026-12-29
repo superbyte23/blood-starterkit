@@ -1,0 +1,4 @@
+/// Styling tokens for ToggleGroup.
+namespace blood_ui.components.toggle_group
+
+pub const GROUP_GAP: f32 = 4.0

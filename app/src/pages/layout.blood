@@ -1,0 +1,99 @@
+/// App shell pieces: the sidebar navigation column and the header row.
+namespace app.pages.layout
+
+pub const SIDEBAR_W: f32 = 216.0
+pub const SIDEBAR_PAD: f32 = 14.0
+
+priv fn sidebar_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.muted)
+        pad: blood_ui.styles.spacing.p(SIDEBAR_PAD)
+    }
+}
+
+priv fn brand_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.semibold(blood_ui.styles.typography.MD)
+        color: .Some(theme.foreground)
+    }
+}
+
+priv fn note_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.XS)
+        color: .Some(theme.muted_foreground)
+    }
+}
+
+priv fn header_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.background)
+        pad: blood_ui.styles.spacing.sides(14.0, 24.0, 14.0, 24.0)
+    }
+}
+
+/// One sidebar nav button; the active route uses the Secondary variant.
+priv fn nav_button(
+    mut v: ui.View<app.main.Msg>,
+    r: app.pages.routes.Route,
+    active: bool,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let variant: blood_ui.components.button.ButtonVariant = if active { .Secondary } else { .Ghost }
+    blood_ui.components.button.button(
+        mut v,
+        "nav_${r.slug()}",
+        r.title(),
+        blood_ui.components.button.ButtonProps { variant: variant, full_width: true },
+        theme,
+        app.main.Msg.Navigate(r),
+    )
+}
+
+/// Sidebar column: brand, one nav button per route, and a version note pinned low.
+pub fn sidebar(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let st = v.style(sidebar_style(theme))
+    let brand_st = v.style(brand_style(theme))
+    let note_st = v.style(note_style(theme))
+    v.col("sidebar", ui.Box { w: .Fixed { pt: SIDEBAR_W }, h: .Fill, gap: 6.0, style: st }, |mut v| {
+        v.text("brand", "Starter", brand_st)
+        for r in app.pages.routes.all_routes() {
+            nav_button(mut v, r, s.route == r, theme)
+        }
+        v.spacer("fill", .Fill, .Fill)
+        v.text("version", "BloodUI starter v0.1.0", note_st)
+    })
+}
+
+/// Header row: the current route title plus the dark/light theme toggle.
+pub fn header(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let (icon, label) = match s.mode {
+        blood_ui.styles.theme.Mode.Light => (blood_ui.components.icon.LucideIcon.Moon, "Switch to dark mode")
+        blood_ui.styles.theme.Mode.Dark => (blood_ui.components.icon.LucideIcon.Sun, "Switch to light mode")
+    }
+    let st = v.style(header_style(theme))
+    let title_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.semibold(blood_ui.styles.typography.LG),
+        theme.foreground,
+    ))
+    v.row("header", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, style: st }, |mut v| {
+        v.text("page_title", s.route.title(), title_st)
+        blood_ui.components.button.icon_button(
+            mut v,
+            "theme_toggle",
+            label,
+            icon,
+            blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+            theme,
+            app.main.Msg.ToggleTheme,
+        )
+    })
+}

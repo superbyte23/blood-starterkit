@@ -1,0 +1,40 @@
+/// shadcn/ui-style Empty state placeholder block.
+namespace blood_ui.components.empty
+
+/// Emits a centered empty state with icon tile, title, description, and optional action slot.
+pub fn empty<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    ic: blood_ui.components.icon.LucideIcon,
+    title: str,
+    description: str,
+    theme: blood_ui.styles.theme.Theme,
+    actions: |mut ui.View<Msg>| -> (),
+) {
+    v.col(key, ui.Box {
+        w: .Fill
+        h: .Hug
+        align: .Center
+        gap: 12.0
+        style: v.style(frame_style(theme))
+    }, |mut v| {
+        v.row("icon_box", ui.Box {
+            w: .Fixed { pt: ICON_BOX }
+            h: .Fixed { pt: ICON_BOX }
+            align: .Center
+            justify: .Center
+            style: v.style(icon_box_style(theme))
+        }, |mut v| {
+            blood_ui.components.icon.icon(mut v, "icon", ic, ICON_SIZE, theme.foreground)
+        })
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 4.0, max_w: 360.0 }, |mut v| {
+            v.text_box("title", title, .Fill, .Hug, v.style(title_style(theme)))
+            if description != "" {
+                v.text_box("description", description, .Fill, .Hug, v.style(description_style(theme)))
+            }
+        })
+        v.row("actions", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+            actions(mut v)
+        })
+    })
+}

@@ -1,0 +1,13 @@
+/// Divider demo: Plain 1pt hairline divider.
+namespace blood_ui.demo.divider
+
+pub fn hairline_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "divider_plain_card", "Hairline", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        let note_st = blood_ui.demo.centered_style(mut v, 13.0, ui.FACE_REGULAR, theme.muted_foreground)
+        v.col("stack", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 14.0 }, |mut v| {
+            v.text_box("above", "Above the divider", .Fill, .Hug, note_st)
+            blood_ui.components.divider.divider(mut v, "rule", theme)
+            v.text_box("below", "Below the divider", .Fill, .Hug, note_st)
+        })
+    })
+}

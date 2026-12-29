@@ -1,0 +1,41 @@
+/// Default interactive demo for `tooltip`.
+namespace blood_ui.demo.tooltip
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    active_slot: u8,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "tooltip_default_card", "Hover hint", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.row("row", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 20.0 }, |mut v| {
+            blood_ui.components.tooltip.tooltip_button_trigger(
+                mut v, "t1", "Hover top", .Outline, active_slot == 1u8, theme,
+                |r| blood_ui.main.Msg.ShowTooltip(1u8, blood_ui.main.AnchorRect.from_rect(r)),
+                blood_ui.main.Msg.HideTooltip,
+                blood_ui.main.Msg.ButtonClick(0u64),
+            )
+            blood_ui.components.tooltip.tooltip_button_trigger(
+                mut v, "t2", "Hover bottom", .Ghost, active_slot == 2u8, theme,
+                |r| blood_ui.main.Msg.ShowTooltip(2u8, blood_ui.main.AnchorRect.from_rect(r)),
+                blood_ui.main.Msg.HideTooltip,
+                blood_ui.main.Msg.ButtonClick(0u64),
+            )
+        })
+    })
+}
+
+/// Root-mounted non-blocking floating overlay for the tooltip demo (zero layout shift).
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    active_slot: u8,
+    anchor: ui.Rect,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let (open, label, side) = match active_slot {
+        1u8 => (true, "Add to library", blood_ui.components.tooltip.TooltipSide.Top)
+        2u8 => (true, "Bottom placement", blood_ui.components.tooltip.TooltipSide.Bottom)
+        _ => (false, "", blood_ui.components.tooltip.TooltipSide.Top)
+    }
+    blood_ui.components.tooltip.tooltip_overlay(mut v, "tooltip_demo_overlay", open, anchor, label, side, theme)
+}

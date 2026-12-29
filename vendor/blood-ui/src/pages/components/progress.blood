@@ -1,0 +1,35 @@
+/// `/docs/components/progress` — Progress documentation page.
+namespace blood_ui.pages.docs
+
+pub fn progress_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Progress))
+    component_page_frame(
+        mut v,
+        .Progress,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("progress_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.progress.default_demo(mut v, theme, copy_target == .Some(.Demo(.ProgressDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "progress.progress(mut v, \"bar\", 65.0, 280.0, theme)",
+                "progress.progress_labeled(mut v, \"lbl\", \"Uploading\", 65.0, 280.0, theme)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "clamp_percent", "Clamps percent to 0..=100", theme, compact)
+            api_row(mut v, "r2", "progress", "Horizontal pill track & indicator", theme, compact)
+            api_row(mut v, "r3", "progress_labeled", "Label + percentage readout + bar", theme, compact)
+        },
+    )
+}

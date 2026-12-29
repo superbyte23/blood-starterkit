@@ -1,0 +1,37 @@
+/// Default interactive demo for `drawer`.
+namespace blood_ui.demo.drawer
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "drawer_default_card", "Bottom drawer", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.button.button(
+            mut v, "open_drawer", "Open drawer",
+            blood_ui.components.button.ButtonProps { variant: .Outline, size: .Md },
+            theme, blood_ui.main.Msg.SetDrawerOpen(true),
+        )
+    })
+}
+
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.drawer.drawer(
+        mut v, "drawer_demo", open, 260.0, theme,
+        blood_ui.main.Msg.SetDrawerOpen(false),
+        |mut v| {
+            blood_ui.components.sheet.sheet_header(mut v, "h", "Move goal", "Set your daily activity target.", theme)
+            blood_ui.components.sheet.sheet_footer(mut v, "f", |mut v| {
+                blood_ui.components.button.button(
+                    mut v, "done", "Done",
+                    blood_ui.components.button.ButtonProps { variant: .Default, size: .Sm },
+                    theme, blood_ui.main.Msg.SetDrawerOpen(false),
+                )
+            })
+        },
+    )
+}

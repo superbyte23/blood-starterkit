@@ -1,0 +1,14 @@
+/// Styling tokens for Spinner.
+namespace blood_ui.components.spinner
+
+pub const SIZE_SM: f32 = 16.0
+pub const SIZE_MD: f32 = 22.0
+pub const SIZE_LG: f32 = 30.0
+
+priv fn size_for(size: SpinnerSize) -> f32 {
+    match size {
+        SpinnerSize.Sm => SIZE_SM
+        SpinnerSize.Md => SIZE_MD
+        SpinnerSize.Lg => SIZE_LG
+    }
+}

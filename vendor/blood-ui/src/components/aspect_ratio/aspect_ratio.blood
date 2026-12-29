@@ -1,0 +1,28 @@
+/// shadcn/ui-style AspectRatio container.
+namespace blood_ui.components.aspect_ratio
+
+/// Emits a fixed-width clipped container whose height matches `width / ratio`.
+pub fn aspect_ratio<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    width: f32,
+    ratio: f32,
+    theme: blood_ui.styles.theme.Theme,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let h = height_for(width, ratio)
+    let st = v.style(ui.Style {
+        clip_children: true
+        ..blood_ui.styles.box.surface(
+            theme.muted,
+            theme.border,
+            1.0,
+            blood_ui.styles.radius.LG,
+            .Rounded,
+            ui.Insets.zero(),
+        )
+    })
+    v.col(key, ui.Box { w: .Fixed { pt: width }, h: .Fixed { pt: h }, align: .Center, justify: .Center, style: st }, |mut v| {
+        body(mut v)
+    })
+}

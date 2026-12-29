@@ -1,0 +1,41 @@
+/// `/docs/components/toast` — Toast component documentation page.
+namespace blood_ui.pages.docs
+
+pub fn toast_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Toast))
+    component_page_frame(
+        mut v,
+        .Toast,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("toast_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.toast.default_demo(mut v, theme, copy_target == .Some(.Demo(.ToastDefault)))
+                blood_ui.demo.toast.variants_demo(mut v, theme, copy_target == .Some(.Demo(.ToastVariants)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "toast.toast_viewport(",
+                "    mut v, \"toast_layer\", s.toast is .Some(_),",
+                "    \"Agent instruction copied\",",
+                "    \"Give it to your coding agent.\",",
+                "    .Success, theme, Msg.DismissToast,",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "ToastVariant", "Default | Success | Destructive", theme, compact)
+            api_row(mut v, "r2", "toast", "Inline status card with icon, copy, and dismiss", theme, compact)
+            api_row(mut v, "r3", "toast_viewport", "Non-blocking bottom-right floating overlay", theme, compact)
+            api_row(mut v, "r4", "TOAST_MAX_W", "380pt max width, 12pt corner radius", theme, compact)
+        },
+    )
+}

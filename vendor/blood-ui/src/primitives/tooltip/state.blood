@@ -1,0 +1,22 @@
+/// Headless, zero-allocation visibility state for Tooltip primitives.
+namespace blood_ui.primitives.tooltip
+
+/// Visibility state of a tooltip bubble.
+@derive(Eq, Show, Copy)
+pub struct TooltipState {
+    pub open: bool = false
+}
+
+/// Creates a hidden tooltip state.
+@budget(max_heap_allocs: 0)
+pub fn hidden() -> TooltipState {
+    TooltipState { open: false }
+}
+
+/// Sets tooltip visibility explicitly.
+@budget(max_heap_allocs: 0)
+pub fn set_open(mut state: TooltipState, open: bool) -> bool {
+    if state.open == open { return false }
+    state.open = open
+    true
+}

@@ -1,0 +1,41 @@
+/// Default interactive demo for `dropdown_menu`.
+namespace blood_ui.demo.dropdown_menu
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "dropdown_menu_default_card", "Action menu", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.dropdown_menu.dropdown_menu_trigger(
+            mut v, "trigger", "Open menu", open, theme,
+            blood_ui.main.Msg.ToggleDropdownMenu,
+            |r| blood_ui.main.Msg.ToggleDropdownMenuAt(blood_ui.main.AnchorRect.from_rect(r)),
+        )
+    })
+}
+
+/// Root-mounted floating overlay for the dropdown menu demo (zero layout shift).
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    anchor: ui.Rect,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.dropdown_menu.dropdown_menu_overlay(
+        mut v, "dropdown_menu_demo_overlay", open, anchor,
+        blood_ui.components.dropdown_menu.MENU_W,
+        blood_ui.components.dropdown_menu.EST_MENU_H,
+        theme,
+        blood_ui.main.Msg.SetDropdownMenuOpen(false),
+        |mut v| {
+            blood_ui.components.dropdown_menu.dropdown_menu_label(mut v, "lbl", "My Account", theme)
+            blood_ui.components.dropdown_menu.dropdown_menu_separator(mut v, "s1", theme)
+            blood_ui.components.dropdown_menu.dropdown_menu_item(mut v, "prof", "Profile", "P", false, theme, blood_ui.main.Msg.SetDropdownMenuOpen(false))
+            blood_ui.components.dropdown_menu.dropdown_menu_item(mut v, "set", "Settings", "S", false, theme, blood_ui.main.Msg.SetDropdownMenuOpen(false))
+            blood_ui.components.dropdown_menu.dropdown_menu_separator(mut v, "s2", theme)
+            blood_ui.components.dropdown_menu.dropdown_menu_item(mut v, "out", "Log out", "", true, theme, blood_ui.main.Msg.SetDropdownMenuOpen(false))
+        },
+    )
+}

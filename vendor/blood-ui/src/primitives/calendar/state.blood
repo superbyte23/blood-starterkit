@@ -1,0 +1,86 @@
+/// Headless, zero-allocation date/month state helpers for Calendar and DatePicker primitives.
+namespace blood_ui.primitives.calendar
+
+/// Selected calendar date (`year`, `month` 1..=12, `day` 1..=31).
+@derive(Eq, Show, Copy)
+pub struct CalendarState {
+    pub year: i64 = 2026i64
+    pub month: u64 = 12u64
+    pub selected_day: u64 = 28u64
+}
+
+/// Returns whether `year` is a Gregorian leap year.
+@budget(max_heap_allocs: 0)
+pub fn is_leap_year(year: i64) -> bool {
+    (year % 4i64 == 0i64 && year % 100i64 != 0i64) || (year % 400i64 == 0i64)
+}
+
+/// Returns the number of days in `month` (1..=12) for `year`.
+@budget(max_heap_allocs: 0)
+pub fn days_in_month(year: i64, month: u64) -> u64 {
+    match month {
+        1u64 | 3u64 | 5u64 | 7u64 | 8u64 | 10u64 | 12u64 => 31u64
+        4u64 | 6u64 | 9u64 | 11u64 => 30u64
+        2u64 => if is_leap_year(year) { 29u64 } else { 28u64 }
+        _ => 30u64
+    }
+}
+
+/// Short month name for `month` (1..=12).
+pub fn month_name(month: u64) -> str from {} {
+    match month {
+        1u64 => "January"
+        2u64 => "February"
+        3u64 => "March"
+        4u64 => "April"
+        5u64 => "May"
+        6u64 => "June"
+        7u64 => "July"
+        8u64 => "August"
+        9u64 => "September"
+        10u64 => "October"
+        11u64 => "November"
+        12u64 => "December"
+        _ => "Month"
+    }
+}
+
+/// Advances to the next month (wrapping December -> January of next year).
+@budget(max_heap_allocs: 0)
+pub fn next_month(mut state: CalendarState) {
+    if state.month >= 12u64 {
+        state.month = 1u64
+        state.year += 1i64
+    } else {
+        state.month += 1u64
+    }
+    let max_d = days_in_month(state.year, state.month)
+    if state.selected_day > max_d { state.selected_day = max_d }
+}
+
+/// Moves to the previous month (wrapping January -> December of previous year).
+@budget(max_heap_allocs: 0)
+pub fn prev_month(mut state: CalendarState) {
+    if state.month <= 1u64 {
+        state.month = 12u64
+        state.year -= 1i64
+    } else {
+        state.month -= 1u64
+    }
+    let max_d = days_in_month(state.year, state.month)
+    if state.selected_day > max_d { state.selected_day = max_d }
+}
+
+/// Selects a day clamped to the current month's length.
+@budget(max_heap_allocs: 0)
+pub fn select_day(mut state: CalendarState, day: u64) {
+    let max_d = days_in_month(state.year, state.month)
+    state.selected_day = if day < 1u64 { 1u64 } else if day > max_d { max_d } else { day }
+}
+
+/// Formats `state` as `YYYY-MM-DD`.
+pub fn format_iso(state: CalendarState) -> str {
+    let m = if state.month < 10u64 { "0${state.month}" } else { "${state.month}" }
+    let d = if state.selected_day < 10u64 { "0${state.selected_day}" } else { "${state.selected_day}" }
+    "${state.year}-${m}-${d}"
+}

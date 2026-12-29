@@ -1,0 +1,37 @@
+/// Headless, zero-allocation state model for Popover primitives.
+namespace blood_ui.primitives.popover
+
+/// Visibility state of a popover surface.
+@derive(Eq, Show, Copy)
+pub struct PopoverState {
+    pub open: bool = false
+}
+
+/// Creates a closed popover state.
+@budget(max_heap_allocs: 0)
+pub fn closed() -> PopoverState {
+    PopoverState { open: false }
+}
+
+/// Opens the popover, returning `true` when changed.
+@budget(max_heap_allocs: 0)
+pub fn open(mut state: PopoverState) -> bool {
+    if state.open { return false }
+    state.open = true
+    true
+}
+
+/// Closes the popover, returning `true` when changed.
+@budget(max_heap_allocs: 0)
+pub fn close(mut state: PopoverState) -> bool {
+    if !state.open { return false }
+    state.open = false
+    true
+}
+
+/// Toggles visibility open/closed.
+@budget(max_heap_allocs: 0)
+pub fn toggle(mut state: PopoverState) -> bool {
+    state.open = !state.open
+    true
+}

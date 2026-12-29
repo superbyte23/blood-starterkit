@@ -1,0 +1,16 @@
+/// Default interactive demo for `spinner`.
+namespace blood_ui.demo.spinner
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "spinner_default_card", "Sizes", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.row("row", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 20.0 }, |mut v| {
+            blood_ui.components.spinner.spinner(mut v, "sm", .Sm, theme)
+            blood_ui.components.spinner.spinner(mut v, "md", .Md, theme)
+            blood_ui.components.spinner.spinner_labeled(mut v, "lg", "Loading...", .Lg, theme)
+        })
+    })
+}

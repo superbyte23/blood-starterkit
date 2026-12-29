@@ -1,0 +1,36 @@
+/// `/docs/components/divider` — Divider component documentation page.
+namespace blood_ui.pages.docs
+
+pub fn divider_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Divider))
+    component_page_frame(
+        mut v,
+        .Divider,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("divider_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.divider.hairline_demo(mut v, theme, copy_target == .Some(.Demo(.DividerHairline)))
+                blood_ui.demo.divider.labeled_demo(mut v, theme, copy_target == .Some(.Demo(.DividerLabeled)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "divider.divider(mut v, \"rule\", theme)",
+                "divider.divider_labeled(mut v, \"or\", \"or\", theme)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "divider()", "1pt rule filled with theme.border", theme, compact)
+            api_row(mut v, "r2", "divider_labeled()", "Flex hairlines flanking centered text", theme, compact)
+            api_row(mut v, "r3", "LABEL_PAD / PT", "spacing.S2_5 (10pt) / typography.XS (11.5pt)", theme, compact)
+        },
+    )
+}

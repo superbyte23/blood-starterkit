@@ -1,0 +1,62 @@
+/// Styling tokens and `ui.Style` builders for Toggle.
+namespace blood_ui.components.toggle
+
+pub const HEIGHT_SM: f32 = 32.0
+pub const HEIGHT_MD: f32 = 36.0
+pub const HEIGHT_LG: f32 = 40.0
+
+/// Resolved colors for a toggle button.
+pub struct TogglePalette {
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub border: ui.Color
+    pub border_w: f32
+    pub hover_bg: ui.Color
+}
+
+/// Pure token mapping for pressed/unpressed states and variants.
+pub fn palette(variant: ToggleVariant, pressed: bool, theme: blood_ui.styles.theme.Theme) -> TogglePalette {
+    let bg = if pressed { theme.accent } else { ui.Color.clear() }
+    let fg = if pressed { theme.accent_foreground } else { theme.foreground }
+    match variant {
+        ToggleVariant.Default => TogglePalette {
+            bg
+            fg
+            border: ui.Color.clear()
+            border_w: 0.0
+            hover_bg: theme.muted
+        }
+        ToggleVariant.Outline => TogglePalette {
+            bg
+            fg
+            border: theme.border
+            border_w: 1.0
+            hover_bg: theme.accent
+        }
+    }
+}
+
+priv fn height_for(size: ToggleSize) -> f32 {
+    match size {
+        ToggleSize.Sm => HEIGHT_SM
+        ToggleSize.Md => HEIGHT_MD
+        ToggleSize.Lg => HEIGHT_LG
+    }
+}
+
+priv fn pad_for(size: ToggleSize) -> ui.Insets {
+    match size {
+        ToggleSize.Sm => blood_ui.styles.spacing.pxy(blood_ui.styles.spacing.S3, blood_ui.styles.spacing.S1)
+        ToggleSize.Md => blood_ui.styles.spacing.pxy(blood_ui.styles.spacing.S4, blood_ui.styles.spacing.S1_5)
+        ToggleSize.Lg => blood_ui.styles.spacing.pxy(blood_ui.styles.spacing.S5, blood_ui.styles.spacing.S2)
+    }
+}
+
+priv fn font_for(size: ToggleSize) -> ui.Font {
+    let pt = match size {
+        ToggleSize.Sm => blood_ui.styles.typography.SM
+        ToggleSize.Md => blood_ui.styles.typography.BASE
+        ToggleSize.Lg => blood_ui.styles.typography.MD
+    }
+    blood_ui.styles.typography.medium_aligned(pt, .Center)
+}

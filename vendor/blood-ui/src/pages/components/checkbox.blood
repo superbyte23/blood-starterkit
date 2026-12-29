@@ -1,0 +1,38 @@
+/// `/docs/components/checkbox` — Checkbox documentation page.
+namespace blood_ui.pages.docs
+
+pub fn checkbox_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    checked: bool,
+    indet_state: blood_ui.components.checkbox.CheckedState,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Checkbox))
+    component_page_frame(
+        mut v,
+        .Checkbox,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("checkbox_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.checkbox.default_demo(mut v, checked, indet_state, theme, copy_target == .Some(.Demo(.CheckboxDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "checkbox.checkbox(mut v, \"terms\", \"Accept terms\", checked, theme, Msg.Toggle)",
+                "checkbox.checkbox_row(mut v, \"ind\", \"Partial\", \"\", .Indeterminate, false, theme, Msg.Cycle)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "CheckedState", "Unchecked | Checked | Indeterminate", theme, compact)
+            api_row(mut v, "r2", "cycle_state", "Indeterminate -> Checked -> Unchecked", theme, compact)
+            api_row(mut v, "r3", "checkbox_row", "Checkbox row with optional description", theme, compact)
+            api_row(mut v, "r4", "checkbox", "Compact binary checkbox wrapper", theme, compact)
+        },
+    )
+}

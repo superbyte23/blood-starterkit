@@ -1,0 +1,101 @@
+/// Sheet demo: slide-over drawer triggered from a button with header, details, and footer.
+namespace blood_ui.demo.sheet
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    let hint_st = blood_ui.demo.text_style(mut v, 12.5, ui.FACE_REGULAR, theme.muted_foreground)
+    blood_ui.demo.preview_card(mut v, "sheet_default_card", "Default", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.col("controls", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+            blood_ui.components.button.button(
+                mut v,
+                "open_btn",
+                "Open sheet",
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Md },
+                theme,
+                blood_ui.main.Msg.SetSheetDemo(.Some(.Right)),
+            )
+            v.text("hint", "Escape or click outside to close", hint_st)
+        })
+    })
+}
+
+/// Full-viewport sheet overlay mounted at the app root; stays mounted while sliding closed.
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    side: Option<blood_ui.components.sheet.SheetSide>,
+    last_side: blood_ui.components.sheet.SheetSide,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let is_open = side is .Some(_)
+    let edge = match side {
+        .Some(e) => e
+        .None => last_side
+    }
+    let (title, description) = match edge {
+        blood_ui.components.sheet.SheetSide.Left => ("Navigation", "Slide-over drawer anchored to the left edge.")
+        blood_ui.components.sheet.SheetSide.Right => ("Edit profile", "Update your workspace details. Changes save when you close.")
+        blood_ui.components.sheet.SheetSide.Top => ("Quick notice", "Slide-over sheet anchored to the top edge.")
+        blood_ui.components.sheet.SheetSide.Bottom => ("Actions", "Slide-over sheet anchored to the bottom edge.")
+    }
+    let props = blood_ui.components.sheet.SheetProps {
+        open: is_open
+        side: edge
+        width: 320.0
+        height: 240.0
+        show_close_button: true
+        dismiss_on_escape: true
+        dismiss_on_outside: true
+    }
+    blood_ui.components.sheet.sheet(
+        mut v,
+        "sheet_demo_overlay",
+        props,
+        theme,
+        blood_ui.main.Msg.SetSheetDemo(.None),
+        |mut v| {
+            blood_ui.components.sheet.sheet_header(mut v, "header", title, description, theme)
+            let row_st = v.style(blood_ui.styles.box.surface(
+                theme.muted,
+                theme.border,
+                1.0,
+                blood_ui.styles.radius.LG,
+                .Rounded,
+                blood_ui.styles.spacing.pxy(blood_ui.styles.spacing.S3, blood_ui.styles.spacing.S2_5),
+            ))
+            let label_st = blood_ui.demo.text_style(mut v, 12.5, ui.FACE_REGULAR, theme.muted_foreground)
+            let value_st = blood_ui.demo.text_style(mut v, 13.5, ui.FACE_MEDIUM, theme.foreground)
+            v.col("details", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
+                v.row("edge_row", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, style: row_st }, |mut v| {
+                    v.text("label", "Side", label_st)
+                    blood_ui.components.badge.badge(mut v, "side_badge", "${edge}", .Secondary, theme)
+                })
+                v.row("name_row", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, style: row_st }, |mut v| {
+                    v.text("label", "Workspace", label_st)
+                    v.text("value", "BloodUI Core", value_st)
+                })
+            })
+            v.spacer("fill", .Fill, .Fill)
+            blood_ui.components.sheet.sheet_footer(mut v, "footer", |mut v| {
+                blood_ui.components.button.button(
+                    mut v,
+                    "cancel",
+                    "Cancel",
+                    blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.SetSheetDemo(.None),
+                )
+                blood_ui.components.button.button(
+                    mut v,
+                    "done",
+                    "Done",
+                    blood_ui.components.button.ButtonProps { variant: .Default, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.SetSheetDemo(.None),
+                )
+            })
+        },
+    )
+}

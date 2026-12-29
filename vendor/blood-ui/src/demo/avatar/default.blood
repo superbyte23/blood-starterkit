@@ -1,0 +1,17 @@
+/// Default interactive demo for `avatar`.
+namespace blood_ui.demo.avatar
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "avatar_default_card", "Sizes & fallback", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.row("avatars", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 14.0 }, |mut v| {
+            blood_ui.components.avatar.avatar(mut v, "sm", "DN", .Sm, theme)
+            blood_ui.components.avatar.avatar(mut v, "md", "BU", .Md, theme)
+            blood_ui.components.avatar.avatar(mut v, "lg", "BL", .Lg, theme)
+            blood_ui.components.avatar.avatar_icon(mut v, "ic", .Sparkles, .Md, theme)
+        })
+    })
+}

@@ -1,0 +1,227 @@
+/// shadcn/ui-style Sheet (slide-over drawer) anchored to any edge of the viewport,
+/// with smooth critically damped spring slide animation on open and close.
+namespace blood_ui.components.sheet
+
+/// Viewport edge a sheet panel attaches to.
+@derive(Eq, Show, Copy)
+pub enum SheetSide {
+    Left
+    Right
+    Top
+    Bottom
+}
+
+/// Configuration for a sheet overlay.
+@derive(Copy, Eq)
+pub struct SheetProps {
+    pub open: bool = false
+    pub side: SheetSide = .Right
+    pub width: f32 = DEFAULT_WIDTH
+    pub height: f32 = DEFAULT_HEIGHT
+    pub pad: f32 = PANEL_PAD
+    pub show_close_button: bool = true
+    pub dismiss_on_escape: bool = true
+    pub dismiss_on_outside: bool = true
+}
+
+/// Samples critically damped slide progress `0.0..=1.0` for `open`.
+pub fn slide_progress<Msg>(mut v: ui.View<Msg>, name: str, open: bool) -> f32 {
+    let target: f32 = if open { 1.0 } else { 0.0 }
+    let tok = motion.Token {
+        enter: motion.Spring { duration: SLIDE_OPEN_S, bounce: 0.0 }
+        exit: motion.Spring { duration: SLIDE_CLOSE_S, bounce: 0.0 }
+    }
+    std.f32.clamp(v.spring(name, target, tok), 0.0, 1.0)
+}
+
+priv fn emit_panel_body<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    props: SheetProps,
+    theme: blood_ui.styles.theme.Theme,
+    move on_close: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let inner_st = v.style(ui.Style {
+        pad: blood_ui.styles.spacing.p(props.pad)
+    })
+    v.describe_dialog()
+    if props.open && props.dismiss_on_escape {
+        v.key(.Escape, ui.Mods {}, on_close.clone())
+    }
+    let sg = v.open_stack("panel_stack", ui.Box { w: .Fill, h: .Fill, style: inner_st })
+    defer { v.end(move sg) }
+    let bg = v.open_col("body", ui.Box { w: .Fill, h: .Fill, gap: PANEL_GAP })
+    body(mut v)
+    v.end(move bg)
+    if props.show_close_button {
+        let cr = v.open_row("close_row", ui.Box { w: .Fill, h: .Hug, align: .Start, justify: .End })
+        blood_ui.components.button.icon_button(
+            mut v,
+            "close",
+            "Close",
+            .X,
+            blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+            theme,
+            on_close.clone(),
+        )
+        v.end(move cr)
+    } else {
+        let _ = move on_close
+    }
+}
+
+/// Emits a themed full-viewport sheet overlay anchored to `props.side` with smooth slide motion.
+///
+/// Mount at the root of the app view inside a `stack` so the scrim covers the entire viewport
+/// and blocks background input while open. Unmounts completely once the close slide finishes.
+pub fn sheet<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    props: SheetProps,
+    theme: blood_ui.styles.theme.Theme,
+    move on_close: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let progress = slide_progress(mut v, "${key}_slide", props.open)
+    if !props.open && progress <= 0.002 {
+        let _ = move on_close
+        return
+    }
+    let p = palette(theme)
+    let vw = v.width()
+    let vh = v.height()
+    let pw = match props.side {
+        SheetSide.Left => panel_width(props.width, vw)
+        SheetSide.Right => panel_width(props.width, vw)
+        SheetSide.Top => vw
+        SheetSide.Bottom => vw
+    }
+    let ph = match props.side {
+        SheetSide.Left => vh
+        SheetSide.Right => vh
+        SheetSide.Top => panel_height(props.height, vh)
+        SheetSide.Bottom => panel_height(props.height, vh)
+    }
+    let base_alpha = p.scrim.a
+    let root_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: props.open
+        clip_children: true
+        bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, base_alpha * progress))
+    })
+    let backdrop_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        pad: ui.Insets.zero()
+    })
+    let pos_st = v.style(ui.Style {
+        clip_children: true
+        pad: slide_insets(props.side, vw, vh, pw, ph, progress)
+    })
+    let clip_st = v.style(ui.Style {
+        clip_children: true
+    })
+    let p_st = v.style(panel_style(p, props.side))
+    let edge_st = v.style(ui.Style {
+        bg: .Some(p.border)
+    })
+    v.stack(key, ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: vh }, style: root_st }, |mut v| {
+        v.rect("backdrop", ui.Box { w: .Fill, h: .Fill, style: backdrop_st })
+        if props.open && props.dismiss_on_outside {
+            v.on_click(on_close.clone())
+        }
+        v.decorative()
+        v.col("pos", ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: vh }, style: pos_st }, |mut v| {
+            match props.side {
+                SheetSide.Left => {
+                    let cl = v.open_row("clip", ui.Box { w: .Fixed { pt: (pw * progress).max(0.0) }, h: .Fixed { pt: ph }, justify: .End, style: clip_st })
+                    defer { v.end(move cl) }
+                    let pg = v.open_row("panel", ui.Box { w: .Fixed { pt: pw }, h: .Fixed { pt: ph }, gap: 0.0, style: p_st })
+                    defer { v.end(move pg) }
+                    let cg = v.open_col("content", ui.Box { w: .Fill, h: .Fill, gap: 0.0 })
+                    emit_panel_body(mut v, props, theme, on_close.clone(), body)
+                    v.end(move cg)
+                    v.rect("edge", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: edge_st })
+                }
+                SheetSide.Right => {
+                    let pg = v.open_row("panel", ui.Box { w: .Fixed { pt: pw }, h: .Fixed { pt: ph }, gap: 0.0, style: p_st })
+                    defer { v.end(move pg) }
+                    v.rect("edge", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: edge_st })
+                    let cg = v.open_col("content", ui.Box { w: .Fill, h: .Fill, gap: 0.0 })
+                    emit_panel_body(mut v, props, theme, on_close.clone(), body)
+                    v.end(move cg)
+                }
+                SheetSide.Top => {
+                    let cl = v.open_col("clip", ui.Box { w: .Fixed { pt: pw }, h: .Fixed { pt: (ph * progress).max(0.0) }, justify: .End, style: clip_st })
+                    defer { v.end(move cl) }
+                    let pg = v.open_col("panel", ui.Box { w: .Fixed { pt: pw }, h: .Fixed { pt: ph }, gap: 0.0, style: p_st })
+                    defer { v.end(move pg) }
+                    let cg = v.open_col("content", ui.Box { w: .Fill, h: .Fill, gap: 0.0 })
+                    emit_panel_body(mut v, props, theme, on_close.clone(), body)
+                    v.end(move cg)
+                    v.rect("edge", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: edge_st })
+                }
+                SheetSide.Bottom => {
+                    let pg = v.open_col("panel", ui.Box { w: .Fixed { pt: pw }, h: .Fixed { pt: ph }, gap: 0.0, style: p_st })
+                    defer { v.end(move pg) }
+                    v.rect("edge", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: edge_st })
+                    let cg = v.open_col("content", ui.Box { w: .Fill, h: .Fill, gap: 0.0 })
+                    emit_panel_body(mut v, props, theme, on_close.clone(), body)
+                    v.end(move cg)
+                }
+            }
+        })
+    })
+}
+
+/// Emits a sheet header containing a semibold title (with clearance for the close icon)
+/// and an optional muted description (pass `""` to omit).
+pub fn sheet_header<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    description: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let g = v.open_col(key, ui.Box { w: .Fill, h: .Hug, gap: HEADER_GAP })
+    defer { v.end(move g) }
+    sheet_title(mut v, "title", title, theme)
+    if description != "" {
+        sheet_description(mut v, "description", description, theme)
+    }
+}
+
+/// Emits a semibold sheet title with right-side clearance for the optional top-right close icon.
+pub fn sheet_title<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let st = v.style(ui.Style {
+        pad: blood_ui.styles.spacing.sides(0.0, CLOSE_CLEARANCE, 0.0, 0.0)
+        ..title_style(theme)
+    })
+    v.text_box(key, title, .Fill, .Hug, st)
+}
+
+/// Emits a muted sheet description.
+pub fn sheet_description<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    description: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let st = v.style(description_style(theme))
+    v.text_box(key, description, .Fill, .Hug, st)
+}
+
+/// Emits a trailing-aligned footer row for sheet action buttons.
+pub fn sheet_footer<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let g = v.open_row(key, ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .End, gap: FOOTER_GAP })
+    defer { v.end(move g) }
+    body(mut v)
+}

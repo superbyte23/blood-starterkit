@@ -1,0 +1,17 @@
+/// Button demo: Secondary variant.
+namespace blood_ui.demo.button
+
+pub fn secondary_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "btn_secondary_card", "Secondary", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.button.button_with_icon(
+            mut v,
+            "btn_secondary",
+            "Secondary",
+            .Layers,
+            false,
+            blood_ui.components.button.ButtonProps { variant: .Secondary, size: .Md },
+            theme,
+            blood_ui.main.Msg.ButtonClick(1u64),
+        )
+    })
+}

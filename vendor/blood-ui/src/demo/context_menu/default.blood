@@ -1,0 +1,37 @@
+/// Default interactive demo for `context_menu`.
+namespace blood_ui.demo.context_menu
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "context_menu_default_card", "Action region", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 360.0 }, |mut v| {
+            blood_ui.components.context_menu.context_menu_trigger(
+                mut v, "ctx", "Right-click to open menu", theme,
+                blood_ui.main.Msg.ToggleContextMenu,
+                |r| blood_ui.main.Msg.ToggleContextMenuAt(blood_ui.main.AnchorRect.from_rect(r)),
+            )
+        })
+    })
+}
+
+/// Root-mounted floating overlay for the context menu demo (zero layout shift).
+pub fn demo_overlay(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    point: ui.Rect,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.context_menu.context_menu_overlay(
+        mut v, "context_menu_demo_overlay", open, point, theme,
+        blood_ui.main.Msg.SetContextMenuOpen(false),
+        |mut v| {
+            blood_ui.components.dropdown_menu.dropdown_menu_item(mut v, "back", "Back", "[", false, theme, blood_ui.main.Msg.SetContextMenuOpen(false))
+            blood_ui.components.dropdown_menu.dropdown_menu_item(mut v, "reload", "Reload", "R", false, theme, blood_ui.main.Msg.SetContextMenuOpen(false))
+            blood_ui.components.dropdown_menu.dropdown_menu_separator(mut v, "sep", theme)
+            blood_ui.components.dropdown_menu.dropdown_menu_item(mut v, "del", "Delete", "", true, theme, blood_ui.main.Msg.SetContextMenuOpen(false))
+        },
+    )
+}

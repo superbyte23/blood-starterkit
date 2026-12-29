@@ -1,0 +1,733 @@
+/// Shared documentation shell, sidebar, code blocks, API rows, and page frames.
+namespace blood_ui.pages.docs
+
+priv const SIDEBAR_W: f32 = 184.0
+priv const SIDEBAR_GAP: f32 = 60.0
+priv const SIDEBAR_GAP_WIDE: f32 = 72.0
+priv const MONO_FACE: u8 = ui.FACE_MONO
+
+// Strictly ascending docs type scale (points):
+// meta/code (12.5) < body (13.5) < lead (15.0) < topic (16.5) < section (20.0) < page title (26.0 / 32.0)
+priv const CODE_PT: f32 = 12.5
+priv const DOC_META_PT: f32 = 12.5
+priv const DOC_BODY_PT: f32 = 13.5
+priv const DOC_LEAD_PT: f32 = 15.0
+pub const DOC_TOPIC_PT: f32 = 16.5
+priv const DOC_SECTION_PT: f32 = 20.0
+priv const DOC_TITLE_PT: f32 = 32.0
+priv const DOC_TITLE_COMPACT_PT: f32 = 26.0
+
+priv fn text_st(mut v: ui.View<blood_ui.main.Msg>, font: ui.Font, color: ui.Color) -> ui.StyleId {
+    v.style(blood_ui.styles.box.text(font, color))
+}
+
+priv fn sidebar_link(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    label: str,
+    active: bool,
+    theme: blood_ui.styles.theme.Theme,
+    route: blood_ui.pages.routes.Route,
+) {
+    let id = v.scope_id().child(key)
+    let bg = if active { theme.secondary } else { ui.Color.clear() }
+    let fg = theme.foreground
+    let font = if active {
+        blood_ui.styles.typography.medium_aligned(13.5, .Left)
+    } else {
+        ui.Font.aligned(13.5, ui.FACE_REGULAR, .Left)
+    }
+    let st = v.style(ui.Style {
+        font
+        bg: .Some(bg)
+        hover_bg: .Some(theme.accent)
+        pressed_bg: .Some(theme.secondary)
+        color: .Some(fg)
+        radius: blood_ui.styles.radius.MD
+        pad: blood_ui.styles.spacing.pxy(blood_ui.styles.spacing.S3, 5.0)
+        focus_for: id
+    })
+    v.button_box(key, label, .Fill, .Fixed { pt: 30.0 }, st, blood_ui.main.Msg.Navigate(route))
+}
+
+priv fn query_matches(query: str, title: str, slug: str, summary: str, group: str) -> bool {
+    let needle = std.text.lower(query.trim())
+    needle.is_empty()
+        || std.text.contains(std.text.lower(title), needle)
+        || std.text.contains(std.text.lower(slug), needle)
+        || std.text.contains(std.text.lower(summary), needle)
+        || std.text.contains(std.text.lower(group), needle)
+}
+
+priv fn search_result_row(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    title: str,
+    route: blood_ui.pages.routes.Route,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let id = v.scope_id().child(key)
+    let row_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(theme.accent)
+        pressed_bg: .Some(theme.secondary)
+        radius: blood_ui.styles.radius.MD
+        corners: .Rounded
+        pad: blood_ui.styles.spacing.pxy(12.0, 9.0)
+        focus_for: id
+    })
+    let title_st = text_st(mut v, blood_ui.styles.typography.medium(13.5), theme.foreground)
+    v.stack(key, ui.Box { w: .Fill, h: .Hug }, |mut v| {
+        let action_st = v.style(ui.Style {
+            font: ui.Font.sized(0.0, 0u8)
+            bg: .Some(ui.Color.clear())
+            hover_bg: .Some(theme.accent)
+            pressed_bg: .Some(theme.secondary)
+            color: .Some(ui.Color.clear())
+            radius: blood_ui.styles.radius.MD
+            corners: .Rounded
+            pad: ui.Insets.zero()
+            focus_for: id
+        })
+        v.button_box("action", title, .Fill, .Fill, action_st, blood_ui.main.Msg.SelectSearchRoute(route))
+        v.row("content", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 12.0, style: row_st }, |mut v| {
+            v.decorative()
+            v.text_box("title", title, .Fill, .Hug, title_st)
+            blood_ui.components.icon.icon(mut v, "arrow", .ArrowRight, 14.0, theme.muted_foreground)
+        })
+    })
+}
+
+/// Command-palette style dialog listing every left-sidebar page for direct search navigation.
+pub fn search_dialog(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    query: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    if !open { return }
+    let vw = v.width()
+    let vh = v.height()
+    let panel_w = (vw - 32.0).min(520.0).max(280.0)
+    let panel_h = (vh - 120.0).min(460.0).max(240.0)
+    let left_pad = ((vw - panel_w) * 0.5).max(16.0)
+    let top_pad = ((vh - panel_h) * 0.35).max(40.0)
+    let scrim_alpha: f32 = match theme.mode {
+        blood_ui.styles.theme.Mode.Dark => 0.72
+        blood_ui.styles.theme.Mode.Light => 0.42
+    }
+    let root_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: true
+        bg: .Some(ui.Color.from_rgb(0x09090bu32, scrim_alpha))
+    })
+    let backdrop_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        pad: ui.Insets.zero()
+    })
+    let pos_st = v.style(ui.Style {
+        pad: ui.Insets { left: left_pad, top: top_pad, right: 16.0, bottom: 16.0 }
+    })
+    let panel_st = v.style(ui.Style {
+        blocks_input: true
+        ..blood_ui.styles.box.surface(
+            theme.popover,
+            theme.border,
+            1.0,
+            blood_ui.styles.radius.XL,
+            .Rounded,
+            ui.Insets.zero(),
+        )
+    })
+    let header_st = v.style(ui.Style {
+        pad: blood_ui.styles.spacing.pxy(14.0, 10.0)
+    })
+    let input_st = v.style(ui.Style {
+        font: ui.Font.sized(14.0, ui.FACE_REGULAR)
+        bg: .Some(ui.Color.clear())
+        border: .Some(ui.Color.clear())
+        border_w: 0.0
+        color: .Some(theme.popover_foreground)
+        radius: blood_ui.styles.radius.MD
+        pad: blood_ui.styles.spacing.pxy(8.0, 6.0)
+    })
+    let results_pad_st = v.style(ui.Style {
+        pad: blood_ui.styles.spacing.pxy(8.0, 10.0)
+    })
+    let group_st = text_st(mut v, blood_ui.styles.typography.semibold(11.0), theme.muted_foreground)
+    let group_pad_st = v.style(ui.Style {
+        pad: blood_ui.styles.spacing.sides(6.0, 12.0, 4.0, 12.0)
+    })
+    let empty_st = text_st(mut v, blood_ui.styles.typography.regular(13.0), theme.muted_foreground)
+
+    let show_intro = query_matches(query, "Introduction", "docs", "Overview, quick start, and component index.", "Getting Started")
+    let ds_hits = 0u64
+    for p in blood_ui.pages.routes.all_design_system() {
+        if query_matches(query, p.title(), p.slug(), p.summary(), "Foundations") {
+            ds_hits += 1u64
+        }
+    }
+    let comp_hits = 0u64
+    for c in blood_ui.pages.routes.all_components() {
+        if query_matches(query, c.title(), c.slug(), c.summary(), "Components") {
+            comp_hits += 1u64
+        }
+    }
+
+    v.stack("search_dialog", ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: vh }, style: root_st }, |mut v| {
+        v.rect("backdrop", ui.Box { w: .Fill, h: .Fill, style: backdrop_st })
+        v.on_click(blood_ui.main.Msg.SetSearchOpen(false))
+        v.decorative()
+        v.col("pos", ui.Box { w: .Hug, h: .Hug, style: pos_st }, |mut v| {
+            let pg = v.open_col("panel", ui.Box { w: .Fixed { pt: panel_w }, h: .Fixed { pt: panel_h }, gap: 0.0, style: panel_st })
+            defer { v.end(move pg) }
+            v.describe_dialog()
+            v.key(.Escape, ui.Mods {}, blood_ui.main.Msg.SetSearchOpen(false))
+            v.row("search_header", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 6.0, style: header_st }, |mut v| {
+                blood_ui.components.icon.icon(mut v, "icon", .Search, 16.0, theme.muted_foreground)
+                v.field(
+                    "search_input",
+                    "Search pages...",
+                    query,
+                    ui.FieldSpec { w: .Fill, h: .Fixed { pt: 36.0 }, style: input_st },
+                    |move value| blood_ui.main.Msg.SearchComponents(value),
+                )
+                blood_ui.components.button.icon_button(
+                    mut v,
+                    "close",
+                    "Close search",
+                    .X,
+                    blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.SetSearchOpen(false),
+                )
+            })
+            blood_ui.components.divider.divider(mut v, "header_rule", theme)
+            v.scroll("results_scroll", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                v.col("results", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: results_pad_st }, |mut v| {
+                    if show_intro {
+                        v.col("grp_gs", ui.Box { w: .Fill, h: .Hug, style: group_pad_st }, |mut v| {
+                            v.text("label", "GETTING STARTED", group_st)
+                        })
+                        search_result_row(
+                            mut v,
+                            "res_intro",
+                            "Introduction",
+                            .Docs,
+                            theme,
+                        )
+                    }
+                    if ds_hits > 0u64 {
+                        v.col("grp_ds", ui.Box { w: .Fill, h: .Hug, style: group_pad_st }, |mut v| {
+                            v.text("label", "FOUNDATIONS", group_st)
+                        })
+                        for p in blood_ui.pages.routes.all_design_system() {
+                            if query_matches(query, p.title(), p.slug(), p.summary(), "Foundations") {
+                                search_result_row(
+                                    mut v,
+                                    "res_ds_${p.slug()}",
+                                    p.title(),
+                                    .DesignSystem(p),
+                                    theme,
+                                )
+                            }
+                        }
+                    }
+                    if comp_hits > 0u64 {
+                        v.col("grp_comps", ui.Box { w: .Fill, h: .Hug, style: group_pad_st }, |mut v| {
+                            v.text("label", "COMPONENTS", group_st)
+                        })
+                        for c in blood_ui.pages.routes.all_components() {
+                            if query_matches(query, c.title(), c.slug(), c.summary(), "Components") {
+                                search_result_row(
+                                    mut v,
+                                    "res_${c.slug()}",
+                                    c.title(),
+                                    .Component(c),
+                                    theme,
+                                )
+                            }
+                        }
+                    }
+                    if !show_intro && ds_hits == 0u64 && comp_hits == 0u64 {
+                        v.col("empty", ui.Box { w: .Fill, h: .Hug, align: .Center, style: results_pad_st }, |mut v| {
+                            v.text("msg", "No pages match.", empty_st)
+                        })
+                    }
+                })
+            })
+        })
+    })
+}
+
+priv fn sidebar(
+    mut v: ui.View<blood_ui.main.Msg>,
+    active_route: blood_ui.pages.routes.Route,
+    width: ui.Sizing,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let group_base = blood_ui.styles.box.text(
+        blood_ui.styles.typography.semibold(12.0),
+        theme.muted_foreground,
+    )
+    let group_st = v.style(ui.Style {
+        pad: blood_ui.styles.spacing.sides(0.0, 0.0, 0.0, 12.0)
+        ..group_base
+    })
+    v.col("sidebar", ui.Box { w: width, h: .Hug, gap: 3.0 }, |mut v| {
+        v.text("getting_started_label", "Getting Started", group_st)
+        v.spacer("gs_gap", .Fill, .Fixed { pt: 2.0 })
+        sidebar_link(mut v, "link_intro", "Introduction", active_route is .Docs, theme, .Docs)
+        v.spacer("ds_group_gap", .Fill, .Fixed { pt: 20.0 })
+        v.text("ds_label", "Foundations", group_st)
+        v.spacer("ds_gap", .Fill, .Fixed { pt: 2.0 })
+        for p in blood_ui.pages.routes.all_design_system() {
+            let is_active = match active_route {
+                blood_ui.pages.routes.Route.DesignSystem(cur) => cur == p
+                _ => false
+            }
+            sidebar_link(mut v, "link_ds_${p.slug()}", p.title(), is_active, theme, .DesignSystem(p))
+        }
+        v.spacer("group_gap", .Fill, .Fixed { pt: 20.0 })
+        v.text("components_label", "Components", group_st)
+        v.spacer("comp_gap", .Fill, .Fixed { pt: 2.0 })
+        for c in blood_ui.pages.routes.all_components() {
+            let is_active = match active_route {
+                blood_ui.pages.routes.Route.Component(cur) => cur == c
+                _ => false
+            }
+            sidebar_link(mut v, "link_${c.slug()}", c.title(), is_active, theme, .Component(c))
+        }
+    })
+}
+
+/// Responsive slide-over Sheet wrapping the full docs sidebar navigation.
+pub fn sidebar_sheet(
+    mut v: ui.View<blood_ui.main.Msg>,
+    open: bool,
+    active_route: blood_ui.pages.routes.Route,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let props = blood_ui.components.sheet.SheetProps {
+        open
+        side: .Left
+        width: 268.0
+        pad: 20.0
+        show_close_button: true
+        dismiss_on_escape: true
+        dismiss_on_outside: true
+    }
+    blood_ui.components.sheet.sheet(
+        mut v,
+        "sidebar_sheet",
+        props,
+        theme,
+        blood_ui.main.Msg.SetSidebarOpen(false),
+        |mut v| {
+            let title_st = text_st(mut v, blood_ui.styles.typography.semibold(15.0), theme.foreground)
+            v.row("sheet_header", ui.Box { w: .Fill, h: .Fixed { pt: 32.0 }, align: .Center }, |mut v| {
+                v.text("title", "Navigation", title_st)
+            })
+            v.scroll("sheet_sidebar_scroll", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                sidebar(mut v, active_route, .Fill, theme)
+            })
+        },
+    )
+}
+
+priv fn code_block(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    lines: [str],
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let box_st = v.style(blood_ui.styles.box.surface(
+        theme.muted,
+        theme.border,
+        1.0,
+        blood_ui.styles.radius.LG,
+        .Rounded,
+        blood_ui.styles.spacing.pxy(blood_ui.styles.spacing.S4, blood_ui.styles.spacing.S3_5),
+    ))
+    let line_st = text_st(mut v, ui.Font.sized(CODE_PT, MONO_FACE), theme.foreground)
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 5.0, style: box_st }, |mut v| {
+        let idx = 0u64
+        for line in lines {
+            v.text_box("ln_${idx}", line, .Fill, .Hug, line_st)
+            idx += 1u64
+        }
+    })
+}
+
+priv fn api_row(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    name: str,
+    detail: str,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+) {
+    let name_st = text_st(mut v, ui.Font.sized(CODE_PT, MONO_FACE), theme.foreground)
+    let detail_st = text_st(mut v, blood_ui.styles.typography.regular(DOC_BODY_PT), theme.muted_foreground)
+    let name_w: f32 = if compact { 112.0 } else { 196.0 }
+    let row_st = v.style(ui.Style {
+        pad: blood_ui.styles.spacing.pxy(12.0, 9.0)
+    })
+    let rule_st = v.style(ui.Style { bg: .Some(theme.border) })
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 0.0 }, |mut v| {
+        v.row("cells", ui.Box { w: .Fill, h: .Hug, align: .Start, gap: 12.0, style: row_st }, |mut v| {
+            v.text_box("name", name, .Fixed { pt: name_w }, .Hug, name_st)
+            v.text_box("detail", detail, .Fill, .Hug, detail_st)
+        })
+        v.rect("rule", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: rule_st })
+    })
+}
+
+priv fn api_table_header(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+) {
+    let name_w: f32 = if compact { 112.0 } else { 196.0 }
+    let header_st = v.style(ui.Style {
+        bg: .Some(theme.secondary)
+        pad: blood_ui.styles.spacing.pxy(12.0, 9.0)
+    })
+    let label_st = text_st(mut v, blood_ui.styles.typography.semibold(DOC_META_PT), theme.foreground)
+    let rule_st = v.style(ui.Style { bg: .Some(theme.border) })
+    v.col("table_header", ui.Box { w: .Fill, h: .Hug, gap: 0.0 }, |mut v| {
+        v.row("cells", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 12.0, style: header_st }, |mut v| {
+            v.text_box("name", "NAME", .Fixed { pt: name_w }, .Hug, label_st)
+            v.text_box("detail", "DESCRIPTION", .Fill, .Hug, label_st)
+        })
+        v.rect("rule", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: rule_st })
+    })
+}
+
+priv fn ds_index_card(
+    mut v: ui.View<blood_ui.main.Msg>,
+    p: blood_ui.pages.routes.DesignSystemPage,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.card.card(mut v, "ds_${p.slug()}", theme, |mut v| {
+        v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 8.0 }, |mut v| {
+            let title_st = text_st(mut v, blood_ui.styles.typography.semibold(DOC_TOPIC_PT), theme.card_foreground)
+            v.text("title", p.title(), title_st)
+            blood_ui.components.badge.badge(mut v, "tag", p.slug(), .Secondary, theme)
+        })
+        let desc_st = text_st(mut v, blood_ui.styles.typography.regular(13.0), theme.muted_foreground)
+        v.text_box("desc", p.summary(), .Fill, .Hug, desc_st)
+        v.row("foot", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 8.0 }, |mut v| {
+            let path_st = text_st(mut v, ui.Font.sized(11.5, MONO_FACE), theme.muted_foreground)
+            v.text("path", p.source_path(), path_st)
+            blood_ui.components.button.button_with_icon(
+                mut v,
+                "open",
+                "Open",
+                .ArrowRight,
+                true,
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                blood_ui.main.Msg.Navigate(.DesignSystem(p)),
+            )
+        })
+    })
+}
+
+priv fn index_card(
+    mut v: ui.View<blood_ui.main.Msg>,
+    c: blood_ui.pages.routes.DocComponent,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    blood_ui.components.card.card(mut v, "idx_${c.slug()}", theme, |mut v| {
+        v.row("top", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 8.0 }, |mut v| {
+            let title_st = text_st(mut v, blood_ui.styles.typography.semibold(DOC_TOPIC_PT), theme.card_foreground)
+            v.text("title", c.title(), title_st)
+            blood_ui.components.badge.badge(mut v, "tag", c.slug(), .Secondary, theme)
+        })
+        let desc_st = text_st(mut v, blood_ui.styles.typography.regular(13.0), theme.muted_foreground)
+        v.text_box("desc", c.summary(), .Fill, .Hug, desc_st)
+        v.row("foot", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 8.0 }, |mut v| {
+            let path_st = text_st(mut v, ui.Font.sized(11.5, MONO_FACE), theme.muted_foreground)
+            v.text("path", c.source_path(), path_st)
+            blood_ui.components.button.button_with_icon(
+                mut v,
+                "open",
+                "Open",
+                .ArrowRight,
+                true,
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                blood_ui.main.Msg.Navigate(.Component(c)),
+            )
+        })
+    })
+}
+
+/// Shared frame used by every `/docs/design-system/{slug}` page file.
+priv fn design_system_page_frame(
+    mut v: ui.View<blood_ui.main.Msg>,
+    p: blood_ui.pages.routes.DesignSystemPage,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    render_preview: |mut ui.View<blood_ui.main.Msg>| -> (),
+    render_usage: |mut ui.View<blood_ui.main.Msg>| -> (),
+    render_api: |mut ui.View<blood_ui.main.Msg>| -> (),
+) {
+    let title_st = text_st(mut v, blood_ui.styles.typography.bold(if compact { DOC_TITLE_COMPACT_PT } else { DOC_TITLE_PT }), theme.foreground)
+    let lead_st = text_st(mut v, blood_ui.styles.typography.regular(DOC_LEAD_PT), theme.muted_foreground)
+    let h2_st = text_st(mut v, blood_ui.styles.typography.semibold(DOC_SECTION_PT), theme.foreground)
+
+    v.col("ds_header", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }, |mut v| {
+        v.text_box("title", p.title(), .Fill, .Hug, title_st)
+        v.text_box("summary", p.summary(), .Fill, .Hug, lead_st)
+    })
+
+    v.col("preview_section", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }, |mut v| {
+        render_preview(mut v)
+    })
+
+    let meta_st = text_st(mut v, blood_ui.styles.typography.regular(DOC_META_PT), theme.muted_foreground)
+
+    v.col("usage_section", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }, |mut v| {
+        v.col("usage_header", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+            v.text("h_usage", "Usage", h2_st)
+            v.text_box("usage_meta", "${p.module_path()} · ${p.source_path()}", .Fill, .Hug, meta_st)
+        })
+        render_usage(mut v)
+    })
+
+    v.col("api_section", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, |mut v| {
+        v.col("api_header", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+            v.text("h_api", "API & Tokens", h2_st)
+            v.text_box("api_meta", "Defined in ${p.source_path()}", .Fill, .Hug, meta_st)
+        })
+        let table_base = blood_ui.styles.box.surface(
+            theme.background,
+            theme.border,
+            1.0,
+            blood_ui.styles.radius.MD,
+            .Rounded,
+            ui.Insets.unset(),
+        )
+        let table_st = v.style(ui.Style { clip_children: true, ..table_base })
+        v.col("api_list", ui.Box { w: .Fill, h: .Hug, gap: 0.0, style: table_st }, |mut v| {
+            api_table_header(mut v, theme, compact)
+            render_api(mut v)
+        })
+    })
+
+    let prev = p.prev()
+    let next = p.next()
+    v.row("pager", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 12.0 }, |mut v| {
+        blood_ui.components.button.button_with_icon(
+            mut v,
+            "prev_page",
+            prev.label(),
+            .ArrowLeft,
+            false,
+            blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+            theme,
+            blood_ui.main.Msg.Navigate(prev),
+        )
+        blood_ui.components.button.button_with_icon(
+            mut v,
+            "next_page",
+            next.label(),
+            .ArrowRight,
+            true,
+            blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+            theme,
+            blood_ui.main.Msg.Navigate(next),
+        )
+    })
+}
+
+/// Shared frame used by every `/docs/components/{slug}` page file.
+priv fn component_page_frame(
+    mut v: ui.View<blood_ui.main.Msg>,
+    c: blood_ui.pages.routes.DocComponent,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copied: bool,
+    render_preview: |mut ui.View<blood_ui.main.Msg>| -> (),
+    render_usage: |mut ui.View<blood_ui.main.Msg>| -> (),
+    render_api: |mut ui.View<blood_ui.main.Msg>| -> (),
+) {
+    let title_st = text_st(mut v, blood_ui.styles.typography.bold(if compact { DOC_TITLE_COMPACT_PT } else { DOC_TITLE_PT }), theme.foreground)
+    let lead_st = text_st(mut v, blood_ui.styles.typography.regular(DOC_LEAD_PT), theme.muted_foreground)
+    let h2_st = text_st(mut v, blood_ui.styles.typography.semibold(DOC_SECTION_PT), theme.foreground)
+    let copy_label = if copied { "Copied" } else { "Use in project" }
+    let copy_icon: blood_ui.components.icon.LucideIcon = if copied { .Check } else { .Copy }
+
+    v.col("comp_header", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }, |mut v| {
+        v.row("title_row", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 12.0 }, |mut v| {
+            v.text("title", c.title(), title_st)
+            blood_ui.components.button.button_with_icon(
+                mut v,
+                "use_in_project",
+                copy_label,
+                copy_icon,
+                false,
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                blood_ui.main.Msg.CopyPrompt(c),
+            )
+        })
+        v.text_box("summary", c.summary(), .Fill, .Hug, lead_st)
+    })
+
+    v.col("preview_section", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }, |mut v| {
+        render_preview(mut v)
+    })
+
+    let meta_st = text_st(mut v, blood_ui.styles.typography.regular(DOC_META_PT), theme.muted_foreground)
+
+    v.col("usage_section", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }, |mut v| {
+        v.col("usage_header", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+            v.text("h_usage", "Usage", h2_st)
+            v.text_box("usage_meta", "${c.module_path()} · Copy from ${c.source_path()}", .Fill, .Hug, meta_st)
+        })
+        render_usage(mut v)
+    })
+
+    v.col("api_section", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, |mut v| {
+        v.col("api_header", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+            v.text("h_api", "API & Styles", h2_st)
+            v.text_box("api_meta", "Defined in ${c.source_path()}styles.blood", .Fill, .Hug, meta_st)
+        })
+        let table_base = blood_ui.styles.box.surface(
+            theme.background,
+            theme.border,
+            1.0,
+            blood_ui.styles.radius.MD,
+            .Rounded,
+            ui.Insets.unset(),
+        )
+        let table_st = v.style(ui.Style { clip_children: true, ..table_base })
+        v.col("api_list", ui.Box { w: .Fill, h: .Hug, gap: 0.0, style: table_st }, |mut v| {
+            api_table_header(mut v, theme, compact)
+            render_api(mut v)
+        })
+    })
+
+    let prev = c.prev()
+    v.row("pager", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 12.0 }, |mut v| {
+        blood_ui.components.button.button_with_icon(
+            mut v,
+            "prev_page",
+            prev.label(),
+            .ArrowLeft,
+            false,
+            blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+            theme,
+            blood_ui.main.Msg.Navigate(prev),
+        )
+        match c.next() {
+            .Some(next_comp) => {
+                blood_ui.components.button.button_with_icon(
+                    mut v,
+                    "next_page",
+                    next_comp.title(),
+                    .ArrowRight,
+                    true,
+                    blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.Navigate(.Component(next_comp)),
+                )
+            }
+            .None => {
+                blood_ui.components.button.button(
+                    mut v,
+                    "next_home",
+                    "Showcase",
+                    blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+                    theme,
+                    blood_ui.main.Msg.Navigate(.Home),
+                )
+            }
+        }
+    })
+}
+
+/// Renders a 1pt vertical border that fades smoothly out toward both the top and bottom edges.
+priv fn sidebar_gradient_rule(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let avail_h = (v.height() - 60.0).max(160.0)
+    let steps = 28u64
+    let fade_h = avail_h * 0.40
+    let step_h = fade_h / steps.to_f32()
+    v.col("sidebar_rule", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, gap: 0.0 }, |mut v| {
+        let i = 0u64
+        while i < steps {
+            let t = i.to_f32() / steps.to_f32()
+            let alpha = t * t
+            let st = v.style(ui.Style { bg: .Some(ui.Color.over_srgb(theme.background, theme.border, alpha)) })
+            v.rect("top_${i}", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fixed { pt: step_h }, style: st })
+            i += 1u64
+        }
+        let mid_st = v.style(ui.Style { bg: .Some(theme.border) })
+        v.rect("mid", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: mid_st })
+        let j = 0u64
+        while j < steps {
+            let t = (steps - 1u64 - j).to_f32() / steps.to_f32()
+            let alpha = t * t
+            let st = v.style(ui.Style { bg: .Some(ui.Color.over_srgb(theme.background, theme.border, alpha)) })
+            v.rect("bot_${j}", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fixed { pt: step_h }, style: st })
+            j += 1u64
+        }
+    })
+}
+
+/// Approximate pinned top bar + rule height (`14 + 32 + 14 + 1`) so short docs pages fill the viewport.
+priv const TOPBAR_H_PT: f32 = 61.0
+
+/// Renders the docs shell with a sticky left sidebar on desktop and an independently scrolling body.
+pub fn docs_shell(
+    mut v: ui.View<blood_ui.main.Msg>,
+    active_route: blood_ui.pages.routes.Route,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    pad_x: f32,
+    body: |mut ui.View<blood_ui.main.Msg>| -> (),
+) {
+    let min_body_h = (v.height() - TOPBAR_H_PT).max(0.0)
+    if compact {
+        let content_st = v.style(ui.Style {
+            pad: ui.Insets { left: pad_x, top: 20.0, right: pad_x, bottom: 20.0 }
+        })
+        v.scroll("page", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+            v.col("content", ui.Box { w: .Fill, h: .Hug, min_h: min_body_h, style: content_st }, |mut v| {
+                v.col("docs_body", ui.Box { w: .Fill, h: .Fill, gap: 34.0 }, |mut v| {
+                    body(mut v)
+                })
+            })
+        })
+    } else {
+        let side_gap = if v.width() >= 1280.0 { SIDEBAR_GAP_WIDE } else { SIDEBAR_GAP }
+        let frame_st = v.style(ui.Style {
+            pad: ui.Insets { left: pad_x, top: 0.0, right: 0.0, bottom: 0.0 }
+        })
+        let side_pad_st = v.style(ui.Style {
+            pad: ui.Insets { left: 0.0, top: 28.0, right: side_gap, bottom: 24.0 }
+        })
+        let body_pad_st = v.style(ui.Style {
+            pad: ui.Insets { left: side_gap, top: 28.0, right: pad_x, bottom: 24.0 }
+        })
+        v.row("docs_layout", ui.Box { w: .Fill, h: .Fill, align: .Start, gap: 0.0, style: frame_st }, |mut v| {
+            v.scroll("sidebar_scroll", ui.Box { w: .Fixed { pt: SIDEBAR_W + side_gap }, h: .Fill }, |mut v| {
+                v.col("sidebar_wrap", ui.Box { w: .Fill, h: .Hug, style: side_pad_st }, |mut v| {
+                    sidebar(mut v, active_route, .Fixed { pt: SIDEBAR_W }, theme)
+                })
+            })
+            sidebar_gradient_rule(mut v, theme)
+            v.scroll("docs_scroll", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                v.col("docs_body", ui.Box { w: .Fill, h: .Hug, min_h: min_body_h, gap: 44.0, style: body_pad_st }, |mut v| {
+                    body(mut v)
+                })
+            })
+        })
+    }
+}

@@ -1,0 +1,38 @@
+/// `/docs/components/calendar` — Calendar documentation page.
+namespace blood_ui.pages.docs
+
+pub fn calendar_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.calendar.CalendarState,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Calendar))
+    component_page_frame(
+        mut v,
+        .Calendar,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("calendar_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.calendar.default_demo(mut v, state, theme, copy_target == .Some(.Demo(.CalendarDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "calendar.calendar(",
+                "    mut v, \"cal\", state, theme,",
+                "    Msg.PrevMonth, Msg.NextMonth, |d| Msg.SelectDay(d),",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "CalendarState", "year, month (1..=12), selected_day", theme, compact)
+            api_row(mut v, "r2", "days_in_month", "Gregorian month length with leap-year check", theme, compact)
+            api_row(mut v, "r3", "format_iso", "Formats state as YYYY-MM-DD", theme, compact)
+        },
+    )
+}

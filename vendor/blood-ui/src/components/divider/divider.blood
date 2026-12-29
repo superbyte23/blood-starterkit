@@ -1,0 +1,30 @@
+/// Hairline Divider mapped onto `blood_ui.styles.theme.border`.
+namespace blood_ui.components.divider
+
+/// Emits a decorative 1pt horizontal hairline spanning the parent's width.
+pub fn divider<Msg>(mut v: ui.View<Msg>, key: str, theme: blood_ui.styles.theme.Theme) {
+    let st = v.style(line_style(theme))
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: st }, |mut v| {
+        v.decorative()
+    })
+}
+
+/// Emits a horizontal divider with a centered muted label, e.g. "or".
+pub fn divider_labeled<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let rule_st = v.style(line_style(theme))
+    let text_st = v.style(label_style(theme))
+    v.row(key, ui.Box { w: .Fill, h: .Hug, align: .Center }, |mut v| {
+        v.col("line_a", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: rule_st }, |mut v| {
+            v.decorative()
+        })
+        v.text("label", label, text_st)
+        v.col("line_b", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: rule_st }, |mut v| {
+            v.decorative()
+        })
+    })
+}

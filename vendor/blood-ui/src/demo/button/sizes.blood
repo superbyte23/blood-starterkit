@@ -1,0 +1,33 @@
+/// Button demo: Small, Medium, and Large sizes.
+namespace blood_ui.demo.button
+
+pub fn sizes_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "btn_sizes_card", "Sizes", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.row("sizes_row", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+            blood_ui.components.button.button(
+                mut v,
+                "size_sm",
+                "Small",
+                blood_ui.components.button.ButtonProps { variant: .Default, size: .Sm },
+                theme,
+                blood_ui.main.Msg.ButtonClick(5u64),
+            )
+            blood_ui.components.button.button(
+                mut v,
+                "size_md",
+                "Medium",
+                blood_ui.components.button.ButtonProps { variant: .Default, size: .Md },
+                theme,
+                blood_ui.main.Msg.ButtonClick(6u64),
+            )
+            blood_ui.components.button.button(
+                mut v,
+                "size_lg",
+                "Large",
+                blood_ui.components.button.ButtonProps { variant: .Default, size: .Lg },
+                theme,
+                blood_ui.main.Msg.ButtonClick(7u64),
+            )
+        })
+    })
+}

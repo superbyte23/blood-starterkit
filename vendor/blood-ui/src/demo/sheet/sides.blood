@@ -1,0 +1,45 @@
+/// Sheet demo: open a slide-over sheet from any edge (left, right, top, bottom).
+namespace blood_ui.demo.sheet
+
+pub fn sides_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "sheet_sides_card", "Sides", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.row("sides_row", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+            blood_ui.components.button.button(
+                mut v,
+                "open_left",
+                "Left",
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                blood_ui.main.Msg.SetSheetDemo(.Some(.Left)),
+            )
+            blood_ui.components.button.button(
+                mut v,
+                "open_right",
+                "Right",
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                blood_ui.main.Msg.SetSheetDemo(.Some(.Right)),
+            )
+            blood_ui.components.button.button(
+                mut v,
+                "open_top",
+                "Top",
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                blood_ui.main.Msg.SetSheetDemo(.Some(.Top)),
+            )
+            blood_ui.components.button.button(
+                mut v,
+                "open_bottom",
+                "Bottom",
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                blood_ui.main.Msg.SetSheetDemo(.Some(.Bottom)),
+            )
+        })
+    })
+}

@@ -1,0 +1,155 @@
+/// shadcn/ui-style Accordion component built on `blood_ui.primitives.accordion`.
+namespace blood_ui.components.accordion
+
+/// Visual framing of an accordion group.
+@derive(Eq, Show, Copy)
+pub enum AccordionVariant {
+    /// Clean bottom-bordered rows on the surrounding surface (shadcn/ui default).
+    Default
+    /// Rounded card-bordered container with hairline dividers between items.
+    Bordered
+}
+
+/// Configuration for the outer accordion container.
+@derive(Copy, Eq)
+pub struct AccordionProps {
+    pub variant: AccordionVariant = .Default
+}
+
+/// Configuration for an individual accordion item.
+@derive(Copy, Eq)
+pub struct AccordionItemProps {
+    pub expanded: bool = false
+    pub disabled: bool = false
+    pub show_divider: bool = true
+    pub variant: AccordionVariant = .Default
+    /// Optional explicit body height (points) for smooth height interpolation; `0.0` uses `DEFAULT_CONTENT_HEIGHT`.
+    pub content_h: f32 = 0.0
+}
+
+/// Emits the themed accordion root wrapping a sequence of `accordion_item` or `accordion_section` rows.
+pub fn accordion<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    props: AccordionProps,
+    theme: blood_ui.styles.theme.Theme,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let p = palette(props.variant, theme)
+    let st = v.style(root_style(props.variant, p))
+    blood_ui.primitives.accordion.root(mut v, key, 0.0, st, |mut v| {
+        body(mut v)
+    })
+}
+
+/// Emits a themed accordion item backed by `blood_ui.primitives.accordion`.
+pub fn accordion_item<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    props: AccordionItemProps,
+    theme: blood_ui.styles.theme.Theme,
+    move on_toggle: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let p = palette(props.variant, theme)
+    let item_state = blood_ui.primitives.accordion.ItemState {
+        expanded: props.expanded
+        disabled: props.disabled
+    }
+    let item_st = v.style(ui.Style {})
+    let action_st = trigger_style(props.variant, p, props.disabled)
+    let ind_st = v.style(indicator_style(props.variant, props.disabled))
+    let cont_st = v.style(content_style(props.variant))
+    let chevron_color = p.chevron
+    let g = blood_ui.primitives.accordion.open_item(mut v, key, item_st)
+    defer { v.end(move g) }
+    let p_open = blood_ui.primitives.accordion.progress(mut v, "open", props.expanded)
+    let tg = blood_ui.primitives.accordion.open_trigger(mut v, "trigger", TRIGGER_HEIGHT)
+    blood_ui.primitives.accordion.trigger_action(mut v, title, item_state, action_st, move on_toggle)
+    let ig = blood_ui.primitives.accordion.open_indicator(mut v, ind_st)
+    rotating_chevron(mut v, "chevron", CHEVRON_SIZE, chevron_color, CHEVRON_STROKE, p_open)
+    v.end(move ig)
+    v.end(move tg)
+    let target_h = if props.content_h > 0.0 { props.content_h } else { DEFAULT_CONTENT_HEIGHT }
+    let alpha = blood_ui.primitives.accordion.content_opacity(p_open)
+    match blood_ui.primitives.accordion.open_content_animated(mut v, "content_clip", p_open, target_h, alpha) {
+        .Some(cg) => {
+            let bg = v.open_col("content", ui.Box { w: .Fill, h: .Hug, gap: CONTENT_GAP, style: cont_st })
+            body(mut v)
+            v.end(move bg)
+            v.end(move cg)
+        }
+        .None => {}
+    }
+    if props.show_divider {
+        blood_ui.components.divider.divider(mut v, "rule", theme)
+    }
+}
+
+/// Emits a themed accordion item whose `expanded` flag is derived from `state` at `index`.
+pub fn accordion_section<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    index: u64,
+    state: ui.kit.AccordionState,
+    props: AccordionItemProps,
+    theme: blood_ui.styles.theme.Theme,
+    move on_toggle: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let resolved = AccordionItemProps {
+        expanded: blood_ui.primitives.accordion.is_open(state, index)
+        disabled: props.disabled
+        show_divider: props.show_divider
+        variant: props.variant
+        content_h: props.content_h
+    }
+    accordion_item(mut v, key, title, resolved, theme, move on_toggle, |mut v| {
+        body(mut v)
+    })
+}
+
+/// Wraps `copy` at word boundaries within `max_cols` columns and emits one `text_box` per line.
+///
+/// Blood's `View.text_box` renders a single line per `TextRun`, so multi-line accordion body copy
+/// must be broken into lines explicitly to avoid horizontal overflow.
+pub fn accordion_text_wrapped<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    copy: str,
+    max_cols: u64,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let cols = if max_cols < 12u64 { 12u64 } else { max_cols }
+    let text_st = v.style(content_text_style(palette(.Default, theme)))
+    let raw = std.bytes.of_str(copy)
+    let total = raw.len()
+    let g = v.open_col(key, ui.Box { w: .Fill, h: .Hug, gap: CONTENT_LINE_GAP })
+    defer { v.end(move g) }
+    if total == 0u64 { return }
+    let start = 0u64
+    let line_ix = 0u64
+    while start < total {
+        let br = ui.tokens.wrap_break(copy, start, total, cols)
+        let end = if br.end > start { br.end } else { total }
+        let line = std.text.from_utf8_lossy(raw[start..end])
+        v.text_box("ln_${line_ix}", line, .Fill, .Hug, text_st)
+        if br.next <= start { break () }
+        start = br.next
+        line_ix += 1u64
+    }
+}
+
+/// Convenience muted body text block for accordion item content, wrapped to fit the viewport.
+pub fn accordion_text<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    copy: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let vw = v.width()
+    let avail = if vw < 760.0 { vw - 104.0 } else { DEFAULT_WRAP_WIDTH_PT }
+    accordion_text_wrapped(mut v, key, copy, wrap_cols(avail), theme)
+}

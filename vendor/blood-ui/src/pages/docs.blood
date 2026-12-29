@@ -1,0 +1,69 @@
+/// `/docs` — BloodUI introduction and getting-started prompt.
+namespace blood_ui.pages.docs
+
+pub fn docs_home(
+    mut v: ui.View<blood_ui.main.Msg>,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+) {
+    let title_st = text_st(mut v, blood_ui.styles.typography.bold(if compact { DOC_TITLE_COMPACT_PT } else { DOC_TITLE_PT }), theme.foreground)
+    let lead_st = text_st(mut v, blood_ui.styles.typography.regular(DOC_LEAD_PT), theme.muted_foreground)
+    let h2_st = text_st(mut v, blood_ui.styles.typography.semibold(DOC_SECTION_PT), theme.foreground)
+    let button_copied = copy_target == .Some(.Component(.Button))
+
+    v.col("intro_header", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }, |mut v| {
+        v.text_box("title", "BloodUI", .Fill, .Hug, title_st)
+        v.col("lead", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+            if compact {
+                v.text_box("lead_1", "Free, open-source UI components", .Fill, .Hug, lead_st)
+                v.text_box("lead_2", "for Blood. Agent-first.", .Fill, .Hug, lead_st)
+                v.text_box("lead_3", "Copy the source and build on it.", .Fill, .Hug, lead_st)
+            } else {
+                v.text_box("lead_1", "Free, open-source UI components for Blood.", .Fill, .Hug, lead_st)
+                v.text_box("lead_2", "Agent-first. Copy the source and build on it.", .Fill, .Hug, lead_st)
+            }
+        })
+    })
+
+    v.col("getting_started", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }, |mut v| {
+        v.text("h_agent", "Getting started", h2_st)
+        let hint_st = text_st(mut v, blood_ui.styles.typography.regular(DOC_BODY_PT), theme.muted_foreground)
+        v.text_box("start_hint", "Start with the Button component. Copy this instruction, then click Use in project on the Button page.", .Fill, .Hug, hint_st)
+        let prompt = ["Read /AGENT.md first. Follow /r/button.json to add Button to this project."]
+        code_block(mut v, "button_instruction", prompt, theme)
+        v.row("start_actions", ui.Box { w: .Fill, h: .Hug, justify: .Start }, |mut v| {
+            blood_ui.components.button.button_with_icon(
+                mut v,
+                "copy_button_instruction",
+                if button_copied { "Copied" } else { "Copy instruction" },
+                if button_copied { .Check } else { .Copy },
+                false,
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+                theme,
+                blood_ui.main.Msg.CopyPrompt(.Button),
+            )
+        })
+    })
+
+    v.row("pager", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 12.0 }, |mut v| {
+        blood_ui.components.button.button(
+            mut v,
+            "back_home",
+            "Showcase",
+            blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+            theme,
+            blood_ui.main.Msg.Navigate(.Home),
+        )
+        blood_ui.components.button.button_with_icon(
+            mut v,
+            "next_theme",
+            "Theme",
+            .ArrowRight,
+            true,
+            blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+            theme,
+            blood_ui.main.Msg.Navigate(.DesignSystem(.Theme)),
+        )
+    })
+}

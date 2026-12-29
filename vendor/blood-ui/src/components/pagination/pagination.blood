@@ -1,0 +1,85 @@
+/// shadcn/ui-style Pagination bar composing `blood_ui.components.button`.
+namespace blood_ui.components.pagination
+
+/// Emits the pagination container row.
+pub fn pagination<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: NAV_GAP }, |mut v| {
+        body(mut v)
+    })
+}
+
+/// Emits a numbered page link button (`Outline` when active, `Ghost` otherwise).
+pub fn pagination_link<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    active: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    let variant: blood_ui.components.button.ButtonVariant = if active { .Outline } else { .Ghost }
+    blood_ui.components.button.button(
+        mut v,
+        key,
+        label,
+        blood_ui.components.button.ButtonProps { variant, size: .Sm },
+        theme,
+        move msg,
+    )
+}
+
+/// Emits the Previous page button.
+pub fn pagination_previous<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    disabled: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    blood_ui.components.button.button_with_icon(
+        mut v,
+        key,
+        "Previous",
+        .ChevronLeft,
+        false,
+        blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm, disabled },
+        theme,
+        move msg,
+    )
+}
+
+/// Emits the Next page button.
+pub fn pagination_next<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    disabled: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    blood_ui.components.button.button_with_icon(
+        mut v,
+        key,
+        "Next",
+        .ChevronRight,
+        true,
+        blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm, disabled },
+        theme,
+        move msg,
+    )
+}
+
+/// Emits an ellipsis indicator for omitted page numbers.
+pub fn pagination_ellipsis<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.row(key, ui.Box { w: .Fixed { pt: 32.0 }, h: .Fixed { pt: 32.0 }, align: .Center, justify: .Center }, |mut v| {
+        v.decorative()
+        blood_ui.components.icon.icon(mut v, "dots", .MoreHorizontal, 14.0, theme.muted_foreground)
+    })
+}

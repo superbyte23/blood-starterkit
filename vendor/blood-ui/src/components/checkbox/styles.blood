@@ -1,0 +1,81 @@
+/// Styling tokens and `ui.Style` builders for Checkbox.
+namespace blood_ui.components.checkbox
+
+pub const BOX_SIZE: f32 = 16.0
+pub const ICON_SIZE: f32 = 12.0
+pub const ROW_GAP: f32 = 10.0
+pub const TEXT_GAP: f32 = 2.0
+pub const MIN_ROW_H: f32 = 34.0
+pub const BOX_TOP_OFFSET: f32 = 2.0
+
+/// Resolved colors for a checkbox box.
+pub struct CheckboxPalette {
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub border: ui.Color
+    pub border_w: f32
+}
+
+/// Pure token mapping for checked/indeterminate/unchecked states.
+pub fn palette(state: CheckedState, theme: blood_ui.styles.theme.Theme) -> CheckboxPalette {
+    match state {
+        CheckedState.Unchecked => CheckboxPalette {
+            bg: theme.background
+            fg: theme.primary_foreground
+            border: theme.input
+            border_w: 1.0
+        }
+        CheckedState.Checked => CheckboxPalette {
+            bg: theme.primary
+            fg: theme.primary_foreground
+            border: theme.primary
+            border_w: 1.0
+        }
+        CheckedState.Indeterminate => CheckboxPalette {
+            bg: theme.primary
+            fg: theme.primary_foreground
+            border: theme.primary
+            border_w: 1.0
+        }
+    }
+}
+
+priv fn box_style(p: CheckboxPalette, disabled: bool, focus_for: ui.Id) -> ui.Style {
+    ui.Style {
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: 4.0
+        corners: .Rounded
+        opacity: if disabled { 0.5 } else { 1.0 }
+        focus_for
+    }
+}
+
+priv fn action_style(theme: blood_ui.styles.theme.Theme, focus_for: ui.Id) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(0.0, 0u8)
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(theme.accent.with_alpha(0.35))
+        color: .Some(ui.Color.clear())
+        radius: blood_ui.styles.radius.MD
+        pad: ui.Insets.zero()
+        focus_for
+    }
+}
+
+priv fn label_style(disabled: bool, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium(blood_ui.styles.typography.BASE)
+        color: .Some(theme.foreground)
+        opacity: if disabled { 0.5 } else { 1.0 }
+    }
+}
+
+priv fn description_style(disabled: bool, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.SM)
+        color: .Some(theme.muted_foreground)
+        opacity: if disabled { 0.5 } else { 1.0 }
+    }
+}

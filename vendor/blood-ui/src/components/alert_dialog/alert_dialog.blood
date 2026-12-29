@@ -1,0 +1,69 @@
+/// shadcn/ui-style AlertDialog composing `blood_ui.primitives.dialog` with outside clicks disabled.
+namespace blood_ui.components.alert_dialog
+
+/// Emits a modal alert confirmation dialog that ignores outside backdrop clicks.
+pub fn alert_dialog<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    title: str,
+    description: str,
+    cancel_label: str,
+    action_label: str,
+    destructive: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move on_cancel: Msg,
+    move on_action: Msg,
+) {
+    if !open {
+        let _ = move on_cancel
+        let _ = move on_action
+        return
+    }
+    let action_var: blood_ui.components.button.ButtonVariant = if destructive { .Destructive } else { .Default }
+    let p = blood_ui.components.dialog.palette(.Default, theme)
+    let opts = blood_ui.primitives.dialog.DialogOptions {
+        open: true
+        modal: true
+        dismiss_on_escape: true
+        dismiss_on_outside: false
+    }
+    let width = blood_ui.components.dialog.width_for(DEFAULT_SIZE, v.width())
+    let .Some(rg) = blood_ui.primitives.dialog.open_root(mut v, key, opts, blood_ui.components.dialog.scrim_style(p)) else {
+        let _ = move on_cancel
+        let _ = move on_action
+        return
+    }
+    defer { v.end(move rg) }
+    blood_ui.primitives.dialog.backdrop(mut v, "backdrop", false, on_cancel.clone())
+    let cg = blood_ui.primitives.dialog.open_center(mut v, "center")
+    defer { blood_ui.primitives.dialog.close_center(mut v, move cg) }
+    let pg = blood_ui.primitives.dialog.open_content(
+        mut v,
+        "panel",
+        width,
+        blood_ui.components.dialog.PANEL_GAP,
+        blood_ui.components.dialog.panel_style(p),
+    )
+    defer { v.end(move pg) }
+    blood_ui.primitives.dialog.bind_escape(mut v, true, on_cancel.clone())
+    blood_ui.components.dialog.dialog_header(mut v, "header", title, description, theme)
+    let fg = blood_ui.primitives.dialog.open_footer(mut v, "footer", blood_ui.components.dialog.FOOTER_GAP)
+    defer { v.end(move fg) }
+    blood_ui.components.button.button(
+        mut v,
+        "cancel",
+        cancel_label,
+        blood_ui.components.button.ButtonProps { variant: .Outline, size: .Sm },
+        theme,
+        on_cancel.clone(),
+    )
+    blood_ui.components.button.button(
+        mut v,
+        "action",
+        action_label,
+        blood_ui.components.button.ButtonProps { variant: action_var, size: .Sm },
+        theme,
+        on_action.clone(),
+    )
+}

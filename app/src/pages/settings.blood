@@ -1,0 +1,55 @@
+/// Settings page: preference switches, appearance info, and quick actions.
+namespace app.pages.settings
+
+pub fn settings(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let mode_label = s.mode.label()
+    let mode_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE),
+        theme.foreground,
+    ))
+    v.col("settings_page", ui.Box { w: .Fill, h: .Hug, gap: 16.0 }, |mut v| {
+        blood_ui.components.card.card(mut v, "prefs_card", theme, |mut v| {
+            blood_ui.components.card.card_header(mut v, "header", "Preferences", "Each switch flips one pure state field; tests verify it.", theme)
+            blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                v.col("switches", ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+                    blood_ui.components.switch.switch_row(
+                        mut v, "notify", "Notifications", "Show in-app toasts for new activity",
+                        s.notifications, theme, app.main.Msg.ToggleNotifications,
+                    )
+                    blood_ui.components.switch.switch_row(
+                        mut v, "beta", "Beta features", "Early toggles that may change",
+                        s.beta, theme, app.main.Msg.ToggleBeta,
+                    )
+                })
+            })
+        })
+        blood_ui.components.card.card(mut v, "appearance_card", theme, |mut v| {
+            blood_ui.components.card.card_header(mut v, "header", "Appearance", "Theme comes from `blood_ui.styles.theme.tokens(mode)`.", theme)
+            blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                v.text("mode_note", "Current mode: ${mode_label}", mode_st)
+                v.row("appearance_actions", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                    blood_ui.components.button.button(
+                        mut v,
+                        "toggle_theme",
+                        "Toggle theme",
+                        blood_ui.components.button.ButtonProps { variant: .Ghost },
+                        theme,
+                        app.main.Msg.ToggleTheme,
+                    )
+                    blood_ui.components.button.button(
+                        mut v,
+                        "reset_counter",
+                        "Reset counter",
+                        blood_ui.components.button.ButtonProps { variant: .Destructive },
+                        theme,
+                        app.main.Msg.CounterReset,
+                    )
+                })
+            })
+        })
+    })
+}

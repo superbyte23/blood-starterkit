@@ -1,0 +1,41 @@
+/// `/docs/components/table` — Table documentation page.
+namespace blood_ui.pages.docs
+
+pub fn table_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Table))
+    component_page_frame(
+        mut v,
+        .Table,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("table_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.table.default_demo(mut v, theme, copy_target == .Some(.Demo(.TableDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "table.table(mut v, \"t\", theme, |mut v| {",
+                "    table.table_header(mut v, \"h\", theme, |mut v| {",
+                "        table.table_head(mut v, \"c1\", \"NAME\", .Fill, theme)",
+                "    })",
+                "    table.table_row(mut v, \"r1\", false, theme, |mut v| {",
+                "        table.table_cell(mut v, \"c1\", \"BloodUI\", .Fill, theme)",
+                "    })",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "table", "Bordered container", theme, compact)
+            api_row(mut v, "r2", "table_header / row", "Header surface & hairline-separated rows", theme, compact)
+            api_row(mut v, "r3", "table_head / cell / caption", "Typography helpers", theme, compact)
+        },
+    )
+}

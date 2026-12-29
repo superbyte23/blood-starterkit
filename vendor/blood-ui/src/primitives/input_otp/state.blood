@@ -1,0 +1,21 @@
+/// Headless state helper for InputOTP segmented code fields.
+namespace blood_ui.primitives.input_otp
+
+/// Returns the character at slot `index`, or `""` if `code` is shorter than `index + 1`.
+pub fn slot_char(code: str, index: u64) -> str {
+    let raw = std.bytes.of_str(code)
+    if index >= raw.len() { return "" }
+    std.text.from_utf8_lossy(raw[index..index + 1u64])
+}
+
+/// Returns whether `code` has reached the expected `length`.
+pub fn is_complete(code: str, length: u64) -> bool {
+    std.bytes.of_str(code).len() >= length
+}
+
+/// Clamps `code` to at most `length` UTF-8 bytes (ASCII OTP digits/characters).
+pub fn clamp_code(code: str, length: u64) -> str {
+    let raw = std.bytes.of_str(code)
+    if raw.len() <= length { return code.clone() }
+    std.text.from_utf8_lossy(raw[0u64..length])
+}

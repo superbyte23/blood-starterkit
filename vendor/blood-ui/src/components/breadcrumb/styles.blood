@@ -1,0 +1,26 @@
+/// Styling tokens for Breadcrumb.
+namespace blood_ui.components.breadcrumb
+
+pub const ITEM_GAP: f32 = 6.0
+pub const SEP_SIZE: f32 = 13.0
+
+priv fn link_style(theme: blood_ui.styles.theme.Theme, focus_for: ui.Id) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE)
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(theme.accent)
+        pressed_bg: .Some(theme.secondary)
+        color: .Some(theme.muted_foreground)
+        radius: blood_ui.styles.radius.SM
+        pad: blood_ui.styles.spacing.pxy(6.0, 2.0)
+        focus_for
+    }
+}
+
+priv fn page_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium(blood_ui.styles.typography.BASE)
+        color: .Some(theme.foreground)
+        pad: blood_ui.styles.spacing.pxy(6.0, 2.0)
+    }
+}

@@ -1,0 +1,26 @@
+/// Button demo: Outline variant with icon-only pair.
+namespace blood_ui.demo.button
+
+pub fn outline_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "btn_outline_card", "Outline", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.button.icon_button(
+            mut v,
+            "btn_outline_icon",
+            "Favorite icon",
+            .Star,
+            blood_ui.components.button.ButtonProps { variant: .Outline, size: .Md },
+            theme,
+            blood_ui.main.Msg.ButtonClick(2u64),
+        )
+        blood_ui.components.button.button_with_icon(
+            mut v,
+            "btn_outline",
+            "Favorite",
+            .Star,
+            false,
+            blood_ui.components.button.ButtonProps { variant: .Outline, size: .Md },
+            theme,
+            blood_ui.main.Msg.ButtonClick(2u64),
+        )
+    })
+}

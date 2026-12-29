@@ -1,0 +1,49 @@
+/// Headless, zero-allocation state model for Select primitives.
+namespace blood_ui.primitives.select
+
+/// Open/closed dropdown state and currently selected index.
+@derive(Eq, Show, Copy)
+pub struct SelectState {
+    pub open: bool = false
+    pub selected: u64 = 0u64
+    pub count: u64 = 0u64
+}
+
+/// Creates a closed select state with `count` options and `selected` clamped in bounds.
+@budget(max_heap_allocs: 0)
+pub fn new(count: u64, selected: u64) -> SelectState {
+    let sel = if count == 0u64 { 0u64 } else if selected >= count { count - 1u64 } else { selected }
+    SelectState { open: false, selected: sel, count }
+}
+
+/// Toggles the dropdown menu open/closed.
+@budget(max_heap_allocs: 0)
+pub fn toggle(mut state: SelectState) -> bool {
+    state.open = !state.open
+    true
+}
+
+/// Opens or closes the dropdown menu.
+@budget(max_heap_allocs: 0)
+pub fn set_open(mut state: SelectState, open: bool) -> bool {
+    if state.open == open { return false }
+    state.open = open
+    true
+}
+
+/// Selects option `index` and closes the menu.
+@budget(max_heap_allocs: 0)
+pub fn choose(mut state: SelectState, index: u64) -> bool {
+    if index >= state.count { return false }
+    state.selected = index
+    state.open = false
+    true
+}
+
+/// Closes the menu if open.
+@budget(max_heap_allocs: 0)
+pub fn dismiss(mut state: SelectState) -> bool {
+    if !state.open { return false }
+    state.open = false
+    true
+}

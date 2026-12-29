@@ -1,0 +1,30 @@
+/// shadcn/ui-style Kbd badge for displaying keyboard keys and shortcuts.
+namespace blood_ui.components.kbd
+
+/// Emits a compact monospace keycap badge.
+pub fn kbd<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, style: v.style(chip_style(theme)) }, |mut v| {
+        v.text("label", label, v.style(label_style(theme)))
+    })
+}
+
+/// Emits a pair of keycaps separated by a subtle `+` sign (e.g. `Ctrl` + `K`).
+pub fn kbd_combo<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    first: str,
+    second: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let sep_st = v.style(label_style(theme))
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 4.0 }, |mut v| {
+        kbd(mut v, "k1", first, theme)
+        v.text("plus", "+", sep_st)
+        kbd(mut v, "k2", second, theme)
+    })
+}

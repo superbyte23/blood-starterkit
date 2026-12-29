@@ -1,0 +1,39 @@
+/// Headless state model for Combobox (searchable select) primitives.
+namespace blood_ui.primitives.combobox
+
+/// Tracks open state, selected index, and search query for a combobox.
+@derive(Eq)
+pub struct ComboboxState {
+    pub open: bool = false
+    pub selected: u64 = 0u64
+    pub query: str = ""
+}
+
+/// Case-insensitive substring match helper for filtering combobox options.
+pub fn matches_query(query: str, label: str) -> bool {
+    let needle = std.text.lower(query.trim())
+    needle.is_empty() || std.text.contains(std.text.lower(label), needle)
+}
+
+/// Opens or closes the combobox list, clearing query when closed.
+pub fn set_open(mut state: ComboboxState, open: bool) {
+    state.open = open
+    if !open { state.query = "" }
+}
+
+/// Toggles the combobox list open/closed.
+pub fn toggle(mut state: ComboboxState) {
+    set_open(mut state, !state.open)
+}
+
+/// Selects an option index and closes the list.
+pub fn select(mut state: ComboboxState, index: u64) {
+    state.selected = index
+    state.open = false
+    state.query = ""
+}
+
+/// Updates the active search filter query.
+pub fn set_query(mut state: ComboboxState, move query: str) {
+    state.query = move query
+}

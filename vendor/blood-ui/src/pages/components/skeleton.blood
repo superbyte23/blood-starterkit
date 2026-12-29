@@ -1,0 +1,35 @@
+/// `/docs/components/skeleton` — Skeleton documentation page.
+namespace blood_ui.pages.docs
+
+pub fn skeleton_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Skeleton))
+    component_page_frame(
+        mut v,
+        .Skeleton,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("skeleton_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.skeleton.default_demo(mut v, theme, copy_target == .Some(.Demo(.SkeletonDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "skeleton.skeleton_profile(mut v, \"p\", theme)",
+                "skeleton.skeleton(mut v, \"b\", .Fill, 80.0, 8.0, theme)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "skeleton", "Rounded rectangle block", theme, compact)
+            api_row(mut v, "r2", "skeleton_circle", "Circular avatar placeholder", theme, compact)
+            api_row(mut v, "r3", "skeleton_profile", "Avatar + two-line preset", theme, compact)
+        },
+    )
+}

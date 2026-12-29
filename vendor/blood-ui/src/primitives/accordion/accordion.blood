@@ -1,0 +1,265 @@
+/// Unstyled, accessible Accordion structural primitives.
+///
+/// Carries zero color, font, radius, or icon opinions so themed components can compose these
+/// parts while preserving hit targets, keyboard focus binding, and screen-reader flags.
+///
+/// Uses `open_*` group builders paired with `defer { v.end(move g) }` (the `pkg/ui` primitive
+/// convention) so callers can freely move messages and borrow local state inside item bodies
+/// without closure capture restrictions.
+namespace blood_ui.primitives.accordion
+
+/// Expansion and interaction state of a single accordion item.
+@derive(Eq, Show, Copy)
+pub struct ItemState {
+    pub expanded: bool = false
+    pub disabled: bool = false
+}
+
+/// Computes the accessibility flag bitmask for an accordion trigger node.
+@inline
+pub fn a11y_flags(state: ItemState) -> u8 {
+    let flags = if state.expanded { ui.EXPANDED } else { 0u8 }
+    if state.disabled { flags | ui.DISABLED } else { flags }
+}
+
+/// Opens the unstyled root container grouping accordion items vertically.
+/// Pair with `defer { v.end(move g) }`.
+pub fn open_root<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    gap: f32,
+    style: ui.StyleId,
+) -> ui.Group {
+    v.open_col(key, ui.Box { w: .Fill, h: .Hug, gap, style })
+}
+
+/// Emits the unstyled root container grouping accordion items vertically.
+pub fn root<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    gap: f32,
+    style: ui.StyleId,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let g = open_root(mut v, key, gap, style)
+    defer { v.end(move g) }
+    body(mut v)
+}
+
+/// Opens an unstyled container wrapping one accordion item's trigger and content.
+/// Pair with `defer { v.end(move g) }`.
+pub fn open_item<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    style: ui.StyleId,
+) -> ui.Group {
+    v.open_col(key, ui.Box { w: .Fill, h: .Hug, gap: 0.0, style })
+}
+
+/// Emits an unstyled container wrapping one accordion item's trigger and content.
+pub fn item<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    style: ui.StyleId,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let g = open_item(mut v, key, style)
+    defer { v.end(move g) }
+    body(mut v)
+}
+
+/// Opens the stack container for an accordion trigger and its decorative trailing indicator.
+/// Pair with `defer { v.end(move g) }`.
+pub fn open_trigger<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    height: f32,
+) -> ui.Group {
+    v.open_stack(key, ui.Box { w: .Fill, h: .Fixed { pt: height } })
+}
+
+/// Emits the accessible trigger action inside an open `open_trigger` stack.
+///
+/// When enabled, binds `focus_for` to `action` and attaches `ui.EXPANDED` when open.
+/// When disabled, emits a non-interactive row marked with `ui.DISABLED` (plus `ui.EXPANDED`
+/// if open) and drops `on_toggle` so no message can be dispatched.
+pub fn trigger_action<Msg>(
+    mut v: ui.View<Msg>,
+    label: str,
+    state: ItemState,
+    action_style: ui.Style,
+    move on_toggle: Msg,
+) {
+    let flags = a11y_flags(state)
+    if state.disabled {
+        let _ = move on_toggle
+        let row_st = v.style(ui.Style {
+            pad: action_style.pad
+            bg: action_style.bg
+            border: action_style.border
+            border_w: action_style.border_w
+            radius: action_style.radius
+            radii: action_style.radii
+            corners: action_style.corners
+            opacity: action_style.opacity
+        })
+        let label_st = v.style(ui.Style {
+            font: action_style.font
+            color: action_style.color
+            text_align: action_style.text_align
+            text_trim: action_style.text_trim
+        })
+        v.row("action", ui.Box { w: .Fill, h: .Fill, align: .Center, style: row_st }, |mut v| {
+            v.describe(flags, "")
+            v.text_box("label", label, .Fill, .Hug, label_st)
+        })
+    } else {
+        let action_id = v.scope_id().child("action")
+        v.button_box("action", label, .Fill, .Fill, v.style(ui.Style { focus_for: action_id, ..action_style }), move on_toggle)
+        v.describe(flags, "")
+    }
+}
+
+/// Opens a decorative, trailing-aligned indicator overlay row inside an open `open_trigger`
+/// stack. Pair with `defer { v.end(move g) }`.
+pub fn open_indicator<Msg>(
+    mut v: ui.View<Msg>,
+    style: ui.StyleId,
+) -> ui.Group {
+    let g = v.open_row("indicator", ui.Box { w: .Fill, h: .Fill, align: .Center, style })
+    v.decorative()
+    v.spacer("lead", .Fill, .Fill)
+    g
+}
+
+/// Default linear open duration (seconds).
+pub const OPEN_DURATION_S: f32 = 0.24
+/// Default linear close duration (seconds).
+pub const CLOSE_DURATION_S: f32 = 0.20
+
+/// Samples constant-velocity linear openness `0.0..=1.0` for the current item scope.
+/// Preserves exact mid-flight position on reversal and respects `MotionPref.Reduced` / `.Instant`.
+pub fn progress<Msg>(mut v: ui.View<Msg>, name: str, expanded: bool) -> f32 {
+    progress_linear(mut v, name, expanded, OPEN_DURATION_S, CLOSE_DURATION_S)
+}
+
+/// Samples constant-velocity linear openness `0.0..=1.0` using custom open/close durations (seconds).
+pub fn progress_linear<Msg>(
+    mut v: ui.View<Msg>,
+    name: str,
+    expanded: bool,
+    open_duration_s: f32,
+    close_duration_s: f32,
+) -> f32 {
+    let target = if expanded { 1.0 } else { 0.0 }
+    let id = v.scope_id().child(name)
+    let wakeup = motion.Token {
+        enter: motion.Spring { duration: open_duration_s, bounce: 0.0 }
+        exit: motion.Spring { duration: close_duration_s, bounce: 0.0 }
+    }
+    // Register with View's SpringBook so memoization, probing, rollback, and frame wakeups work.
+    let _ = v.spring(name, target, wakeup)
+    let dur = if expanded { open_duration_s } else { close_duration_s }
+    let rate = if dur > 0.0 { 1.0 / dur } else { 0.0 }
+    let curve = ui.motion.Curve.resolve(.Rate(rate), v.springs.pref, .Geometry, .None)
+    let now_ns = v.now_ns
+    let i = 0u64
+    while i < v.springs.items.len() {
+        if v.springs.items[i].id == id {
+            if !v.springs.probing {
+                match v.springs.items[i].before {
+                    .None => {
+                        v.springs.items[i].track = ui.motion.Track.rest(target)
+                    }
+                    .Some(prev) => {
+                        if curve is .Snap {
+                            v.springs.items[i].track = ui.motion.Track.rest(target)
+                        } else if prev.target() != target {
+                            let cur = prev.sample(now_ns)
+                            let next = ui.motion.Track.rest(cur.x)
+                            next.start_from(motion.Pose { x: cur.x, v: 0.0 }, target, curve, now_ns, 0.0001)
+                            v.springs.items[i].track = next
+                        } else {
+                            v.springs.items[i].track = prev
+                        }
+                    }
+                }
+            }
+            return std.f32.clamp(v.springs.items[i].track.sample(now_ns).x, 0.0, 1.0)
+        }
+        i += 1u64
+    }
+    target
+}
+
+/// Returns whether animated content should remain mounted at openness `p`.
+@inline
+pub fn is_mounted(p: f32) -> bool {
+    p > 0.0
+}
+
+/// Returns whether animated content has finished opening and can use `.Hug` sizing.
+@inline
+pub fn is_settled_open(p: f32) -> bool {
+    p >= 1.0
+}
+
+/// Linear opacity curve (`0.0..=1.0`) matching constant-velocity height and chevron motion.
+@inline
+pub fn content_opacity(p: f32) -> f32 {
+    std.f32.clamp(p, 0.0, 1.0)
+}
+
+/// Opens a clipped, height-animated content container while `p > 0.0`.
+///
+/// While animating (`p < 1.0`), height interpolates linearly from `0` to `target_h` with
+/// `clip_children: true` so siblings glide at constant velocity. Once settled open (`p >= 1.0`),
+/// switches to `.Hug` sizing without clipping so arbitrary wrapped content always fits.
+/// Pair with `defer { v.end(move g) }` when `.Some(g)` is returned.
+pub fn open_content_animated<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    p: f32,
+    target_h: f32,
+    opacity: f32,
+) -> Option<ui.Group> {
+    if !is_mounted(p) { return .None }
+    let settled = is_settled_open(p)
+    let h: ui.Sizing = if settled {
+        .Hug
+    } else {
+        .Fixed { pt: target_h * p }
+    }
+    let st = v.style(ui.Style {
+        clip_children: !settled
+        opacity: if settled { 1.0 } else { opacity }
+    })
+    .Some(v.open_col(key, ui.Box { w: .Fill, h, gap: 0.0, style: st }))
+}
+
+/// Opens the collapsible content region at `key` if `expanded` is `true`.
+/// Pair with `defer { v.end(move g) }` when `.Some(g)` is returned.
+pub fn open_content<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    expanded: bool,
+    gap: f32,
+    style: ui.StyleId,
+) -> Option<ui.Group> {
+    if !expanded { return .None }
+    .Some(v.open_col(key, ui.Box { w: .Fill, h: .Hug, gap, style }))
+}
+
+/// Emits the collapsible content region at `key` only while `expanded` is `true`.
+pub fn content<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    expanded: bool,
+    gap: f32,
+    style: ui.StyleId,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let .Some(g) = open_content(mut v, key, expanded, gap, style) else { return }
+    defer { v.end(move g) }
+    body(mut v)
+}

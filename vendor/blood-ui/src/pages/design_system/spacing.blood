@@ -1,0 +1,100 @@
+/// `/docs/design-system/spacing` — 4pt spacing scale page.
+namespace blood_ui.pages.docs
+
+priv fn spacing_swatch(
+    mut v: ui.View<blood_ui.main.Msg>,
+    key: str,
+    name: str,
+    pt_label: str,
+    pts: f32,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let chip_id = v.scope_id().child(key).child("chip")
+    let hovered = v.hover_within(chip_id)
+    let chip_st = v.style(ui.Style {
+        bg: .Some(theme.card)
+        hover_bg: .Some(theme.accent)
+        border: .Some(theme.border)
+        border_w: 1.0
+        radius: blood_ui.styles.radius.MD
+        corners: .Rounded
+    })
+    let bar_w = if pts <= 0.0 { 2.0 } else { pts * 3.0 }
+    let bar_st = v.style(blood_ui.styles.box.surface(
+        theme.primary,
+        ui.Color.clear(),
+        0.0,
+        blood_ui.styles.radius.SM,
+        .Rounded,
+        ui.Insets.zero(),
+    ))
+    let name_st = text_st(mut v, blood_ui.styles.typography.medium(12.5), theme.foreground)
+    let val_st = text_st(mut v, ui.Font.sized(11.5, MONO_FACE), theme.foreground)
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+        v.col("chip", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Center, justify: .Center, style: chip_st }, |mut v| {
+            if hovered {
+                v.text("val", pt_label, val_st)
+            } else {
+                v.col("bar", ui.Box { w: .Fixed { pt: bar_w }, h: .Fixed { pt: 16.0 }, style: bar_st }, |mut _v| {})
+            }
+        })
+        v.on_input(|move _ev| .Pass)
+        v.text("name", name, name_st)
+    })
+}
+
+priv fn spacing_swatches(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    spacing_swatch(mut v, "s0", "S0", "0pt", blood_ui.styles.spacing.S0, theme)
+    spacing_swatch(mut v, "s05", "S0_5", "2pt", blood_ui.styles.spacing.S0_5, theme)
+    spacing_swatch(mut v, "s1", "S1", "4pt", blood_ui.styles.spacing.S1, theme)
+    spacing_swatch(mut v, "s15", "S1_5", "6pt", blood_ui.styles.spacing.S1_5, theme)
+    spacing_swatch(mut v, "s2", "S2", "8pt", blood_ui.styles.spacing.S2, theme)
+    spacing_swatch(mut v, "s25", "S2_5", "10pt", blood_ui.styles.spacing.S2_5, theme)
+    spacing_swatch(mut v, "s3", "S3", "12pt", blood_ui.styles.spacing.S3, theme)
+    spacing_swatch(mut v, "s35", "S3_5", "14pt", blood_ui.styles.spacing.S3_5, theme)
+    spacing_swatch(mut v, "s4", "S4", "16pt", blood_ui.styles.spacing.S4, theme)
+    spacing_swatch(mut v, "s5", "S5", "20pt", blood_ui.styles.spacing.S5, theme)
+    spacing_swatch(mut v, "s6", "S6", "24pt", blood_ui.styles.spacing.S6, theme)
+    spacing_swatch(mut v, "s8", "S8", "32pt", blood_ui.styles.spacing.S8, theme)
+}
+
+pub fn spacing_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+) {
+    design_system_page_frame(
+        mut v,
+        .Spacing,
+        theme,
+        compact,
+        |mut v| {
+            if compact {
+                v.grid("sp_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0)], |mut v| {
+                    spacing_swatches(mut v, theme)
+                })
+            } else {
+                v.grid("sp_grid", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }, [ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0), ui.GridTrack.fr(1.0)], |mut v| {
+                    spacing_swatches(mut v, theme)
+                })
+            }
+        },
+        |mut v| {
+            let lines = [
+                "pad: spacing.p(spacing.S5)          // 20pt all",
+                "pad: spacing.pxy(spacing.S4, S2)    // 16x8pt",
+                "pad: spacing.sides(t, r, b, l)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "S0..S8", "0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32pt", theme, compact)
+            api_row(mut v, "r2", "p(all)", "Uniform ui.Insets.all(all)", theme, compact)
+            api_row(mut v, "r3", "px / py / pxy", "Symmetric horizontal and vertical insets", theme, compact)
+            api_row(mut v, "r4", "sides(t, r, b, l)", "Individual top, right, bottom, left padding", theme, compact)
+        },
+    )
+}

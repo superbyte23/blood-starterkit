@@ -1,0 +1,104 @@
+/// Headless, zero-allocation state model and transitions for Dialog primitives.
+///
+/// Tracks open/closed visibility, modality (input blocking behind the scrim), and
+/// dismissal policy (Escape key and outside/backdrop click) as a plain `Copy` value
+/// so apps can store it directly in model state and test transitions without a window.
+namespace blood_ui.primitives.dialog
+
+/// Visibility and dismissal state of a single dialog instance.
+@derive(Eq, Show, Copy)
+pub struct DialogState {
+    pub open: bool = false
+    pub modal: bool = true
+    pub dismiss_on_escape: bool = true
+    pub dismiss_on_outside: bool = true
+}
+
+/// Creates a closed modal dialog state with Escape and outside-click dismissal enabled.
+@budget(max_heap_allocs: 0)
+pub fn closed() -> DialogState {
+    DialogState {}
+}
+
+/// Creates an open modal dialog state with Escape and outside-click dismissal enabled.
+@budget(max_heap_allocs: 0)
+pub fn opened() -> DialogState {
+    DialogState { open: true }
+}
+
+/// Creates a closed non-modal dialog state that does not block background input.
+@budget(max_heap_allocs: 0)
+pub fn non_modal() -> DialogState {
+    DialogState { modal: false }
+}
+
+/// Creates a closed alert-style modal dialog that ignores outside clicks.
+@budget(max_heap_allocs: 0)
+pub fn alert_dialog() -> DialogState {
+    DialogState { modal: true, dismiss_on_escape: true, dismiss_on_outside: false }
+}
+
+/// Returns a copy of `state` with `open` set to the given value.
+@budget(max_heap_allocs: 0)
+pub fn with_open(state: DialogState, open: bool) -> DialogState {
+    DialogState { open, ..state }
+}
+
+/// Returns whether the dialog is currently open.
+@budget(max_heap_allocs: 0)
+pub fn is_open(state: DialogState) -> bool {
+    state.open
+}
+
+/// Returns whether the dialog should block pointer and keyboard input behind its scrim.
+@budget(max_heap_allocs: 0)
+pub fn should_block_input(state: DialogState) -> bool {
+    state.open && state.modal
+}
+
+/// Opens the dialog, returning `true` when visibility changed.
+@budget(max_heap_allocs: 0)
+pub fn open(mut state: DialogState) -> bool {
+    if state.open { return false }
+    state.open = true
+    true
+}
+
+/// Closes the dialog, returning `true` when visibility changed.
+@budget(max_heap_allocs: 0)
+pub fn close(mut state: DialogState) -> bool {
+    if !state.open { return false }
+    state.open = false
+    true
+}
+
+/// Sets visibility to `next`, returning `true` when visibility changed.
+@budget(max_heap_allocs: 0)
+pub fn set_open(mut state: DialogState, next: bool) -> bool {
+    if state.open == next { return false }
+    state.open = next
+    true
+}
+
+/// Toggles the dialog open/closed, returning `true`.
+@budget(max_heap_allocs: 0)
+pub fn toggle(mut state: DialogState) -> bool {
+    state.open = !state.open
+    true
+}
+
+/// Attempts to dismiss via the Escape key. Returns `true` only when open and allowed.
+@budget(max_heap_allocs: 0)
+pub fn dismiss_escape(mut state: DialogState) -> bool {
+    if !state.open || !state.dismiss_on_escape { return false }
+    state.open = false
+    true
+}
+
+/// Attempts to dismiss via an outside/backdrop click. Returns `true` only when open and allowed.
+@budget(max_heap_allocs: 0)
+pub fn dismiss_outside(mut state: DialogState) -> bool {
+    if !state.open || !state.dismiss_on_outside { return false }
+    state.open = false
+    true
+}

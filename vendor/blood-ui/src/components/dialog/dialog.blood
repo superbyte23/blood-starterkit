@@ -1,0 +1,220 @@
+/// shadcn/ui-style Dialog component built on `blood_ui.primitives.dialog`.
+namespace blood_ui.components.dialog
+
+/// Visual emphasis of a dialog panel.
+@derive(Eq, Show, Copy)
+pub enum DialogVariant {
+    /// Neutral elevated popover surface (shadcn/ui default).
+    Default
+    /// Tinted border treatment for destructive confirmations.
+    Destructive
+}
+
+/// Preset maximum panel width.
+@derive(Eq, Show, Copy)
+pub enum DialogSize {
+    Sm
+    Md
+    Lg
+}
+
+/// Configuration for a dialog overlay.
+@derive(Copy, Eq)
+pub struct DialogProps {
+    pub open: bool = false
+    pub variant: DialogVariant = .Default
+    pub size: DialogSize = .Md
+    pub modal: bool = true
+    pub show_close_button: bool = true
+    pub dismiss_on_escape: bool = true
+    pub dismiss_on_outside: bool = true
+}
+
+/// Emits a themed modal dialog overlay backed by `blood_ui.primitives.dialog`.
+///
+/// Mount at the root of the app view (or inside a full-viewport `stack`) so the scrim covers the
+/// entire viewport and blocks background interactions while open. When `props.open` is `false`,
+/// returns immediately without declaring any nodes.
+pub fn dialog<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    props: DialogProps,
+    theme: blood_ui.styles.theme.Theme,
+    move on_close: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let p = palette(props.variant, theme)
+    let opts = blood_ui.primitives.dialog.DialogOptions {
+        open: props.open
+        modal: props.modal
+        dismiss_on_escape: props.dismiss_on_escape
+        dismiss_on_outside: props.dismiss_on_outside
+    }
+    let width = width_for(props.size, v.width())
+    let .Some(rg) = blood_ui.primitives.dialog.open_root(mut v, key, opts, scrim_style(p)) else {
+        let _ = move on_close
+        return
+    }
+    defer { v.end(move rg) }
+    blood_ui.primitives.dialog.backdrop(mut v, "backdrop", opts.dismiss_on_outside, on_close.clone())
+    let cg = blood_ui.primitives.dialog.open_center(mut v, "center")
+    defer { blood_ui.primitives.dialog.close_center(mut v, move cg) }
+    let pg = blood_ui.primitives.dialog.open_content(mut v, "panel", width, 0.0, panel_style(p))
+    defer { v.end(move pg) }
+    blood_ui.primitives.dialog.bind_escape(mut v, opts.dismiss_on_escape, on_close.clone())
+    let sg = v.open_stack("panel_stack", ui.Box { w: .Fill, h: .Hug })
+    defer { v.end(move sg) }
+    let bg = v.open_col("body", ui.Box { w: .Fill, h: .Hug, gap: PANEL_GAP })
+    body(mut v)
+    v.end(move bg)
+    if props.show_close_button {
+        let cr = v.open_row("close_row", ui.Box { w: .Fill, h: .Hug, align: .Start, justify: .End })
+        blood_ui.components.button.icon_button(
+            mut v,
+            "close",
+            "Close",
+            .X,
+            blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+            theme,
+            on_close.clone(),
+        )
+        v.end(move cr)
+    }
+}
+
+/// Emits a themed dialog whose visibility, modality, and dismissal flags derive from `state`.
+pub fn dialog_from_state<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    state: blood_ui.primitives.dialog.DialogState,
+    variant: DialogVariant,
+    size: DialogSize,
+    show_close_button: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move on_close: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let props = DialogProps {
+        open: state.open
+        variant
+        size
+        modal: state.modal
+        show_close_button
+        dismiss_on_escape: state.dismiss_on_escape
+        dismiss_on_outside: state.dismiss_on_outside
+    }
+    dialog(mut v, key, props, theme, move on_close, |mut v| {
+        body(mut v)
+    })
+}
+
+/// Convenience trigger button that opens a dialog.
+pub fn dialog_trigger<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    variant: blood_ui.components.button.ButtonVariant,
+    theme: blood_ui.styles.theme.Theme,
+    move on_open: Msg,
+) {
+    blood_ui.components.button.button(
+        mut v,
+        key,
+        label,
+        blood_ui.components.button.ButtonProps { variant, size: .Md },
+        theme,
+        move on_open,
+    )
+}
+
+/// Emits a dialog header containing a semibold title (with clearance for the close button)
+/// and an optional wrapped muted description (pass `""` to omit).
+pub fn dialog_header<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    description: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let hg = blood_ui.primitives.dialog.open_header(mut v, key, HEADER_GAP)
+    defer { v.end(move hg) }
+    dialog_title(mut v, "title", title, theme)
+    if description != "" {
+        dialog_description(mut v, "description", description, theme)
+    }
+}
+
+/// Emits a dialog header slot for custom heading content.
+pub fn dialog_header_custom<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let hg = blood_ui.primitives.dialog.open_header(mut v, key, HEADER_GAP)
+    defer { v.end(move hg) }
+    body(mut v)
+}
+
+/// Emits a semibold dialog title with right-side clearance for the optional top-right close icon.
+pub fn dialog_title<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let st = v.style(ui.Style {
+        pad: blood_ui.styles.spacing.sides(0.0, CLOSE_CLEARANCE, 0.0, 0.0)
+        ..title_style(theme)
+    })
+    v.text_box(key, title, .Fill, .Hug, st)
+}
+
+/// Wraps `copy` at word boundaries within `max_cols` columns and emits one `text_box` per line.
+pub fn dialog_text_wrapped<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    copy: str,
+    max_cols: u64,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let cols = if max_cols < 16u64 { 16u64 } else { max_cols }
+    let text_st = v.style(description_style(theme))
+    let raw = std.bytes.of_str(copy)
+    let total = raw.len()
+    let g = v.open_col(key, ui.Box { w: .Fill, h: .Hug, gap: DESCRIPTION_LINE_GAP })
+    defer { v.end(move g) }
+    if total == 0u64 { return }
+    let start = 0u64
+    let line_ix = 0u64
+    while start < total {
+        let br = ui.tokens.wrap_break(copy, start, total, cols)
+        let end = if br.end > start { br.end } else { total }
+        let line = std.text.from_utf8_lossy(raw[start..end])
+        v.text_box("ln_${line_ix}", line, .Fill, .Hug, text_st)
+        if br.next <= start { break () }
+        start = br.next
+        line_ix += 1u64
+    }
+}
+
+/// Emits a muted dialog description wrapped to fit the default panel width inside the viewport.
+pub fn dialog_description<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    copy: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let inner_w = width_for(.Md, v.width()) - PANEL_PAD * 2.0
+    dialog_text_wrapped(mut v, key, copy, wrap_cols(inner_w), theme)
+}
+
+/// Emits a trailing-aligned footer row for dialog action buttons.
+pub fn dialog_footer<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let fg = blood_ui.primitives.dialog.open_footer(mut v, key, FOOTER_GAP)
+    defer { v.end(move fg) }
+    body(mut v)
+}

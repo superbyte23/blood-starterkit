@@ -1,0 +1,39 @@
+/// `/docs/components/breadcrumb` — Breadcrumb documentation page.
+namespace blood_ui.pages.docs
+
+pub fn breadcrumb_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Breadcrumb))
+    component_page_frame(
+        mut v,
+        .Breadcrumb,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("breadcrumb_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.breadcrumb.default_demo(mut v, theme, copy_target == .Some(.Demo(.BreadcrumbDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "bc.breadcrumb(mut v, \"trail\", |mut v| {",
+                "    bc.breadcrumb_link(mut v, \"home\", \"Home\", theme, Msg.Navigate(.Home))",
+                "    bc.breadcrumb_separator(mut v, \"s1\", theme)",
+                "    bc.breadcrumb_page(mut v, \"cur\", \"Current\", theme)",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "breadcrumb", "Horizontal trail row", theme, compact)
+            api_row(mut v, "r2", "breadcrumb_link", "Interactive ancestor link", theme, compact)
+            api_row(mut v, "r3", "breadcrumb_page", "Current page label", theme, compact)
+            api_row(mut v, "r4", "breadcrumb_separator", "ChevronRight divider", theme, compact)
+        },
+    )
+}

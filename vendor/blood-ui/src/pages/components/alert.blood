@@ -1,0 +1,37 @@
+/// `/docs/components/alert` — Alert documentation page.
+namespace blood_ui.pages.docs
+
+pub fn alert_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Alert))
+    component_page_frame(
+        mut v,
+        .Alert,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("alert_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.alert.default_demo(mut v, theme, copy_target == .Some(.Demo(.AlertDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "blood_ui.components.alert.alert(",
+                "    mut v, \"notice\", \"Heads up\",",
+                "    \"Changes apply immediately.\", .Default, theme,",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "AlertVariant", "Default | Destructive | Success | Info", theme, compact)
+            api_row(mut v, "r2", "variant_icon", "Maps variant to a LucideIcon", theme, compact)
+            api_row(mut v, "r3", "alert", "Inline callout banner with icon and description", theme, compact)
+        },
+    )
+}

@@ -1,0 +1,46 @@
+/// `/docs/components/button` — Button component documentation page.
+namespace blood_ui.pages.docs
+
+pub fn button_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Button))
+    component_page_frame(
+        mut v,
+        .Button,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("button_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.button.default_demo(mut v, theme, copy_target == .Some(.Demo(.ButtonDefault)))
+                blood_ui.demo.button.secondary_demo(mut v, theme, copy_target == .Some(.Demo(.ButtonSecondary)))
+                blood_ui.demo.button.outline_demo(mut v, theme, copy_target == .Some(.Demo(.ButtonOutline)))
+                blood_ui.demo.button.ghost_demo(mut v, theme, copy_target == .Some(.Demo(.ButtonGhost)))
+                blood_ui.demo.button.destructive_demo(mut v, theme, copy_target == .Some(.Demo(.ButtonDestructive)))
+                blood_ui.demo.button.sizes_demo(mut v, theme, copy_target == .Some(.Demo(.ButtonSizes)))
+                blood_ui.demo.button.disabled_demo(mut v, theme, copy_target == .Some(.Demo(.ButtonDisabled)))
+                blood_ui.demo.button.full_width_demo(mut v, theme, copy_target == .Some(.Demo(.ButtonFullWidth)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "button.button(",
+                "    mut v, \"save\", \"Save\",",
+                "    button.ButtonProps { variant: .Default, size: .Md },",
+                "    theme, Msg.Save,",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "ButtonVariant", "Default | Secondary | Outline | Ghost | Destructive", theme, compact)
+            api_row(mut v, "r2", "ButtonSize", "Sm (32pt) | Md (36pt) | Lg (40pt)", theme, compact)
+            api_row(mut v, "r3", "ButtonProps.radius", "Radius (default 8pt, refined 0..=32)", theme, compact)
+            api_row(mut v, "r4", "button_with_icon", "Pairs Lucide icon with accessible button label", theme, compact)
+        },
+    )
+}

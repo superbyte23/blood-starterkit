@@ -1,0 +1,22 @@
+/// Styling tokens for Progress.
+namespace blood_ui.components.progress
+
+pub const TRACK_H: f32 = 8.0
+pub const DEFAULT_W: f32 = 280.0
+
+priv fn track_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.secondary)
+        radius: blood_ui.styles.radius.FULL
+        corners: .Capsule
+        clip_children: true
+    }
+}
+
+priv fn fill_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.primary)
+        radius: blood_ui.styles.radius.FULL
+        corners: .Capsule
+    }
+}

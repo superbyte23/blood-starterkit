@@ -1,0 +1,126 @@
+/// Styling tokens, metrics, palette resolution, and `ui.Style` builders for Dialog.
+namespace blood_ui.components.dialog
+
+pub const SM_WIDTH: f32 = 380.0
+pub const DEFAULT_WIDTH: f32 = 440.0
+pub const LG_WIDTH: f32 = 560.0
+pub const MIN_WIDTH: f32 = 240.0
+pub const COMPACT_MARGIN: f32 = blood_ui.styles.spacing.S4
+
+pub const PANEL_RADIUS: f32 = blood_ui.styles.radius.XL
+pub const PANEL_PAD: f32 = blood_ui.styles.spacing.S6
+pub const PANEL_GAP: f32 = blood_ui.styles.spacing.S4
+pub const HEADER_GAP: f32 = blood_ui.styles.spacing.S1_5
+pub const FOOTER_GAP: f32 = blood_ui.styles.spacing.S2
+pub const CLOSE_CLEARANCE: f32 = blood_ui.styles.spacing.S8
+
+pub const TITLE_FONT_PT: f32 = blood_ui.styles.typography.LG
+pub const DESCRIPTION_FONT_PT: f32 = blood_ui.styles.typography.BASE
+pub const DESCRIPTION_LINE_GAP: f32 = blood_ui.styles.spacing.S1
+
+pub const SCRIM_ALPHA_LIGHT: f32 = 0.45
+pub const SCRIM_ALPHA_DARK: f32 = 0.65
+
+pub const SHADOW_BLUR: f32 = 6.0
+pub const SHADOW_DY: f32 = 2.0
+pub const SHADOW_ALPHA_LIGHT: f32 = 0.04
+pub const SHADOW_ALPHA_DARK: f32 = 0.12
+
+/// Conservative average character width (points) for wrapping `DESCRIPTION_FONT_PT` copy.
+priv const CHAR_WIDTH_EST_PT: f32 = 7.4
+
+/// Resolved colors for one dialog variant.
+pub struct DialogPalette {
+    pub scrim: ui.Color
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub muted_fg: ui.Color
+    pub border: ui.Color
+    pub border_w: f32
+    pub shadow_alpha: f32
+}
+
+/// Pure token mapping so tests can verify variant colors without rendering.
+pub fn palette(
+    variant: DialogVariant,
+    theme: blood_ui.styles.theme.Theme,
+) -> DialogPalette {
+    let is_dark = theme.mode is .Dark
+    let scrim_alpha = if is_dark { SCRIM_ALPHA_DARK } else { SCRIM_ALPHA_LIGHT }
+    let shadow_alpha = if is_dark { SHADOW_ALPHA_DARK } else { SHADOW_ALPHA_LIGHT }
+    match variant {
+        DialogVariant.Default => DialogPalette {
+            scrim: ui.Color.srgb(0u8, 0u8, 0u8, scrim_alpha)
+            bg: theme.popover
+            fg: theme.popover_foreground
+            muted_fg: theme.muted_foreground
+            border: theme.border
+            border_w: 1.0
+            shadow_alpha
+        }
+        DialogVariant.Destructive => DialogPalette {
+            scrim: ui.Color.srgb(0u8, 0u8, 0u8, scrim_alpha)
+            bg: theme.popover
+            fg: theme.popover_foreground
+            muted_fg: theme.muted_foreground
+            border: ui.Color.over_srgb(theme.border, theme.destructive, 0.45)
+            border_w: 1.0
+            shadow_alpha
+        }
+    }
+}
+
+/// Computes the clamped dialog panel width for `size` inside a viewport of `viewport_w` points.
+pub fn width_for(size: DialogSize, viewport_w: f32) -> f32 {
+    let base = match size {
+        DialogSize.Sm => SM_WIDTH
+        DialogSize.Md => DEFAULT_WIDTH
+        DialogSize.Lg => LG_WIDTH
+    }
+    let avail = viewport_w - COMPACT_MARGIN * 2.0
+    if avail <= 0.0 {
+        return base
+    }
+    let floor_w = if avail < MIN_WIDTH { avail } else { MIN_WIDTH }
+    if base > avail { floor_w.max(avail) } else { base }
+}
+
+pub fn scrim_style(p: DialogPalette) -> ui.Style {
+    ui.Style {
+        bg: .Some(p.scrim)
+    }
+}
+
+pub fn panel_style(p: DialogPalette) -> ui.Style {
+    ui.Style {
+        bg: .Some(p.bg)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: PANEL_RADIUS
+        corners: .Rounded
+        pad: blood_ui.styles.spacing.p(PANEL_PAD)
+        shadow_blur: SHADOW_BLUR
+        shadow_dy: SHADOW_DY
+        shadow_alpha: p.shadow_alpha
+    }
+}
+
+priv fn title_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.text(
+        blood_ui.styles.typography.semibold(TITLE_FONT_PT),
+        theme.popover_foreground,
+    )
+}
+
+priv fn description_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(DESCRIPTION_FONT_PT),
+        theme.muted_foreground,
+    )
+}
+
+/// Estimates a safe column limit for wrapping `DESCRIPTION_FONT_PT` text inside `width_pt`.
+pub fn wrap_cols(width_pt: f32) -> u64 {
+    let cols = if width_pt > 0.0 { (width_pt / CHAR_WIDTH_EST_PT).to_u64() } else { 20u64 }
+    if cols < 20u64 { 20u64 } else { cols }
+}

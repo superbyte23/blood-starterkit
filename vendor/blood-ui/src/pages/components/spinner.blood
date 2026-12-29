@@ -1,0 +1,35 @@
+/// `/docs/components/spinner` — Spinner documentation page.
+namespace blood_ui.pages.docs
+
+pub fn spinner_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Spinner))
+    component_page_frame(
+        mut v,
+        .Spinner,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("spinner_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.spinner.default_demo(mut v, theme, copy_target == .Some(.Demo(.SpinnerDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "spinner.spinner(mut v, \"s\", .Md, theme)",
+                "spinner.spinner_labeled(mut v, \"l\", \"Loading...\", .Sm, theme)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "SpinnerSize", "Sm (16) | Md (22) | Lg (30)", theme, compact)
+            api_row(mut v, "r2", "spinner", "Animated canvas ring rotating via ui.Time", theme, compact)
+            api_row(mut v, "r3", "spinner_labeled", "Spinner paired with status text", theme, compact)
+        },
+    )
+}

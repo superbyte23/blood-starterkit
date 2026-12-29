@@ -1,0 +1,111 @@
+/// shadcn/ui-style Combobox (searchable select) composing Select and Input styles.
+///
+/// Renders `combobox_trigger` inline and mounts `combobox_overlay` inside the app root `stack`
+/// so opening the searchable dropdown floats over surrounding elements with zero layout shift.
+namespace blood_ui.components.combobox
+
+/// Emits a combobox trigger reusing `select.select_trigger`.
+pub fn combobox_trigger<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    value_label: str,
+    placeholder: str,
+    open: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move on_toggle: Msg,
+    on_toggle_at: |ui.Rect| -> Msg,
+) {
+    blood_ui.components.select.select_trigger(
+        mut v,
+        key,
+        value_label,
+        placeholder,
+        open,
+        theme,
+        move on_toggle,
+        on_toggle_at,
+    )
+}
+
+/// Emits the searchable floating popup panel anchored to `anchor` when `open` is `true`.
+/// Mount inside the app root `stack` so surrounding layout never shifts.
+pub fn combobox_overlay<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    anchor: ui.Rect,
+    search_placeholder: str,
+    query: str,
+    theme: blood_ui.styles.theme.Theme,
+    on_query: |move str| -> Msg,
+    move on_dismiss: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    if !open {
+        let _ = move on_dismiss
+        return
+    }
+    let vw = v.width()
+    let vh = v.height()
+    let panel_w = if anchor.w > 0.0 { anchor.w.max(220.0) } else { DEFAULT_W }
+    let (px, py) = blood_ui.styles.box.overlay_pos(anchor, panel_w, EST_H, vw, vh, 6.0, false, 12.0)
+    let root_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: true
+        bg: .Some(ui.Color.clear())
+    })
+    let backdrop_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        pad: ui.Insets.zero()
+    })
+    let pos_st = v.style(ui.Style {
+        pad: ui.Insets { left: px, top: py, right: 0.0, bottom: 0.0 }
+    })
+    let st = v.style(popup_style(theme))
+    let rg = v.open_stack(key, ui.Box { w: .Fixed { pt: vw }, h: .Fixed { pt: vh }, style: root_st })
+    defer { v.end(move rg) }
+    v.rect("backdrop", ui.Box { w: .Fill, h: .Fill, style: backdrop_st })
+    v.on_click(on_dismiss.clone())
+    v.decorative()
+    let pg = v.open_col("pos", ui.Box { w: .Hug, h: .Hug, style: pos_st })
+    defer { v.end(move pg) }
+    let cg = v.open_col("panel", ui.Box { w: .Fixed { pt: panel_w }, h: .Hug, gap: 4.0, style: st })
+    defer { v.end(move cg) }
+    v.key(.Escape, ui.Mods {}, on_dismiss.clone())
+    let sr = v.open_row("search_row", ui.Box {
+        w: .Fill
+        h: .Hug
+        align: .Center
+        gap: 6.0
+        pad: blood_ui.styles.spacing.px(6.0)
+    })
+    blood_ui.components.icon.icon(mut v, "icon", .Search, 14.0, theme.muted_foreground)
+    v.field(
+        "query",
+        search_placeholder,
+        query,
+        ui.FieldSpec { w: .Fill, h: .Fixed { pt: 30.0 }, style: v.style(search_input_style(theme)) },
+        on_query,
+    )
+    v.end(move sr)
+    blood_ui.components.divider.divider(mut v, "rule", theme)
+    body(mut v)
+}
+
+/// Emits an empty-results notice inside a combobox popup.
+pub fn combobox_empty<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    message: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.row(key, ui.Box {
+        w: .Fill
+        h: .Hug
+        align: .Center
+        justify: .Center
+        pad: blood_ui.styles.spacing.py(12.0)
+    }, |mut v| {
+        v.text("msg", message, v.style(empty_style(theme)))
+    })
+}

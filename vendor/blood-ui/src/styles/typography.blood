@@ -1,0 +1,40 @@
+/// Tailwind-style type scale and font constructors mapped onto `ui.Font`.
+namespace blood_ui.styles.typography
+
+/// Font sizes (points).
+pub const XS: f32 = 11.5
+pub const SM: f32 = 12.5
+pub const BASE: f32 = 13.5
+pub const MD: f32 = 14.5
+pub const LG: f32 = 16.0
+pub const XL: f32 = 20.0
+
+/// Regular weight (`font-normal`).
+@inline
+pub fn regular(size_pt: f32) -> ui.Font {
+    ui.Font.sized(size_pt, ui.FACE_REGULAR)
+}
+
+/// Medium weight (`font-medium`).
+@inline
+pub fn medium(size_pt: f32) -> ui.Font {
+    ui.Font.sized(size_pt, ui.FACE_MEDIUM)
+}
+
+/// Semibold weight (`font-semibold`).
+@inline
+pub fn semibold(size_pt: f32) -> ui.Font {
+    ui.Font.sized(size_pt, ui.FACE_SEMIBOLD)
+}
+
+/// Bold weight (`font-bold`).
+@inline
+pub fn bold(size_pt: f32) -> ui.Font {
+    ui.Font.sized(size_pt, ui.FACE_BOLD)
+}
+
+/// Medium weight with horizontal alignment.
+@inline
+pub fn medium_aligned(size_pt: f32, align: ui.TextAlign) -> ui.Font {
+    ui.Font.aligned(size_pt, ui.FACE_MEDIUM, align)
+}

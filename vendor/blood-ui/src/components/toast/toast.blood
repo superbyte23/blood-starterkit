@@ -1,0 +1,143 @@
+/// shadcn/ui-style Toast notification mapped onto `blood_ui.styles` tokens.
+namespace blood_ui.components.toast
+
+/// Visual tone of a toast notification.
+@derive(Eq, Show, Copy)
+pub enum ToastVariant {
+    Default
+    Success
+    Destructive
+}
+
+/// Leading Lucide icon for each toast variant.
+pub fn variant_icon(variant: ToastVariant) -> blood_ui.components.icon.LucideIcon {
+    match variant {
+        ToastVariant.Default => .Sparkles
+        ToastVariant.Success => .Check
+        ToastVariant.Destructive => .X
+    }
+}
+
+/// Emits a themed toast card with a leading status icon, title, optional description,
+/// and a dismiss button.
+pub fn toast<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    title: str,
+    description: str,
+    variant: ToastVariant,
+    theme: blood_ui.styles.theme.Theme,
+    move on_dismiss: Msg,
+) {
+    let p = palette(variant, theme)
+    let box_st = v.style(container_style(p))
+    let icon_st = v.style(icon_badge_style(p))
+    let t_st = v.style(title_style(p))
+    let d_st = v.style(desc_style(p))
+    v.row(key, ui.Box {
+        w: .Fill
+        h: .Hug
+        min_w: TOAST_MIN_W
+        max_w: TOAST_MAX_W
+        align: .Center
+        gap: TOAST_GAP
+        style: box_st
+    }, |mut v| {
+        v.row("status_icon", ui.Box {
+            w: .Fixed { pt: TOAST_ICON_BOX }
+            h: .Fixed { pt: TOAST_ICON_BOX }
+            align: .Center
+            justify: .Center
+            style: icon_st
+        }, |mut v| {
+            v.decorative()
+            blood_ui.components.icon.icon(mut v, "glyph", variant_icon(variant), TOAST_ICON_SIZE, p.icon_fg)
+        })
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: TOAST_TEXT_GAP }, |mut v| {
+            v.text_box("title", title, .Fill, .Hug, t_st)
+            if description != "" {
+                v.text_box("description", description, .Fill, .Hug, d_st)
+            }
+        })
+        blood_ui.components.button.icon_button(
+            mut v,
+            "dismiss",
+            "Dismiss notification",
+            .X,
+            blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+            theme,
+            move on_dismiss,
+        )
+    })
+}
+
+/// Emits a non-blocking bottom-right toast overlay when `open` is `true`.
+pub fn toast_viewport<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    title: str,
+    description: str,
+    variant: ToastVariant,
+    theme: blood_ui.styles.theme.Theme,
+    move on_dismiss: Msg,
+) {
+    if !open {
+        let _ = move on_dismiss
+        return
+    }
+    let vw = v.width()
+    let vh = v.height()
+    let card_w = (vw - TOAST_VIEWPORT_PAD * 2.0).min(TOAST_MAX_W).max(TOAST_MIN_W)
+    let est_h = if description != "" { 58.0 } else { 46.0 }
+    let left_pad = (vw - card_w - TOAST_VIEWPORT_PAD).max(TOAST_VIEWPORT_PAD)
+    let top_pad = (vh - est_h - TOAST_VIEWPORT_PAD).max(TOAST_VIEWPORT_PAD)
+    let layer_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: false
+        pad: ui.Insets { left: left_pad, top: top_pad, right: TOAST_VIEWPORT_PAD, bottom: TOAST_VIEWPORT_PAD }
+    })
+    let p = palette(variant, theme)
+    let toast_box_st = v.style(ui.Style {
+        blocks_input: true
+        ..container_style(p)
+    })
+    let icon_st = v.style(icon_badge_style(p))
+    let t_st = v.style(title_style(p))
+    let d_st = v.style(desc_style(p))
+    v.col(key, ui.Box { w: .Hug, h: .Hug, style: layer_st }, |mut v| {
+        v.row("toast", ui.Box {
+            w: .Fixed { pt: card_w }
+            h: .Hug
+            align: .Center
+            gap: TOAST_GAP
+            style: toast_box_st
+        }, |mut v| {
+            v.row("status_icon", ui.Box {
+                w: .Fixed { pt: TOAST_ICON_BOX }
+                h: .Fixed { pt: TOAST_ICON_BOX }
+                align: .Center
+                justify: .Center
+                style: icon_st
+            }, |mut v| {
+                v.decorative()
+                blood_ui.components.icon.icon(mut v, "glyph", variant_icon(variant), TOAST_ICON_SIZE, p.icon_fg)
+            })
+            v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: TOAST_TEXT_GAP }, |mut v| {
+                v.text_box("title", title, .Fill, .Hug, t_st)
+                if description != "" {
+                    v.text_box("description", description, .Fill, .Hug, d_st)
+                }
+            })
+            blood_ui.components.button.icon_button(
+                mut v,
+                "dismiss",
+                "Dismiss notification",
+                .X,
+                blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Sm },
+                theme,
+                move on_dismiss,
+            )
+        })
+    })
+}

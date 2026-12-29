@@ -1,0 +1,40 @@
+/// `/docs/components/badge` — Badge component documentation page.
+namespace blood_ui.pages.docs
+
+pub fn badge_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Badge))
+    component_page_frame(
+        mut v,
+        .Badge,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("badge_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.badge.variants_demo(mut v, theme, compact, copy_target == .Some(.Demo(.BadgeVariants)))
+                blood_ui.demo.badge.context_demo(mut v, theme, copy_target == .Some(.Demo(.BadgeContext)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "badge.badge(",
+                "    mut v, \"status\", \"Beta\",",
+                "    badge.BadgeVariant.Outline,",
+                "    theme,",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "BadgeVariant", "Default | Secondary | Outline | Destructive", theme, compact)
+            api_row(mut v, "r2", "PAD_X / PAD_Y", "spacing.S2_5 (10pt) / spacing.S0_5 (2pt)", theme, compact)
+            api_row(mut v, "r3", "RADIUS", "radius.FULL (999pt, capsule corners)", theme, compact)
+            api_row(mut v, "r4", "palette()", "Pure color mapping for headless tests", theme, compact)
+        },
+    )
+}

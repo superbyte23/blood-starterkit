@@ -1,0 +1,20 @@
+/// Default interactive demo for `breadcrumb`.
+namespace blood_ui.demo.breadcrumb
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "breadcrumb_default_card", "Navigation trail", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.breadcrumb.breadcrumb(mut v, "bc", |mut v| {
+            blood_ui.components.breadcrumb.breadcrumb_link(mut v, "home", "Home", theme, blood_ui.main.Msg.Navigate(.Home))
+            blood_ui.components.breadcrumb.breadcrumb_separator(mut v, "s1", theme)
+            blood_ui.components.breadcrumb.breadcrumb_link(mut v, "docs", "Docs", theme, blood_ui.main.Msg.Navigate(.Docs))
+            blood_ui.components.breadcrumb.breadcrumb_separator(mut v, "s2", theme)
+            blood_ui.components.breadcrumb.breadcrumb_ellipsis(mut v, "more", theme)
+            blood_ui.components.breadcrumb.breadcrumb_separator(mut v, "s3", theme)
+            blood_ui.components.breadcrumb.breadcrumb_page(mut v, "cur", "Breadcrumb", theme)
+        })
+    })
+}

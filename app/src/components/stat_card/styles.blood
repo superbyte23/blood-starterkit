@@ -1,0 +1,39 @@
+/// Styling tokens and `ui.Style` builders for StatCard.
+namespace app.components.stat_card
+
+pub const PAD: f32 = 16.0
+pub const TITLE_PT: f32 = blood_ui.styles.typography.SM
+pub const VALUE_PT: f32 = 24.0
+pub const HINT_PT: f32 = blood_ui.styles.typography.XS
+
+priv fn card_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.card)
+        border: .Some(theme.border)
+        border_w: 1.0
+        radius: blood_ui.styles.radius.LG
+        corners: .Rounded
+        pad: blood_ui.styles.spacing.p(PAD)
+    }
+}
+
+priv fn title_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium(TITLE_PT)
+        color: .Some(theme.muted_foreground)
+    }
+}
+
+priv fn value_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.bold(VALUE_PT)
+        color: .Some(theme.foreground)
+    }
+}
+
+priv fn hint_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(HINT_PT)
+        color: .Some(theme.muted_foreground)
+    }
+}

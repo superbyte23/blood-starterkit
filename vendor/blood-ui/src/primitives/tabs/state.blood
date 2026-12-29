@@ -1,0 +1,30 @@
+/// Headless, zero-allocation state model for Tabs primitives.
+namespace blood_ui.primitives.tabs
+
+/// Active tab index and total count.
+@derive(Eq, Show, Copy)
+pub struct TabsState {
+    pub active: u64 = 0u64
+    pub count: u64 = 0u64
+}
+
+/// Creates a tabs state with `active` clamped in bounds.
+@budget(max_heap_allocs: 0)
+pub fn new(count: u64, active: u64) -> TabsState {
+    let ix = if count == 0u64 { 0u64 } else if active >= count { count - 1u64 } else { active }
+    TabsState { active: ix, count }
+}
+
+/// Returns whether tab `index` is currently active.
+@budget(max_heap_allocs: 0)
+pub fn is_active(state: TabsState, index: u64) -> bool {
+    index < state.count && state.active == index
+}
+
+/// Activates tab `index`, returning `true` when the active tab changed.
+@budget(max_heap_allocs: 0)
+pub fn select(mut state: TabsState, index: u64) -> bool {
+    if index >= state.count || state.active == index { return false }
+    state.active = index
+    true
+}

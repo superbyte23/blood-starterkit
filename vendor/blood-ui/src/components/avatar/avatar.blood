@@ -1,0 +1,51 @@
+/// shadcn/ui-style circular Avatar with initials fallback.
+namespace blood_ui.components.avatar
+
+/// Size preset for `avatar`.
+@derive(Eq, Show, Copy)
+pub enum AvatarSize {
+    Sm
+    Md
+    Lg
+}
+
+/// Emits a circular avatar badge showing initials.
+pub fn avatar<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    initials: str,
+    size: AvatarSize,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let side = side_for(size)
+    v.row(key, ui.Box {
+        w: .Fixed { pt: side }
+        h: .Fixed { pt: side }
+        align: .Center
+        justify: .Center
+        style: v.style(circle_style(theme))
+    }, |mut v| {
+        v.text("initials", initials, v.style(initials_style(size, theme)))
+    })
+}
+
+/// Emits an avatar showing a Lucide icon fallback when no initials are available.
+pub fn avatar_icon<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    ic: blood_ui.components.icon.LucideIcon,
+    size: AvatarSize,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let side = side_for(size)
+    let icon_pt = side * 0.45
+    v.row(key, ui.Box {
+        w: .Fixed { pt: side }
+        h: .Fixed { pt: side }
+        align: .Center
+        justify: .Center
+        style: v.style(circle_style(theme))
+    }, |mut v| {
+        blood_ui.components.icon.icon(mut v, "icon", ic, icon_pt, theme.muted_foreground)
+    })
+}

@@ -1,0 +1,18 @@
+/// Default interactive demo for `calendar`.
+namespace blood_ui.demo.calendar
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.calendar.CalendarState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "calendar_default_card", "Monthly grid", theme, copied, |mut v| {
+        blood_ui.components.calendar.calendar(
+            mut v, "cal", state, theme,
+            blood_ui.main.Msg.CalendarPrevMonth,
+            blood_ui.main.Msg.CalendarNextMonth,
+            |d| blood_ui.main.Msg.CalendarSelectDay(d),
+        )
+    })
+}

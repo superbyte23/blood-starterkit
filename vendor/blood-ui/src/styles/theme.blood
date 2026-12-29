@@ -1,0 +1,119 @@
+/// Semantic design tokens for BloodUI.
+///
+/// Every component reads colors from `Theme`, never from hard-coded palette values, so switching
+/// `Mode.Light` / `Mode.Dark` restyles the whole interface. Tokens are plain values (no handles,
+/// no global state), which keeps the theme pure and serializable alongside app state.
+namespace blood_ui.styles.theme
+
+/// Active color scheme.
+@derive(Eq, Show, Hash, Copy)
+pub enum Mode {
+    Light
+    Dark
+}
+
+/// Semantic color roles inspired by shadcn/ui's default (zinc) palette.
+@derive(Eq)
+pub struct Theme {
+    pub mode: Mode
+    pub background: ui.Color
+    pub foreground: ui.Color
+    pub card: ui.Color
+    pub card_foreground: ui.Color
+    pub popover: ui.Color
+    pub popover_foreground: ui.Color
+    pub primary: ui.Color
+    pub primary_foreground: ui.Color
+    pub secondary: ui.Color
+    pub secondary_foreground: ui.Color
+    pub muted: ui.Color
+    pub muted_foreground: ui.Color
+    pub accent: ui.Color
+    pub accent_foreground: ui.Color
+    pub destructive: ui.Color
+    pub destructive_foreground: ui.Color
+    pub border: ui.Color
+    pub input: ui.Color
+    pub ring: ui.Color
+}
+
+/// The other scheme.
+@inline
+pub fn Mode.toggled(mode: Mode) -> Mode {
+    match mode {
+        Mode.Light => Mode.Dark
+        Mode.Dark => Mode.Light
+    }
+}
+
+/// Human-readable scheme name.
+@inline
+pub fn Mode.label(mode: Mode) -> str {
+    match mode {
+        Mode.Light => "Light"
+        Mode.Dark => "Dark"
+    }
+}
+
+/// Returns the semantic token set for `mode`.
+pub fn tokens(mode: Mode) -> Theme {
+    match mode {
+        Mode.Light => Theme {
+            mode: .Light
+            background: ui.Color.from_rgb(0xffffffffu32, 1.0)
+            foreground: ui.Color.from_rgb(0x09090bu32, 1.0)
+            card: ui.Color.from_rgb(0xffffffffu32, 1.0)
+            card_foreground: ui.Color.from_rgb(0x09090bu32, 1.0)
+            popover: ui.Color.from_rgb(0xffffffffu32, 1.0)
+            popover_foreground: ui.Color.from_rgb(0x09090bu32, 1.0)
+            primary: ui.Color.from_rgb(0x18181bu32, 1.0)
+            primary_foreground: ui.Color.from_rgb(0xfafafau32, 1.0)
+            secondary: ui.Color.from_rgb(0xf4f4f5u32, 1.0)
+            secondary_foreground: ui.Color.from_rgb(0x18181bu32, 1.0)
+            muted: ui.Color.from_rgb(0xf4f4f5u32, 1.0)
+            muted_foreground: ui.Color.from_rgb(0x71717au32, 1.0)
+            accent: ui.Color.from_rgb(0xf4f4f5u32, 1.0)
+            accent_foreground: ui.Color.from_rgb(0x18181bu32, 1.0)
+            destructive: ui.Color.from_rgb(0xdc2626u32, 1.0)
+            destructive_foreground: ui.Color.from_rgb(0xfafafau32, 1.0)
+            border: ui.Color.from_rgb(0xe4e4e7u32, 1.0)
+            input: ui.Color.from_rgb(0xe4e4e7u32, 1.0)
+            ring: ui.Color.from_rgb(0x18181bu32, 1.0)
+        }
+        Mode.Dark => Theme {
+            mode: .Dark
+            background: ui.Color.from_rgb(0x09090bu32, 1.0)
+            foreground: ui.Color.from_rgb(0xfafafau32, 1.0)
+            card: ui.Color.from_rgb(0x101013u32, 1.0)
+            card_foreground: ui.Color.from_rgb(0xfafafau32, 1.0)
+            popover: ui.Color.from_rgb(0x101013u32, 1.0)
+            popover_foreground: ui.Color.from_rgb(0xfafafau32, 1.0)
+            primary: ui.Color.from_rgb(0xfafafau32, 1.0)
+            primary_foreground: ui.Color.from_rgb(0x18181bu32, 1.0)
+            secondary: ui.Color.from_rgb(0x27272au32, 1.0)
+            secondary_foreground: ui.Color.from_rgb(0xfafafau32, 1.0)
+            muted: ui.Color.from_rgb(0x27272au32, 1.0)
+            muted_foreground: ui.Color.from_rgb(0xa1a1aau32, 1.0)
+            accent: ui.Color.from_rgb(0x27272au32, 1.0)
+            accent_foreground: ui.Color.from_rgb(0xfafafau32, 1.0)
+            destructive: ui.Color.from_rgb(0xdc2626u32, 1.0)
+            destructive_foreground: ui.Color.from_rgb(0xfafafau32, 1.0)
+            border: ui.Color.from_rgb(0x27272au32, 1.0)
+            input: ui.Color.from_rgb(0x3f3f46u32, 1.0)
+            ring: ui.Color.from_rgb(0xd4d4d8u32, 1.0)
+        }
+    }
+}
+
+/// Lighter fill for a filled control when hovered: blends the control's foreground into its
+/// background, which lightens dark controls and darkens light ones.
+@inline
+pub fn hover_fill(bg: ui.Color, fg: ui.Color) -> ui.Color {
+    ui.Color.over_srgb(bg, fg, 0.12)
+}
+
+/// Stronger fill for a filled control while pressed.
+@inline
+pub fn pressed_fill(bg: ui.Color, fg: ui.Color) -> ui.Color {
+    ui.Color.over_srgb(bg, fg, 0.22)
+}

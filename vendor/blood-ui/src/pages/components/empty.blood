@@ -1,0 +1,34 @@
+/// `/docs/components/empty` — Empty documentation page.
+namespace blood_ui.pages.docs
+
+pub fn empty_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Empty))
+    component_page_frame(
+        mut v,
+        .Empty,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("empty_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.empty.default_demo(mut v, theme, copy_target == .Some(.Demo(.EmptyDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "empty.empty(mut v, \"e\", .Inbox, \"No items\", \"Create one to begin.\", theme, |mut v| {",
+                "    button.button(mut v, \"cta\", \"New item\", .{}, theme, Msg.Create)",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "empty", "Centered icon box + heading + description + actions slot", theme, compact)
+        },
+    )
+}

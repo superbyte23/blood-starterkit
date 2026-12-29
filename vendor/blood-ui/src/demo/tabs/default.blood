@@ -1,0 +1,31 @@
+/// Default interactive demo for `tabs`.
+namespace blood_ui.demo.tabs
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    state: blood_ui.primitives.tabs.TabsState,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "tabs_default_card", "Segmented tabs", theme, copied, |mut v| {
+        let body_st = blood_ui.demo.text_style(mut v, 13.0, ui.FACE_REGULAR, theme.muted_foreground)
+        v.col("frame", ui.Box { w: .Fill, h: .Hug, max_w: 380.0 }, |mut v| {
+            blood_ui.components.tabs.tabs(mut v, "tabs", |mut v| {
+                blood_ui.components.tabs.tabs_list(mut v, "list", theme, |mut v| {
+                    blood_ui.components.tabs.tabs_trigger(mut v, "t0", "Account", state.active == 0u64, theme, blood_ui.main.Msg.SelectTab(0u64))
+                    blood_ui.components.tabs.tabs_trigger(mut v, "t1", "Password", state.active == 1u64, theme, blood_ui.main.Msg.SelectTab(1u64))
+                    blood_ui.components.tabs.tabs_trigger(mut v, "t2", "Billing", state.active == 2u64, theme, blood_ui.main.Msg.SelectTab(2u64))
+                })
+                blood_ui.components.tabs.tabs_content(mut v, "p0", state.active == 0u64, |mut v| {
+                    v.text_box("msg", "Manage your profile name, handle, and avatar.", .Fill, .Hug, body_st)
+                })
+                blood_ui.components.tabs.tabs_content(mut v, "p1", state.active == 1u64, |mut v| {
+                    v.text_box("msg", "Rotate your password and review active sessions.", .Fill, .Hug, body_st)
+                })
+                blood_ui.components.tabs.tabs_content(mut v, "p2", state.active == 2u64, |mut v| {
+                    v.text_box("msg", "BloodUI is free and MIT licensed.", .Fill, .Hug, body_st)
+                })
+            })
+        })
+    })
+}

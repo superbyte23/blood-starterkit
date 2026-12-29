@@ -1,0 +1,34 @@
+/// `/docs/components/scroll-area` — Scroll Area documentation page.
+namespace blood_ui.pages.docs
+
+pub fn scroll_area_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.ScrollArea))
+    component_page_frame(
+        mut v,
+        .ScrollArea,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("scroll_area_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.scroll_area.default_demo(mut v, theme, copy_target == .Some(.Demo(.ScrollAreaDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "scroll_area.scroll_area(mut v, \"tags\", 160.0, true, 12.0, theme, |mut v| {",
+                "    v.text(\"item\", \"Scrollable row\", st)",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "scroll_area", "Fixed-height clipped scroll viewport with optional border", theme, compact)
+        },
+    )
+}

@@ -1,0 +1,44 @@
+/// Styling tokens and `ui.Style` builders for Label.
+namespace blood_ui.components.label
+
+pub const LABEL_PT: f32 = blood_ui.styles.typography.BASE
+pub const HINT_PT: f32 = blood_ui.styles.typography.SM
+pub const LABEL_GAP: f32 = 4.0
+
+/// Styling preset for a form label.
+@derive(Eq, Show, Copy)
+pub enum LabelVariant {
+    Default
+    Muted
+    Destructive
+}
+
+priv fn label_color(variant: LabelVariant, theme: blood_ui.styles.theme.Theme) -> ui.Color {
+    match variant {
+        LabelVariant.Default => theme.foreground
+        LabelVariant.Muted => theme.muted_foreground
+        LabelVariant.Destructive => theme.destructive
+    }
+}
+
+priv fn text_style(variant: LabelVariant, disabled: bool, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium(LABEL_PT)
+        color: .Some(label_color(variant, theme))
+        opacity: if disabled { 0.5 } else { 1.0 }
+    }
+}
+
+priv fn required_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium(LABEL_PT)
+        color: .Some(theme.destructive)
+    }
+}
+
+priv fn hint_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(HINT_PT)
+        color: .Some(theme.muted_foreground)
+    }
+}

@@ -1,0 +1,606 @@
+/// Zero-import WebAssembly surface bridge for the browser demo.
+///
+/// Mirrors `pkg/ui/web`'s preview frame adapter: the JS host calls these exported functions with a
+/// handle to `WebState`, steps the app with input events, and reads back the render planes. No
+/// imports are required by the resulting `web/app.wasm`.
+namespace blood_ui.web
+
+struct WebState {
+    model: blood_ui.main.State
+    surface: ui.web.Surface<blood_ui.main.Msg>
+}
+
+priv fn block_has_unscaled_msg(b: ui.engine.Bindings<blood_ui.main.Msg>, pid_bits: u64) -> bool {
+    for a in b.actions {
+        if a.key == pid_bits {
+            let ix = a.msg.to_u64()
+            if ix < b.msgs.len() {
+                return match b.msgs[ix] {
+                    blood_ui.main.Msg.ToggleFaq(_) => true
+                    blood_ui.main.Msg.ToggleMultiAccordion(_) => true
+                    blood_ui.main.Msg.ToggleCheckbox => true
+                    blood_ui.main.Msg.ToggleCheckboxIndet => true
+                    blood_ui.main.Msg.SelectRadio(_) => true
+                    _ => false
+                }
+            }
+            return false
+        }
+    }
+    false
+}
+
+priv fn is_unscaled_control(s: WebState, pid: ui.Id) -> bool {
+    let block: Option<u64> = match s.surface.win.routing.displayed.block {
+        .Some(i) => .Some(i)
+        .None => s.surface.win.routing.current
+    }
+    match block {
+        .Some(i) => {
+            if i < s.surface.win.bindings.len() {
+                block_has_unscaled_msg(s.surface.win.bindings[i], pid.bits)
+            } else {
+                false
+            }
+        }
+        .None => false
+    }
+}
+
+priv fn pressed_button_rect(s: WebState) -> Option<(f32, f32, f32, f32)> {
+    let pid = s.surface.win.pressed()
+    if pid == ui.NO_KEY || is_unscaled_control(s, pid) { return .None }
+    for c in s.surface.controls {
+        if c.id == pid.bits && c.role == 7u8 && c.w > 0.0 && c.h > 0.0 {
+            return .Some((c.x, c.y, c.w, c.h))
+        }
+    }
+    .None
+}
+
+priv fn inside_rect(px: f32, py: f32, bx: f32, by: f32, bw: f32, bh: f32, pad: f32) -> bool {
+    px >= bx - pad && px <= bx + bw + pad && py >= by - pad && py <= by + bh + pad
+}
+
+priv fn apply_press_scale_quads(mut out: [ui.engine.QuadInst], n: u32, bx: f32, by: f32, bw: f32, bh: f32) {
+    let k = blood_ui.components.button.PRESS_SCALE
+    let cx = bx + bw * 0.5
+    let cy = by + bh * 0.5
+    let count = n.to_u64()
+    let i = 0u64
+    while i < count {
+        let r = out[i].rect.to_array()
+        let mid_x = r[0] + r[2] * 0.5
+        let mid_y = r[1] + r[3] * 0.5
+        if r[2] <= bw + 2.0 && r[3] <= bh + 2.0 && inside_rect(mid_x, mid_y, bx, by, bw, bh, 1.0) {
+            let nx = cx + (r[0] - cx) * k
+            let ny = cy + (r[1] - cy) * k
+            out[i].rect = std.simd.f32x4.from_array([nx, ny, r[2] * k, r[3] * k])
+        }
+        i += 1u64
+    }
+}
+
+priv fn apply_press_scale_runs(mut out: [ui.engine.TextRun], n: u32, bx: f32, by: f32, bw: f32, bh: f32) {
+    let k = blood_ui.components.button.PRESS_SCALE
+    let cx = bx + bw * 0.5
+    let cy = by + bh * 0.5
+    let count = n.to_u64()
+    let i = 0u64
+    while i < count {
+        let r = out[i].rect.to_array()
+        let mid_x = r[0] + r[2] * 0.5
+        let mid_y = r[1] + r[3] * 0.5
+        if r[2] <= bw + 2.0 && r[3] <= bh + 2.0 && inside_rect(mid_x, mid_y, bx, by, bw, bh, 1.0) {
+            let nx = cx + (r[0] - cx) * k
+            let ny = cy + (r[1] - cy) * k
+            out[i].rect = std.simd.f32x4.from_array([nx, ny, r[2] * k, r[3] * k])
+            out[i].size_milli = (out[i].size_milli.to_f32() * k).to_u16()
+        }
+        i += 1u64
+    }
+}
+
+priv fn apply_press_scale_strokes(mut out: [ui.engine.StrokeInst], n: u32, bx: f32, by: f32, bw: f32, bh: f32) {
+    let k = blood_ui.components.button.PRESS_SCALE
+    let cx = bx + bw * 0.5
+    let cy = by + bh * 0.5
+    let count = n.to_u64()
+    let i = 0u64
+    while i < count {
+        let ctrl = out[i].ctrl.to_array()
+        let ew = out[i].end_w.to_array()
+        let meta = out[i].meta.to_array()
+        let kind = meta[3]
+        if inside_rect(ctrl[0], ctrl[1], bx, by, bw, bh, 1.0) {
+            if kind == 2u32 {
+                // Arc: ctrl = [center_x, center_y, a0, a1], end_w = [radius, ?, hw, len]
+                let nx = cx + (ctrl[0] - cx) * k
+                let ny = cy + (ctrl[1] - cy) * k
+                out[i].ctrl = std.simd.f32x4.from_array([nx, ny, ctrl[2], ctrl[3]])
+                out[i].end_w = std.simd.f32x4.from_array([ew[0] * k, ew[1], ew[2] * k, ew[3]])
+            } else if kind == 0u32 || kind == 1u32 {
+                // Line / Bezier: ctrl = [x0, y0, ctrl_x, ctrl_y], end_w = [x1, y1, hw, len]
+                let nx0 = cx + (ctrl[0] - cx) * k
+                let ny0 = cy + (ctrl[1] - cy) * k
+                let ncx = cx + (ctrl[2] - cx) * k
+                let ncy = cy + (ctrl[3] - cy) * k
+                let nx1 = cx + (ew[0] - cx) * k
+                let ny1 = cy + (ew[1] - cy) * k
+                out[i].ctrl = std.simd.f32x4.from_array([nx0, ny0, ncx, ncy])
+                out[i].end_w = std.simd.f32x4.from_array([nx1, ny1, ew[2] * k, ew[3]])
+            }
+        }
+        i += 1u64
+    }
+}
+
+@export("open_surface")
+pub fn open_surface(width: f32, height: f32, reduced: bool) -> u64 {
+    std.hot.box_new<WebState>(WebState {
+        model: blood_ui.main.State {}
+        surface: ui.web.Surface.open<blood_ui.main.Msg>(width, height, reduced)
+    })
+}
+
+@export("close_surface")
+pub fn close_surface(handle: u64) -> bool {
+    std.hot.try_box_drop<WebState>(handle)
+}
+
+@export("set_surface_route")
+pub fn set_surface_route(handle: u64, route_code: u32) -> bool {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return false }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    s.model.route = blood_ui.pages.routes.Route.from_code(route_code)
+    s.surface.win.invalidate()
+    true
+}
+
+@export("get_surface_route")
+pub fn get_surface_route(handle: u64) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    s.model.route.to_code()
+}
+
+@export("get_surface_copy_seq")
+pub fn get_surface_copy_seq(handle: u64) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    s.model.copy_seq.to_u32()
+}
+
+@export("get_surface_link_seq")
+pub fn get_surface_link_seq(handle: u64) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    s.model.link_seq.to_u32()
+}
+
+@export("read_surface_link_url")
+pub fn read_surface_link_url(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let .Some(link) = s.model.pending_link else { return 0u32 }
+    let bytes = std.bytes.of_str(link.url())
+    let n = bytes.len()
+    if n > out.len() { return n.to_u32() }
+    let i = 0u64
+    while i < n {
+        out[i] = bytes[i]
+        i += 1u64
+    }
+    n.to_u32()
+}
+
+@export("dismiss_surface_toast")
+pub fn dismiss_surface_toast(handle: u64) -> bool {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return false }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    if s.model.toast is .None { return false }
+    s.model.toast = .None
+    s.surface.win.invalidate()
+    true
+}
+
+@export("read_surface_copy_prompt")
+pub fn read_surface_copy_prompt(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let .Some(target) = s.model.copy_target else { return 0u32 }
+    let prompt = target.install_prompt("{BaseURL}")
+    let bytes = std.bytes.of_str(prompt)
+    let n = bytes.len()
+    if n > out.len() { return n.to_u32() }
+    let i = 0u64
+    while i < n {
+        out[i] = bytes[i]
+        i += 1u64
+    }
+    n.to_u32()
+}
+
+priv fn otp_field_focused(s: WebState) -> bool {
+    if !(s.model.route == .Component(.InputOtp)) || s.model.search_open || s.model.combobox_open {
+        return false
+    }
+    let focus = s.surface.win.eph.focus
+    if focus.is_none() { return false }
+    let target_name = std.bytes.of_str("OTP code")
+    let names = s.surface.win.a11y.curr.name_bytes()
+    for c in s.surface.controls {
+        if c.id == focus.bits && c.role == 8u8 {
+            let at = c.label_at.to_u64()
+            let len = c.label_len.to_u64()
+            if len == target_name.len() && at <= names.len() && len <= names.len() - at {
+                let matched = true
+                let i = 0u64
+                while i < len {
+                    if names[at + i] != target_name[i] {
+                        matched = false
+                        break ()
+                    }
+                    i += 1u64
+                }
+                if matched { return true }
+            }
+        }
+    }
+    false
+}
+
+@export("step_surface")
+pub fn step_surface(
+    handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut header: [u32],
+) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let h = s.surface.step_with(
+        mut s.model,
+        now_ns,
+        kind,
+        mods,
+        a,
+        b,
+        blood_ui.main.draw,
+        blood_ui.main.on,
+    )
+    let next_otp_focused = otp_field_focused(s)
+    if next_otp_focused != s.model.otp_focused {
+        s.model.otp_focused = next_otp_focused
+        s.surface.win.invalidate()
+        h = s.surface.step_with(
+            mut s.model,
+            now_ns,
+            0u32,
+            0u32,
+            0,
+            0,
+            blood_ui.main.draw,
+            blood_ui.main.on,
+        )
+    }
+    ui.web.write_header(h, mut header)
+}
+
+@export("edit_surface")
+pub fn edit_surface(
+    handle: u64, id: u64, time_ns: u64, basis: u64, command: u32, anchor: u32, caret: u32, data: [u8],
+) -> bool {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return false }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    s.surface.edit_with(
+        mut s.model,
+        id,
+        time_ns,
+        basis,
+        command,
+        anchor,
+        caret,
+        data,
+        blood_ui.main.draw,
+        blood_ui.main.on,
+    )
+}
+
+// Reborrow `out` as `out[0u64..len]` so its scope ends before `defer` restores `s`
+// (all `Surface.copy_*` planes hold plain `Copy` values, never views into `s`).
+@export("read_surface_text")
+pub fn read_surface_text(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_text(mut out[0u64..len])
+}
+
+@export("read_surface_quads")
+pub fn read_surface_quads(handle: u64, mut out: [ui.engine.QuadInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    let n = s.surface.copy_quads(mut out[0u64..len])
+    if pressed_button_rect(s) is .Some((bx, by, bw, bh)) {
+        apply_press_scale_quads(mut out[0u64..len], n, bx, by, bw, bh)
+    }
+    n
+}
+
+@export("read_surface_tris")
+pub fn read_surface_tris(handle: u64, mut out: [ui.engine.TriInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_tris(mut out[0u64..len])
+}
+
+@export("read_surface_icons")
+pub fn read_surface_icons(handle: u64, mut out: [ui.engine.IconRun]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_icons(mut out[0u64..len])
+}
+
+@export("read_surface_runs")
+pub fn read_surface_runs(handle: u64, mut out: [ui.engine.TextRun]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    let n = s.surface.copy_runs(mut out[0u64..len])
+    if pressed_button_rect(s) is .Some((bx, by, bw, bh)) {
+        apply_press_scale_runs(mut out[0u64..len], n, bx, by, bw, bh)
+    }
+    n
+}
+
+@export("read_surface_glyphs")
+pub fn read_surface_glyphs(handle: u64, mut out: [ui.engine.GlyphInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_glyphs(mut out[0u64..len])
+}
+
+@export("read_surface_strokes")
+pub fn read_surface_strokes(handle: u64, mut out: [ui.engine.StrokeInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    let n = s.surface.copy_strokes(mut out[0u64..len])
+    if pressed_button_rect(s) is .Some((bx, by, bw, bh)) {
+        apply_press_scale_strokes(mut out[0u64..len], n, bx, by, bw, bh)
+    }
+    n
+}
+
+@export("read_surface_images")
+pub fn read_surface_images(handle: u64, mut out: [ui.engine.ImageInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_images(mut out[0u64..len])
+}
+
+@export("read_surface_clips")
+pub fn read_surface_clips(handle: u64, mut out: [ui.engine.ClipRect]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_clips(mut out[0u64..len])
+}
+
+@export("read_surface_controls")
+pub fn read_surface_controls(handle: u64, mut out: [ui.engine.A11yNode]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_controls(mut out[0u64..len])
+}
+
+@export("read_surface_names")
+pub fn read_surface_names(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_names(mut out[0u64..len])
+}
+
+@export("read_surface_surfaces")
+pub fn read_surface_surfaces(handle: u64, mut out: [ui.web.SurfaceWire]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_surfaces(mut out[0u64..len])
+}
+
+test "accordion triggers are excluded from web press scale while buttons keep it" {
+    let surface = ui.web.Surface.open<blood_ui.main.Msg>(1080.0, 2200.0, false)
+    let model = blood_ui.main.State { route: .Component(.Accordion) }
+    let _ = surface.step_with(
+        mut model,
+        1_000_000_000u64,
+        0u32,
+        0u32,
+        0,
+        0,
+        blood_ui.main.draw,
+        blood_ui.main.on,
+    )
+    let accordion = WebState { model, surface }
+    let acc_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("accordion_list").child("accordion_default_card_wrap").child("accordion_default_card").child("content").child("demo").child("frame").child("faq").child("item_0").child("trigger").child("action")
+    assert is_unscaled_control(accordion, acc_id)
+
+    let surface = ui.web.Surface.open<blood_ui.main.Msg>(1080.0, 2200.0, false)
+    let model = blood_ui.main.State { route: .Component(.Checkbox) }
+    let _ = surface.step_with(
+        mut model,
+        1_000_000_000u64,
+        0u32,
+        0u32,
+        0,
+        0,
+        blood_ui.main.draw,
+        blood_ui.main.on,
+    )
+    let checkbox = WebState { model, surface }
+    let cb_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("checkbox_list").child("checkbox_default_card_wrap").child("checkbox_default_card").child("content").child("demo").child("items").child("terms").child("action")
+    assert is_unscaled_control(checkbox, cb_id)
+
+    let surface = ui.web.Surface.open<blood_ui.main.Msg>(1080.0, 2200.0, false)
+    let model = blood_ui.main.State { route: .Component(.RadioGroup) }
+    let _ = surface.step_with(
+        mut model,
+        1_000_000_000u64,
+        0u32,
+        0u32,
+        0,
+        0,
+        blood_ui.main.draw,
+        blood_ui.main.on,
+    )
+    let radio = WebState { model, surface }
+    let radio_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("radio_group_list").child("radio_group_default_card_wrap").child("radio_group_default_card").child("content").child("demo").child("frame").child("rg").child("r0").child("action")
+    assert is_unscaled_control(radio, radio_id)
+
+    let surface = ui.web.Surface.open<blood_ui.main.Msg>(1080.0, 2200.0, false)
+    let model = blood_ui.main.State { route: .Component(.Button) }
+    let _ = surface.step_with(
+        mut model,
+        1_000_000_000u64,
+        0u32,
+        0u32,
+        0,
+        0,
+        blood_ui.main.draw,
+        blood_ui.main.on,
+    )
+    let button = WebState { model, surface }
+    let btn_id = ui.key("app_root").child("shell").child("docs_layout").child("docs_scroll").child("docs_body").child("preview_section").child("button_list").child("btn_default_card_wrap").child("btn_default_card").child("content").child("demo").child("btn_default").child("action")
+    assert !is_unscaled_control(button, btn_id)
+}
+
+test "context menu opens on right-click at viewport coordinates and ignores left-click" {
+    let surface = ui.web.Surface.open<blood_ui.main.Msg>(1280.0, 800.0, true)
+    let model = blood_ui.main.State { route: .Component(.ContextMenu) }
+    let _ = surface.step_with(mut model, 1_000_000_000u64, 0u32, 0u32, 0, 0, blood_ui.main.draw, blood_ui.main.on)
+    let trig_x: f32 = 0.0
+    let trig_y: f32 = 0.0
+    let found = false
+    for c in surface.controls {
+        if c.w == 360.0 && c.h == 96.0 {
+            trig_x = c.x
+            trig_y = c.y
+            found = true
+        }
+    }
+    assert found
+    let click_x = trig_x + 200.0
+    let click_y = trig_y + 50.0
+    let cx16 = (click_x * 16.0).to_i32()
+    let cy16 = (click_y * 16.0).to_i32()
+
+    // Left-click must NOT open the context menu.
+    let _ = surface.step_with(mut model, 1_010_000_000u64, ui.engine.EV_DOWN, 0u32, cx16, cy16, blood_ui.main.draw, blood_ui.main.on)
+    let _ = surface.step_with(mut model, 1_020_000_000u64, ui.engine.EV_UP, 0u32, cx16, cy16, blood_ui.main.draw, blood_ui.main.on)
+    assert !model.context_menu_open
+
+    // Right-click opens the context menu at the exact viewport click position.
+    let right_mod = 1u32 << ui.engine.BUTTON_SHIFT
+    let _ = surface.step_with(mut model, 1_030_000_000u64, ui.engine.EV_DOWN, right_mod, cx16, cy16, blood_ui.main.draw, blood_ui.main.on)
+    let _ = surface.step_with(mut model, 1_040_000_000u64, ui.engine.EV_UP, right_mod, cx16, cy16, blood_ui.main.draw, blood_ui.main.on)
+    assert model.context_menu_open
+    assert (model.overlay_anchor.x - click_x).abs() < 1.0
+    assert (model.overlay_anchor.y - click_y).abs() < 1.0
+
+    // Right-clicking outside (on the backdrop) dismisses it.
+    let _ = surface.step_with(mut model, 1_050_000_000u64, ui.engine.EV_DOWN, right_mod, 320, 320, blood_ui.main.draw, blood_ui.main.on)
+    let _ = surface.step_with(mut model, 1_060_000_000u64, ui.engine.EV_UP, right_mod, 320, 320, blood_ui.main.draw, blood_ui.main.on)
+    assert !model.context_menu_open
+}
+
+test "dropdown menu right-click does not open menu" {
+    let surface = ui.web.Surface.open<blood_ui.main.Msg>(1280.0, 800.0, true)
+    let model = blood_ui.main.State { route: .Component(.DropdownMenu) }
+    let _ = surface.step_with(mut model, 1_000_000_000u64, 0u32, 0u32, 0, 0, blood_ui.main.draw, blood_ui.main.on)
+    let cx: f32 = 0.0
+    let cy: f32 = 0.0
+    let found = false
+    for c in surface.controls {
+        if c.h == 32.0 && c.y > 200.0 && c.x > 600.0 && c.w > 80.0 {
+            cx = c.x + c.w * 0.5
+            cy = c.y + c.h * 0.5
+            found = true
+        }
+    }
+    assert found
+    let right_mod = 1u32 << ui.engine.BUTTON_SHIFT
+    let _ = surface.step_with(mut model, 1_010_000_000u64, ui.engine.EV_DOWN, right_mod, (cx * 16.0).to_i32(), (cy * 16.0).to_i32(), blood_ui.main.draw, blood_ui.main.on)
+    let _ = surface.step_with(mut model, 1_020_000_000u64, ui.engine.EV_UP, right_mod, (cx * 16.0).to_i32(), (cy * 16.0).to_i32(), blood_ui.main.draw, blood_ui.main.on)
+    assert !model.dropdown_menu_open
+}
+
+test "input_otp web focus helper tracks OTP field focus" {
+    let surface = ui.web.Surface.open<blood_ui.main.Msg>(1280.0, 800.0, true)
+    let model = blood_ui.main.State { route: .Component(.InputOtp) }
+    let _ = surface.step_with(mut model, 1_000_000_000u64, 0u32, 0u32, 0, 0, blood_ui.main.draw, blood_ui.main.on)
+    let state = WebState { model, surface }
+    assert !otp_field_focused(state)
+    let otp_x: f32 = 0.0
+    let otp_y: f32 = 0.0
+    let found = false
+    for c in state.surface.controls {
+        if c.role == 8u8 {
+            otp_x = c.x + 100.0
+            otp_y = c.y + 20.0
+            found = true
+        }
+    }
+    assert found
+    let _ = state.surface.step_with(mut state.model, 1_010_000_000u64, ui.engine.EV_DOWN, 0u32, (otp_x * 16.0).to_i32(), (otp_y * 16.0).to_i32(), blood_ui.main.draw, blood_ui.main.on)
+    assert otp_field_focused(state)
+    let _ = state.surface.step_with(mut state.model, 1_020_000_000u64, ui.engine.EV_DOWN, 0u32, 320, 320, blood_ui.main.draw, blood_ui.main.on)
+    assert !otp_field_focused(state)
+}
+
+test "toast auto-dismisses after 5 seconds and ignores stale timers" {
+    let surface = ui.web.Surface.open<blood_ui.main.Msg>(1280.0, 800.0, true)
+    let model = blood_ui.main.State { route: .Component(.Toast) }
+    let _ = surface.step_with(mut model, 1_000_000_000u64, 0u32, 0u32, 0, 0, blood_ui.main.draw, blood_ui.main.on)
+    let bx: f32 = 0.0
+    let by: f32 = 0.0
+    let found = false
+    for c in surface.controls {
+        if c.w > 80.0 && c.h == 36.0 && c.y > 200.0 && c.x > 500.0 {
+            bx = c.x + c.w * 0.5
+            by = c.y + c.h * 0.5
+            found = true
+        }
+    }
+    assert found
+    // Open toast at t = 1.0s.
+    let _ = surface.step_with(mut model, 1_000_000_000u64, ui.engine.EV_DOWN, 0u32, (bx * 16.0).to_i32(), (by * 16.0).to_i32(), blood_ui.main.draw, blood_ui.main.on)
+    let h1 = surface.step_with(mut model, 1_010_000_000u64, ui.engine.EV_UP, 0u32, (bx * 16.0).to_i32(), (by * 16.0).to_i32(), blood_ui.main.draw, blood_ui.main.on)
+    assert model.toast is .Some(_)
+    assert h1.wakeup is .At { deadline_ns: _ }
+
+    // Still visible at t = 5.9s (4.9s elapsed).
+    let _ = surface.step_with(mut model, 5_900_000_000u64, 0u32, 0u32, 0, 0, blood_ui.main.draw, blood_ui.main.on)
+    assert model.toast is .Some(_)
+
+    // Dismissed at t = 6.02s (past 5s).
+    let _ = surface.step_with(mut model, 6_020_000_000u64, 0u32, 0u32, 0, 0, blood_ui.main.draw, blood_ui.main.on)
+    assert model.toast is .None
+
+    // Opening a second toast at t = 8.0s stays open past a stale earlier timer.
+    let _ = surface.step_with(mut model, 7_000_000_000u64, ui.engine.EV_DOWN, 0u32, (bx * 16.0).to_i32(), (by * 16.0).to_i32(), blood_ui.main.draw, blood_ui.main.on)
+    let _ = surface.step_with(mut model, 7_010_000_000u64, ui.engine.EV_UP, 0u32, (bx * 16.0).to_i32(), (by * 16.0).to_i32(), blood_ui.main.draw, blood_ui.main.on)
+    assert model.toast is .Some(_)
+    let _ = surface.step_with(mut model, 9_000_000_000u64, ui.engine.EV_DOWN, 0u32, (bx * 16.0).to_i32(), (by * 16.0).to_i32(), blood_ui.main.draw, blood_ui.main.on)
+    let _ = surface.step_with(mut model, 9_010_000_000u64, ui.engine.EV_UP, 0u32, (bx * 16.0).to_i32(), (by * 16.0).to_i32(), blood_ui.main.draw, blood_ui.main.on)
+    // At t = 12.1s, first timer (from 7.01s) fires and must be ignored; second expires at 14.01s.
+    let _ = surface.step_with(mut model, 12_100_000_000u64, 0u32, 0u32, 0, 0, blood_ui.main.draw, blood_ui.main.on)
+    assert model.toast is .Some(_)
+    let _ = surface.step_with(mut model, 14_020_000_000u64, 0u32, 0u32, 0, 0, blood_ui.main.draw, blood_ui.main.on)
+    assert model.toast is .None
+}

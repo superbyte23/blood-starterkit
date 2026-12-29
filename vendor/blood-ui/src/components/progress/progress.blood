@@ -1,0 +1,53 @@
+/// shadcn/ui-style horizontal Progress bar.
+namespace blood_ui.components.progress
+
+/// Clamps `percent` into `0.0..=100.0`.
+@inline
+pub fn clamp_percent(percent: f32) -> f32 {
+    percent.max(0.0).min(100.0)
+}
+
+/// Emits a determinate horizontal progress bar of width `track_w` points.
+pub fn progress<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    percent: f32,
+    track_w: f32,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let pct = clamp_percent(percent)
+    let fill_w = (track_w * (pct / 100.0)).max(0.0).min(track_w)
+    v.stack(key, ui.Box {
+        w: .Fixed { pt: track_w }
+        h: .Fixed { pt: TRACK_H }
+        style: v.style(track_style(theme))
+    }, |mut v| {
+        v.rect("indicator", ui.Box {
+            w: .Fixed { pt: fill_w }
+            h: .Fixed { pt: TRACK_H }
+            style: v.style(fill_style(theme))
+        })
+    })
+}
+
+/// Emits a progress bar paired with a label and right-aligned percentage readout.
+pub fn progress_labeled<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    percent: f32,
+    track_w: f32,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let pct = clamp_percent(percent)
+    let shown = pct.to_u64()
+    let lbl_st = v.style(blood_ui.styles.box.text(blood_ui.styles.typography.medium(blood_ui.styles.typography.SM), theme.foreground))
+    let val_st = v.style(blood_ui.styles.box.text(ui.Font.sized(blood_ui.styles.typography.SM, ui.FACE_MONO), theme.muted_foreground))
+    v.col(key, ui.Box { w: .Fixed { pt: track_w }, h: .Hug, gap: 6.0 }, |mut v| {
+        v.row("meta", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+            v.text("label", label, lbl_st)
+            v.text("value", "${shown}%", val_st)
+        })
+        progress(mut v, "bar", pct, track_w, theme)
+    })
+}

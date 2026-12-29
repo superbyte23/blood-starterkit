@@ -1,0 +1,37 @@
+/// `/docs/components/context-menu` — Context Menu documentation page.
+namespace blood_ui.pages.docs
+
+pub fn context_menu_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.ContextMenu))
+    component_page_frame(
+        mut v,
+        .ContextMenu,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("context_menu_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.context_menu.default_demo(mut v, theme, copy_target == .Some(.Demo(.ContextMenuDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "context_menu.context_menu_trigger(mut v, \"ctx\", \"Right-click here\", theme, Msg.Toggle, Msg.Point)",
+                "context_menu.context_menu_overlay(mut v, \"ov\", open, point, theme, Msg.Close, |mut v| {",
+                "    dropdown_menu.dropdown_menu_item(mut v, \"reload\", \"Reload\", \"R\", false, theme, Msg.Close)",
+                "})",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "context_menu_trigger", "Target region capturing pointer position", theme, compact)
+            api_row(mut v, "r2", "context_menu_overlay", "Floating menu placed at pointer with edge flip", theme, compact)
+            api_row(mut v, "r3", "primitives.menu", "Shared MenuState primitive", theme, compact)
+        },
+    )
+}

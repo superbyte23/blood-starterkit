@@ -1,0 +1,76 @@
+/// Styling tokens and palette resolution for Alert.
+namespace blood_ui.components.alert
+
+pub const PAD_X: f32 = 16.0
+pub const PAD_Y: f32 = 14.0
+pub const GAP: f32 = 12.0
+pub const TEXT_GAP: f32 = 4.0
+pub const ICON_SIZE: f32 = 16.0
+
+/// Resolved colors for one alert variant.
+pub struct AlertPalette {
+    pub bg: ui.Color
+    pub fg: ui.Color
+    pub desc_fg: ui.Color
+    pub border: ui.Color
+    pub icon_fg: ui.Color
+}
+
+/// Pure token mapping for alert variants.
+pub fn palette(variant: AlertVariant, theme: blood_ui.styles.theme.Theme) -> AlertPalette {
+    match variant {
+        AlertVariant.Default => AlertPalette {
+            bg: theme.card
+            fg: theme.card_foreground
+            desc_fg: theme.muted_foreground
+            border: theme.border
+            icon_fg: theme.foreground
+        }
+        AlertVariant.Destructive => AlertPalette {
+            bg: ui.Color.over_srgb(theme.background, theme.destructive, 0.06)
+            fg: theme.destructive
+            desc_fg: ui.Color.over_srgb(theme.foreground, theme.destructive, 0.65)
+            border: ui.Color.over_srgb(theme.border, theme.destructive, 0.45)
+            icon_fg: theme.destructive
+        }
+        AlertVariant.Success => AlertPalette {
+            bg: ui.Color.over_srgb(theme.background, ui.Color.from_rgb(0x16a34au32, 1.0), 0.06)
+            fg: theme.foreground
+            desc_fg: theme.muted_foreground
+            border: ui.Color.over_srgb(theme.border, ui.Color.from_rgb(0x16a34au32, 1.0), 0.4)
+            icon_fg: ui.Color.from_rgb(0x16a34au32, 1.0)
+        }
+        AlertVariant.Info => AlertPalette {
+            bg: theme.muted.with_alpha(0.5)
+            fg: theme.foreground
+            desc_fg: theme.muted_foreground
+            border: theme.border
+            icon_fg: theme.muted_foreground
+        }
+    }
+}
+
+priv fn box_style(p: AlertPalette) -> ui.Style {
+    blood_ui.styles.box.surface(
+        p.bg,
+        p.border,
+        1.0,
+        blood_ui.styles.radius.LG,
+        .Rounded,
+        blood_ui.styles.spacing.pxy(PAD_X, PAD_Y),
+    )
+}
+
+priv fn title_style(p: AlertPalette) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.semibold(blood_ui.styles.typography.BASE)
+        color: .Some(p.fg)
+    }
+}
+
+priv fn description_style(p: AlertPalette) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.SM)
+        color: .Some(p.desc_fg)
+    }
+}

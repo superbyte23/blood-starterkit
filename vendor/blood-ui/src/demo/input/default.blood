@@ -1,0 +1,26 @@
+/// Default interactive demo for `input`.
+namespace blood_ui.demo.input
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    value: str,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "input_default_card", "Variants", theme, copied, |mut v| {
+        v.col("fields", ui.Box { w: .Fill, h: .Hug, gap: 14.0, max_w: 360.0 }, |mut v| {
+            blood_ui.components.input.input_field(
+                mut v, "email", "Email", "you@example.com", value, "We will never share your email.",
+                blood_ui.components.input.InputProps {}, theme, |move s| blood_ui.main.Msg.InputValue(move s),
+            )
+            blood_ui.components.input.input_with_icon(
+                mut v, "search", "Search docs...", value, .Search,
+                blood_ui.components.input.InputProps { size: .Sm }, theme, |move s| blood_ui.main.Msg.InputValue(move s),
+            )
+            blood_ui.components.input.input_field(
+                mut v, "bad", "Workspace slug", "bad slug!", "bad slug!", "Only lowercase letters and hyphens.",
+                blood_ui.components.input.InputProps { invalid: true }, theme, |move s| blood_ui.main.Msg.InputValue(move s),
+            )
+        })
+    })
+}

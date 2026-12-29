@@ -1,0 +1,28 @@
+/// shadcn/ui-style ToggleGroup composing `blood_ui.components.toggle`.
+namespace blood_ui.components.toggle_group
+
+/// Emits a horizontal row of toggle buttons.
+pub fn toggle_group<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: GROUP_GAP }, |mut v| {
+        body(mut v)
+    })
+}
+
+/// Emits one toggle button inside a `toggle_group`.
+pub fn toggle_group_item<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    index: u64,
+    state: blood_ui.primitives.toggle_group.ToggleGroupState,
+    props: blood_ui.components.toggle.ToggleProps,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    let pressed = blood_ui.primitives.toggle_group.is_pressed(state, index)
+    blood_ui.components.toggle.toggle(mut v, key, label, pressed, props, theme, move msg)
+}

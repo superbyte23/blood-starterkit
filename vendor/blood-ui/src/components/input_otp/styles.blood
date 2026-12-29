@@ -1,0 +1,52 @@
+/// Styling tokens for InputOTP.
+namespace blood_ui.components.input_otp
+
+pub const SLOT_W: f32 = 40.0
+pub const SLOT_H: f32 = 46.0
+pub const SLOT_GAP: f32 = 8.0
+
+/// Total width of `length` OTP slots plus inter-slot gaps.
+pub fn total_width(length: u64) -> f32 {
+    if length == 0u64 { return 0.0 }
+    SLOT_W * length.to_f32() + SLOT_GAP * (length - 1u64).to_f32()
+}
+
+priv fn slot_style(active: bool, theme: blood_ui.styles.theme.Theme, focus_for: ui.Id) -> ui.Style {
+    ui.Style {
+        focus_for
+        ..blood_ui.styles.box.surface(
+            theme.background,
+            if active { theme.ring } else { theme.input },
+            if active { 2.0 } else { 1.0 },
+            blood_ui.styles.radius.MD,
+            .Rounded,
+            ui.Insets.zero(),
+        )
+    }
+}
+
+priv fn digit_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: ui.Font.aligned(17.0, ui.FACE_SEMIBOLD, .Center)
+        color: .Some(theme.foreground)
+    }
+}
+
+priv fn caret_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.foreground)
+        radius: 1.0
+    }
+}
+
+priv fn overlay_input_style() -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(1.0, ui.FACE_REGULAR)
+        bg: .Some(ui.Color.clear())
+        border: .Some(ui.Color.clear())
+        border_w: 0.0
+        color: .Some(ui.Color.clear())
+        caret_ink: .Some(ui.Color.clear())
+        pad: ui.Insets.zero()
+    }
+}

@@ -1,0 +1,16 @@
+/// Default interactive demo for `progress`.
+namespace blood_ui.demo.progress
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "progress_default_card", "Determinate bars", theme, copied, |mut v| {
+        v.col("bars", ui.Box { w: .Hug, h: .Hug, gap: 16.0 }, |mut v| {
+            blood_ui.components.progress.progress_labeled(mut v, "p1", "Build progress", 32.0, 280.0, theme)
+            blood_ui.components.progress.progress_labeled(mut v, "p2", "Tests verified", 78.0, 280.0, theme)
+            blood_ui.components.progress.progress(mut v, "p3", 100.0, 280.0, theme)
+        })
+    })
+}

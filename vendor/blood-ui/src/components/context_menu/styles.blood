@@ -1,0 +1,23 @@
+/// Styling tokens for ContextMenu.
+namespace blood_ui.components.context_menu
+
+pub const AREA_H: f32 = 96.0
+pub const MENU_W: f32 = blood_ui.components.dropdown_menu.MENU_W
+
+priv fn area_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    blood_ui.styles.box.surface(
+        theme.muted.with_alpha(0.35),
+        theme.border,
+        1.0,
+        blood_ui.styles.radius.MD,
+        .Rounded,
+        ui.Insets.all(16.0),
+    )
+}
+
+priv fn hint_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE)
+        color: .Some(theme.muted_foreground)
+    }
+}

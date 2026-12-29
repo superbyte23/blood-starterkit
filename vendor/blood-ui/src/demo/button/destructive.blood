@@ -1,0 +1,26 @@
+/// Button demo: Destructive variant with icon-only pair.
+namespace blood_ui.demo.button
+
+pub fn destructive_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "btn_destructive_card", "Destructive", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.button.icon_button(
+            mut v,
+            "btn_destructive_icon",
+            "Delete icon",
+            .Trash2,
+            blood_ui.components.button.ButtonProps { variant: .Destructive, size: .Md },
+            theme,
+            blood_ui.main.Msg.ButtonClick(4u64),
+        )
+        blood_ui.components.button.button_with_icon(
+            mut v,
+            "btn_destructive",
+            "Delete it",
+            .Trash2,
+            false,
+            blood_ui.components.button.ButtonProps { variant: .Destructive, size: .Md },
+            theme,
+            blood_ui.main.Msg.ButtonClick(4u64),
+        )
+    })
+}

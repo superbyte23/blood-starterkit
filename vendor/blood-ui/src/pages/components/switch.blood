@@ -1,0 +1,43 @@
+/// `/docs/components/switch` — Switch component documentation page.
+namespace blood_ui.pages.docs
+
+pub fn switch_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    email_digest: bool,
+    crash_reports: bool,
+    telemetry: bool,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Switch))
+    component_page_frame(
+        mut v,
+        .Switch,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("switch_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.switch.notifications_demo(mut v, email_digest, crash_reports, theme, copy_target == .Some(.Demo(.SwitchNotifications)))
+                blood_ui.demo.switch.privacy_demo(mut v, telemetry, theme, copy_target == .Some(.Demo(.SwitchPrivacy)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "switch.switch_row(",
+                "    mut v, \"digest\", \"Email digest\",",
+                "    \"Daily activity summary.\",",
+                "    s.email_digest, theme, Msg.ToggleEmailDigest,",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "TRACK / THUMB", "36x20pt capsule track, 16x16pt circle", theme, compact)
+            api_row(mut v, "r2", "DESCRIPTION_PT", "typography.SM (12.5pt, muted)", theme, compact)
+            api_row(mut v, "r3", "INSET_LEFT", "spacing.S4 (16pt alignment)", theme, compact)
+            api_row(mut v, "r4", "description", "Optional; pass \"\" to hide description", theme, compact)
+        },
+    )
+}

@@ -1,0 +1,17 @@
+/// Button demo: Ghost variant.
+namespace blood_ui.demo.button
+
+pub fn ghost_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "btn_ghost_card", "Ghost", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.button.button_with_icon(
+            mut v,
+            "btn_ghost",
+            "Dismiss",
+            .Ghost,
+            false,
+            blood_ui.components.button.ButtonProps { variant: .Ghost, size: .Md },
+            theme,
+            blood_ui.main.Msg.ButtonClick(3u64),
+        )
+    })
+}

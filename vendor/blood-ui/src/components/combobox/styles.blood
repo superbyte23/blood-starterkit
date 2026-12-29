@@ -1,0 +1,44 @@
+/// Styling tokens and `ui.Style` builders for Combobox.
+namespace blood_ui.components.combobox
+
+pub const POPUP_PAD: f32 = 4.0
+pub const DEFAULT_W: f32 = 280.0
+pub const EST_H: f32 = 236.0
+
+priv fn popup_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        blocks_input: true
+        shadow_blur: 6.0
+        shadow_dy: 2.0
+        shadow_alpha: match theme.mode {
+            blood_ui.styles.theme.Mode.Dark => 0.14
+            blood_ui.styles.theme.Mode.Light => 0.05
+        }
+        ..blood_ui.styles.box.surface(
+            theme.popover,
+            theme.border,
+            1.0,
+            blood_ui.styles.radius.LG,
+            .Rounded,
+            ui.Insets.all(POPUP_PAD),
+        )
+    }
+}
+
+priv fn search_input_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(blood_ui.styles.typography.BASE, ui.FACE_REGULAR)
+        bg: .Some(ui.Color.clear())
+        border: .Some(ui.Color.clear())
+        border_w: 0.0
+        color: .Some(theme.popover_foreground)
+        pad: blood_ui.styles.spacing.pxy(8.0, 6.0)
+    }
+}
+
+priv fn empty_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.regular(blood_ui.styles.typography.SM)
+        color: .Some(theme.muted_foreground)
+    }
+}

@@ -1,0 +1,17 @@
+/// Default interactive demo for `alert`.
+namespace blood_ui.demo.alert
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "alert_default_card", "Variants", theme, copied, |mut v| {
+        v.col("items", ui.Box { w: .Fill, h: .Hug, gap: 10.0, max_w: 460.0 }, |mut v| {
+            blood_ui.components.alert.alert(mut v, "def", "Heads up", "You can copy any BloodUI component into your project.", .Default, theme)
+            blood_ui.components.alert.alert(mut v, "info", "Tip", "Run blood check after editing component files.", .Info, theme)
+            blood_ui.components.alert.alert(mut v, "ok", "Saved", "Your settings have been updated.", .Success, theme)
+            blood_ui.components.alert.alert(mut v, "err", "Error", "Unable to reach the remote registry.", .Destructive, theme)
+        })
+    })
+}

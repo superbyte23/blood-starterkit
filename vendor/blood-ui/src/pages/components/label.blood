@@ -1,0 +1,35 @@
+/// `/docs/components/label` — Label documentation page.
+namespace blood_ui.pages.docs
+
+pub fn label_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Label))
+    component_page_frame(
+        mut v,
+        .Label,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("label_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.label.default_demo(mut v, theme, copy_target == .Some(.Demo(.LabelDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "label.label(mut v, \"lbl\", \"Email\", label.LabelProps { required: true }, theme)",
+                "label.label_with_hint(mut v, \"l\", \"Name\", \"Publicly visible.\", .{}, theme)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "LabelVariant", "Default | Muted | Destructive", theme, compact)
+            api_row(mut v, "r2", "LabelProps", "variant, required, disabled", theme, compact)
+            api_row(mut v, "r3", "label_with_hint", "Label stacked above helper text", theme, compact)
+        },
+    )
+}

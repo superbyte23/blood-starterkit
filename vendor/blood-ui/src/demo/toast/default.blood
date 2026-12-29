@@ -1,0 +1,21 @@
+/// Toast demo: Trigger a live floating notification.
+namespace blood_ui.demo.toast
+
+pub fn default_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card(mut v, "toast_default_card", "Default", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        blood_ui.components.button.button_with_icon(
+            mut v,
+            "show_toast",
+            "Show toast",
+            .Bell,
+            false,
+            blood_ui.components.button.ButtonProps { variant: .Outline, size: .Md },
+            theme,
+            blood_ui.main.Msg.ShowToast(.AgentCopied),
+        )
+    })
+}

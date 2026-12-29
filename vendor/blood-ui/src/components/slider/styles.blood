@@ -1,0 +1,50 @@
+/// Styling tokens and `ui.Style` builders for Slider.
+namespace blood_ui.components.slider
+
+pub const TRACK_H: f32 = 6.0
+pub const THUMB_SIZE: f32 = 18.0
+pub const ROW_H: f32 = 28.0
+pub const DEFAULT_W: f32 = 240.0
+
+priv fn track_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.secondary)
+        radius: blood_ui.styles.radius.FULL
+        corners: .Capsule
+    }
+}
+
+priv fn range_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.primary)
+        radius: blood_ui.styles.radius.FULL
+        corners: .Capsule
+    }
+}
+
+priv fn thumb_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        bg: .Some(theme.background)
+        border: .Some(theme.primary)
+        border_w: 2.0
+        radius: blood_ui.styles.radius.FULL
+        corners: .Circle
+        shadow_blur: 2.5
+        shadow_dy: 1.0
+        shadow_alpha: 0.16
+    }
+}
+
+priv fn label_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: blood_ui.styles.typography.medium(blood_ui.styles.typography.BASE)
+        color: .Some(theme.foreground)
+    }
+}
+
+priv fn value_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(blood_ui.styles.typography.SM, ui.FACE_MONO)
+        color: .Some(theme.muted_foreground)
+    }
+}

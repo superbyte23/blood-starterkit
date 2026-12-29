@@ -1,0 +1,78 @@
+/// shadcn/ui-style HoverCard preview panel rendered in a non-blocking floating overlay.
+///
+/// Renders `hover_card_trigger` inline (zero layout shift) and mounts `hover_card_overlay` inside
+/// the app root `stack` so surrounding layout never shifts on hover.
+namespace blood_ui.components.hover_card
+
+/// Emits a hoverable button trigger reporting its exact screen rect on hover enter and clearing on leave.
+pub fn hover_card_button_trigger<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    active: bool,
+    theme: blood_ui.styles.theme.Theme,
+    on_enter: |ui.Rect| -> Msg,
+    move on_leave: Msg,
+    move on_click: Msg,
+) {
+    let p = blood_ui.components.button.palette(.Ghost, theme)
+    let font = blood_ui.styles.typography.medium_aligned(blood_ui.styles.typography.SM, .Center)
+    let owner = v.scope_id().child(key)
+    let st = v.style(ui.Style {
+        font
+        bg: .Some(p.bg)
+        hover_bg: .Some(p.hover_bg)
+        pressed_bg: .Some(p.pressed_bg)
+        color: .Some(p.fg)
+        border: .Some(p.border)
+        border_w: p.border_w
+        radius: blood_ui.styles.radius.MD
+        pad: blood_ui.styles.spacing.pxy(12.0, 4.0)
+        focus_for: owner
+    })
+    v.button_box(key, label, .Hug, .Fixed { pt: 32.0 }, st, move on_click)
+    v.on_input(|move ev| {
+        match ev.kind {
+            ui.InputKind.Move => {
+                if !active { .Send(on_enter(ev.rect)) } else { .Pass }
+            }
+            ui.InputKind.Leave => {
+                if active { .Send(move on_leave) } else { .Pass }
+            }
+            _ => .Pass
+        }
+    })
+}
+
+/// Emits a non-blocking floating preview card anchored to `anchor` when `open` is `true`.
+/// Mount inside the app root `stack` so siblings never shift and cards never clip.
+pub fn hover_card_overlay<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    open: bool,
+    anchor: ui.Rect,
+    width: f32,
+    theme: blood_ui.styles.theme.Theme,
+    content: |mut ui.View<Msg>| -> (),
+) {
+    if !open { return }
+    let vw = v.width()
+    let vh = v.height()
+    let (px, py) = blood_ui.styles.box.overlay_pos(anchor, width, EST_H, vw, vh, 8.0, false, 12.0)
+    let layer_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: false
+        pad: ui.Insets { left: px, top: py, right: 0.0, bottom: 0.0 }
+    })
+    v.col(key, ui.Box { w: .Hug, h: .Hug, style: layer_st }, |mut v| {
+        v.decorative()
+        v.col("panel", ui.Box {
+            w: .Fixed { pt: width }
+            h: .Hug
+            gap: 8.0
+            style: v.style(card_style(theme))
+        }, |mut v| {
+            content(mut v)
+        })
+    })
+}

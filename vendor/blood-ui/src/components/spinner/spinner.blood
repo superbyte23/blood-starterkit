@@ -1,0 +1,65 @@
+/// Canvas-rendered animated Spinner / loading indicator.
+namespace blood_ui.components.spinner
+
+priv const PI: f32 = 3.14159265359
+priv const TAU: f32 = 6.28318530718
+priv const PERIOD_NS: u64 = 900_000_000u64
+
+/// Size preset for `spinner`.
+@derive(Eq, Show, Copy)
+pub enum SpinnerSize {
+    Sm
+    Md
+    Lg
+}
+
+/// Computes rotation angle in radians from monotonic nanoseconds.
+@inline
+pub fn angle_from_ns(now_ns: u64) -> f32 {
+    let phase = (now_ns % PERIOD_NS).to_f32() / PERIOD_NS.to_f32()
+    phase * TAU
+}
+
+/// Emits a smoothly spinning track-and-arc loading ring driven by `ui.Time`.
+pub fn spinner<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    size: SpinnerSize,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let d = size_for(size)
+    let r = d * 0.40
+    let cx = d * 0.5
+    let cy = d * 0.5
+    let stroke_w = if d <= 16.0 { 2.0 } else { 2.4 }
+    let track = theme.border
+    let head = theme.primary
+    let rad_per_s = TAU / (PERIOD_NS.to_f32() / 1_000_000_000.0)
+    v.canvas(key, ui.Size { w: d, h: d }, |mut c, _t| {
+        let track_st = ui.canvas.StrokeStyle { width: stroke_w, ink: track, caps: ui.CAP_ROUND }
+        let head_st = ui.canvas.StrokeStyle {
+            width: stroke_w
+            ink: head
+            caps: ui.CAP_ROUND
+            drift: ui.canvas.Drift.Spin { rad_per_s }
+        }
+        let center = ui.canvas.Pt.new(cx, cy)
+        c.arc(center, r, 0.0, TAU, track_st)
+        c.arc(center, r, 0.0, 1.25 * PI * 0.55, head_st)
+    })
+}
+
+/// Emits a spinning ring paired with a muted status label.
+pub fn spinner_labeled<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    size: SpinnerSize,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let lbl_st = v.style(blood_ui.styles.box.text(blood_ui.styles.typography.regular(blood_ui.styles.typography.SM), theme.muted_foreground))
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+        spinner(mut v, "ring", size, theme)
+        v.text("label", label, lbl_st)
+    })
+}

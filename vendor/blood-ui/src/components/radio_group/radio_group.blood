@@ -1,0 +1,104 @@
+/// shadcn/ui-style RadioGroup built on `blood_ui.primitives.radio_group`.
+namespace blood_ui.components.radio_group
+
+/// Emits a vertical radio group container.
+pub fn radio_group<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: GROUP_GAP }, |mut v| {
+        body(mut v)
+    })
+}
+
+priv fn render_ring<Msg>(
+    mut v: ui.View<Msg>,
+    selected: bool,
+    has_desc: bool,
+    disabled: bool,
+    p: RadioPalette,
+    owner: ui.Id,
+) {
+    let top_pad = if has_desc { RING_TOP_OFFSET } else { 0.0 }
+    v.col("ring_wrap", ui.Box {
+        w: .Hug
+        h: .Hug
+        pad: blood_ui.styles.spacing.sides(top_pad, 0.0, 0.0, 0.0)
+    }, |mut v| {
+        let r_st = v.style(ring_style(p, disabled, owner))
+        v.row("ring", ui.Box {
+            w: .Fixed { pt: OUTER_SIZE }
+            h: .Fixed { pt: OUTER_SIZE }
+            align: .Center
+            justify: .Center
+            style: r_st
+        }, |mut v| {
+            if selected {
+                v.col("dot", ui.Box { w: .Fixed { pt: DOT_SIZE }, h: .Fixed { pt: DOT_SIZE }, style: v.style(dot_style(p)) }, |mut _v| {})
+            }
+        })
+    })
+}
+
+/// Emits a single radio option row with an optional description.
+pub fn radio_item<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    description: str,
+    selected: bool,
+    disabled: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    let p = palette(selected, theme)
+    let has_desc = description != ""
+    let row_align: ui.Align = if has_desc { .Start } else { .Center }
+    let row_pad = blood_ui.styles.spacing.pxy(8.0, 8.0)
+    if disabled {
+        let _ = move msg
+        v.row(key, ui.Box {
+            w: .Fill
+            h: .Hug
+            min_h: MIN_ROW_H
+            align: row_align
+            gap: ITEM_GAP
+            pad: row_pad
+        }, |mut v| {
+            v.describe(ui.DISABLED, "")
+            render_ring(mut v, selected, has_desc, true, p, ui.Id.none())
+            v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+                v.text_box("label", label, .Fill, .Hug, v.style(label_style(true, theme)))
+                if has_desc {
+                    v.text_box("description", description, .Fill, .Hug, v.style(description_style(true, theme)))
+                }
+            })
+        })
+        return
+    }
+    v.stack(key, ui.Box { w: .Fill, h: .Hug, min_h: MIN_ROW_H }, |mut v| {
+        let owner = v.scope_id().child("action")
+        let act_st = v.style(action_style(theme, owner))
+        v.button_box("action", label, .Fill, .Fill, act_st, move msg)
+        let flags = if selected { ui.CHECKED } else { 0u8 }
+        v.describe(flags, "")
+        v.row("overlay", ui.Box {
+            w: .Fill
+            h: .Hug
+            min_h: MIN_ROW_H
+            align: row_align
+            gap: ITEM_GAP
+            pad: row_pad
+        }, |mut v| {
+            v.decorative()
+            render_ring(mut v, selected, has_desc, false, p, owner)
+            v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+                v.text_box("label", label, .Fill, .Hug, v.style(label_style(false, theme)))
+                if has_desc {
+                    v.text_box("description", description, .Fill, .Hug, v.style(description_style(false, theme)))
+                }
+            })
+        })
+    })
+}

@@ -1,0 +1,46 @@
+# Agent guide — BloodUI starter kit
+
+This is a Blood workspace with two members: `app` (the program to edit) and
+`vendor/blood-ui` (a vendored copy of BloodUI — treat as read-only upstream material).
+
+## Commands
+
+```sh
+blood check    # after every edit; auto-syncs disk
+blood test     # 55 tests: kit state/headless + vendored suite
+blood run app.main.main   # native window (or: cd app && blood run)
+blood guide            # syntax/laws; `blood guide std` typed stdlib; `blood guide list` topics
+```
+
+## Blood rules (quick list)
+
+- Files use `namespace a.b`; there are no imports — dot paths, never `::`.
+- Omit semicolons. `let` bindings are mutable by default (no `let mut`). Use `.len()`.
+- Function parameters borrow unless marked `mut` or `move`; repeat ownership at call sites.
+- `if` and `match` are expressions; `match` must cover every variant.
+- Effects: declare with `needs`, failures with `fails`, propagate with `?`.
+- `@derive(Copy)` only for values that are safe to copy; never invent clone implementations.
+
+## App conventions (the blueprint)
+
+- `app/src/main.blood` owns `State` (plain `@derive(Eq)` values), `Msg`
+  (`@derive(Eq, Show)`), pure `on`, `draw`, and the `ui.run` entry under
+  `provide { ui.WindowHost }`. State transitions stay GPU-free so tests run headlessly.
+- Pages take a concrete `mut v: ui.View<app.main.Msg>` (generic `<Msg>` will not unify
+  with concrete `app.main.Msg` arguments). Reusable components (like `stat_card`) stay
+  generic over `<Msg>`.
+- Theme: `blood_ui.styles.theme.tokens(s.mode)`; never hard-code colors in pages —
+  use `theme.*` fields and `blood_ui.styles.{spacing,radius,typography,box}` helpers.
+- Widget keys are stable test handles (`nav_<slug>`, `task_<i>`, `theme_toggle`);
+  headless tests find nodes via `ui.key(...).child(...)` chains and activate with
+  `w.input_with(mut state, .Activate { id }, draw, on)`.
+- Routes: variant + `title`/`slug` arms + `all_routes()` entry + dispatch arm in `draw`.
+  The sidebar iterates `all_routes()`, so new routes need no layout edits.
+
+## Vendored BloodUI
+
+- Do not edit `vendor/blood-ui` except deliberate forks; every edit must be re-applied
+  on re-sync. Its only intentional difference from upstream: no `toolchain:` field
+  (root-only in workspaces).
+- Prefer existing `blood_ui.components.*` / `blood_ui.primitives.*` / `blood_ui.styles.*`
+  helpers over writing parallel abstractions in `app`.

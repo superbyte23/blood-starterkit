@@ -1,0 +1,60 @@
+/// shadcn/ui-style Breadcrumb navigation trail.
+namespace blood_ui.components.breadcrumb
+
+/// Emits the horizontal breadcrumb container.
+pub fn breadcrumb<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: ITEM_GAP }, |mut v| {
+        body(mut v)
+    })
+}
+
+/// Emits an interactive breadcrumb link.
+pub fn breadcrumb_link<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: Msg,
+) {
+    let owner = v.scope_id().child(key)
+    let st = v.style(link_style(theme, owner))
+    v.button_box(key, label, .Hug, .Hug, st, move msg)
+}
+
+/// Emits the current (non-interactive) breadcrumb page item.
+pub fn breadcrumb_page<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.text(key, label, v.style(page_style(theme)))
+}
+
+/// Emits a chevron separator between breadcrumb items.
+pub fn breadcrumb_separator<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center }, |mut v| {
+        v.decorative()
+        blood_ui.components.icon.icon(mut v, "sep", .ChevronRight, SEP_SIZE, theme.muted_foreground)
+    })
+}
+
+/// Emits an ellipsis indicator for collapsed breadcrumb segments.
+pub fn breadcrumb_ellipsis<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, pad: blood_ui.styles.spacing.px(4.0) }, |mut v| {
+        v.decorative()
+        blood_ui.components.icon.icon(mut v, "dots", .MoreHorizontal, 14.0, theme.muted_foreground)
+    })
+}

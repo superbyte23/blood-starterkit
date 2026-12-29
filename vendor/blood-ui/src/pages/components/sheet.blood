@@ -1,0 +1,45 @@
+/// `/docs/components/sheet` — Sheet component documentation page.
+namespace blood_ui.pages.docs
+
+pub fn sheet_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Sheet))
+    component_page_frame(
+        mut v,
+        .Sheet,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("sheet_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.sheet.default_demo(mut v, theme, copy_target == .Some(.Demo(.SheetDefault)))
+                blood_ui.demo.sheet.sides_demo(mut v, theme, copy_target == .Some(.Demo(.SheetSides)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "sheet.sheet(",
+                "    mut v, \"nav_sheet\",",
+                "    sheet.SheetProps { open: s.open, side: .Left },",
+                "    theme, Msg.SetOpen(false),",
+                "    |mut v| {",
+                "        sheet.sheet_header(mut v, \"h\", \"Menu\", \"\", theme)",
+                "        // drawer body",
+                "    },",
+                ")",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "SheetSide", "Left | Right | Top | Bottom", theme, compact)
+            api_row(mut v, "r2", "SheetProps", "open, side, width, height, pad, close & dismiss flags", theme, compact)
+            api_row(mut v, "r3", "sheet", "Full-viewport overlay drawer anchored to an edge", theme, compact)
+            api_row(mut v, "r4", "sheet_header", "Title with close clearance and optional description", theme, compact)
+            api_row(mut v, "r5", "sheet_footer", "Trailing-aligned action button row", theme, compact)
+        },
+    )
+}

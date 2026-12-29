@@ -1,0 +1,25 @@
+/// Button demo: Disabled state.
+namespace blood_ui.demo.button
+
+pub fn disabled_demo(mut v: ui.View<blood_ui.main.Msg>, theme: blood_ui.styles.theme.Theme, copied: bool) {
+    blood_ui.demo.preview_card(mut v, "btn_disabled_card", "Disabled", theme, blood_ui.demo.DEMO_H, copied, |mut v| {
+        v.row("disabled_row", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 10.0 }, |mut v| {
+            blood_ui.components.button.button(
+                mut v,
+                "btn_disabled",
+                "Disabled",
+                blood_ui.components.button.ButtonProps { variant: .Default, size: .Md, disabled: true },
+                theme,
+                blood_ui.main.Msg.ButtonClick(0u64),
+            )
+            blood_ui.components.button.button(
+                mut v,
+                "btn_disabled_outline",
+                "Outline",
+                blood_ui.components.button.ButtonProps { variant: .Outline, size: .Md, disabled: true },
+                theme,
+                blood_ui.main.Msg.ButtonClick(0u64),
+            )
+        })
+    })
+}

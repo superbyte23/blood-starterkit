@@ -1,0 +1,35 @@
+/// `/docs/components/avatar` — Avatar documentation page.
+namespace blood_ui.pages.docs
+
+pub fn avatar_page(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    compact: bool,
+    copy_target: Option<blood_ui.pages.routes.CopyTarget>,
+) {
+    let copied = copy_target == .Some(.Component(.Avatar))
+    component_page_frame(
+        mut v,
+        .Avatar,
+        theme,
+        compact,
+        copied,
+        |mut v| {
+            v.col("avatar_list", ui.Box { w: .Fill, h: .Hug, gap: blood_ui.demo.GRID_GAP }, |mut v| {
+                blood_ui.demo.avatar.default_demo(mut v, theme, copy_target == .Some(.Demo(.AvatarDefault)))
+            })
+        },
+        |mut v| {
+            let lines = [
+                "blood_ui.components.avatar.avatar(mut v, \"user\", \"DN\", .Md, theme)",
+                "blood_ui.components.avatar.avatar_icon(mut v, \"bot\", .Sparkles, .Md, theme)",
+            ]
+            code_block(mut v, "usage_code", lines, theme)
+        },
+        |mut v| {
+            api_row(mut v, "r1", "AvatarSize", "Sm (32) | Md (40) | Lg (52)", theme, compact)
+            api_row(mut v, "r2", "avatar", "Circular initials badge", theme, compact)
+            api_row(mut v, "r3", "avatar_icon", "Circular Lucide icon fallback", theme, compact)
+        },
+    )
+}

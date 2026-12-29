@@ -1,0 +1,30 @@
+/// Headless, zero-allocation state model shared by DropdownMenu and ContextMenu primitives.
+namespace blood_ui.primitives.menu
+
+/// Open/closed menu state.
+@derive(Eq, Show, Copy)
+pub struct MenuState {
+    pub open: bool = false
+    pub active_index: u64 = 0u64
+}
+
+/// Creates a closed menu state.
+@budget(max_heap_allocs: 0)
+pub fn closed() -> MenuState {
+    MenuState { open: false, active_index: 0u64 }
+}
+
+/// Opens or closes the menu.
+@budget(max_heap_allocs: 0)
+pub fn set_open(mut state: MenuState, open: bool) -> bool {
+    if state.open == open { return false }
+    state.open = open
+    true
+}
+
+/// Toggles the menu open/closed.
+@budget(max_heap_allocs: 0)
+pub fn toggle(mut state: MenuState) -> bool {
+    state.open = !state.open
+    true
+}

@@ -1,0 +1,40 @@
+/// Toast demo: Default, Success, and Destructive toast variants.
+namespace blood_ui.demo.toast
+
+pub fn variants_demo(
+    mut v: ui.View<blood_ui.main.Msg>,
+    theme: blood_ui.styles.theme.Theme,
+    copied: bool,
+) {
+    blood_ui.demo.preview_card_top(mut v, "toast_variants_card", "Variants", theme, copied, |mut v| {
+        v.col("toast_stack", ui.Box { w: .Fill, h: .Hug, max_w: 380.0, gap: 12.0 }, |mut v| {
+            blood_ui.components.toast.toast(
+                mut v,
+                "t_default",
+                "Heads up",
+                "New component tokens are available.",
+                .Default,
+                theme,
+                blood_ui.main.Msg.DismissToast,
+            )
+            blood_ui.components.toast.toast(
+                mut v,
+                "t_success",
+                "Agent instruction copied",
+                "Give it to your coding agent.",
+                .Success,
+                theme,
+                blood_ui.main.Msg.DismissToast,
+            )
+            blood_ui.components.toast.toast(
+                mut v,
+                "t_destructive",
+                "Copy failed",
+                "Clipboard permission was denied.",
+                .Destructive,
+                theme,
+                blood_ui.main.Msg.DismissToast,
+            )
+        })
+    })
+}
