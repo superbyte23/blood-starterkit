@@ -87,7 +87,7 @@ test "login screen renders and rejects an empty form" {
     let _ = w.step_with(app_state, mut sh, text, app.main.draw)
     assert sh.core.fb.quads.len() > 0u64
 
-    let sign_in_id = ui.key("login_root").child("login_center").child("login_card").child("content").child("sign_in")
+    let sign_in_id = ui.key("login_root").child("login_center").child("card_wrap").child("login_card").child("content").child("sign_in")
     let .Some(btn) = w.a11y.node(sign_in_id) else { assert false; return }
     assert btn.role is .Button
     w.input_with(mut app_state, .Activate { id: sign_in_id }, app.main.draw, app.main.on)

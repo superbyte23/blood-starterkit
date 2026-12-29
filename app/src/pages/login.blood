@@ -16,20 +16,18 @@ pub fn login(
     let root_st = v.style(ui.Style {
         bg: .Some(theme.background)
     })
-    let title_st = v.style(blood_ui.styles.box.text(
-        blood_ui.styles.typography.semibold(blood_ui.styles.typography.LG),
-        theme.foreground,
-    ))
     let error_st = v.style(blood_ui.styles.box.text(
         blood_ui.styles.typography.regular(blood_ui.styles.typography.SM),
         theme.destructive,
     ))
     v.stack("login_root", ui.Box { w: .Fill, h: .Fill, style: root_st }, |mut v| {
         v.col("login_center", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }, |mut v| {
+            // Responsive cap: fills narrow windows, stays CARD_W wide when maximized.
+            v.col("card_wrap", ui.Box { w: .Fill, h: .Hug, max_w: CARD_W }, |mut v| {
             blood_ui.components.card.card(mut v, "login_card", theme, |mut v| {
                 blood_ui.components.card.card_header(mut v, "header", "Sign in", "Demo auth: any email with an @ and a 6+ character password.", theme)
                 blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
-                    v.col("fields", ui.Box { w: .Fixed { pt: CARD_W }, h: .Hug, gap: FIELD_GAP }, |mut v| {
+                    v.col("fields", ui.Box { w: .Fill, h: .Hug, gap: FIELD_GAP }, |mut v| {
                         blood_ui.components.input.input(
                             mut v,
                             "email",
@@ -62,6 +60,7 @@ pub fn login(
                         app.main.Msg.SignIn,
                     )
                 })
+            })
             })
         })
     })
