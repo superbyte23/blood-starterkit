@@ -47,8 +47,57 @@ test "state transitions are pure and emit no effects" {
     assert s.beta
 }
 
+test "demo auth validates the form and gates the session" {
+    let s = app.main.State {}
+    assert !s.signed_in
+
+    let _ = app.main.on(mut s, app.main.Msg.SignIn, ui.Cmds.new<app.main.Msg>())
+    assert s.login_error is .MissingEmail
+    assert !s.signed_in
+
+    let _ = app.main.on(mut s, app.main.Msg.SetLoginEmail("nope"), ui.Cmds.new<app.main.Msg>())
+    let _ = app.main.on(mut s, app.main.Msg.SignIn, ui.Cmds.new<app.main.Msg>())
+    assert s.login_error is .BadEmail
+
+    let _ = app.main.on(mut s, app.main.Msg.SetLoginEmail("dev@starter.app"), ui.Cmds.new<app.main.Msg>())
+    let _ = app.main.on(mut s, app.main.Msg.SignIn, ui.Cmds.new<app.main.Msg>())
+    assert s.login_error is .MissingPassword
+
+    let _ = app.main.on(mut s, app.main.Msg.SetLoginPassword("short"), ui.Cmds.new<app.main.Msg>())
+    let _ = app.main.on(mut s, app.main.Msg.SignIn, ui.Cmds.new<app.main.Msg>())
+    assert s.login_error is .ShortPassword
+
+    let _ = app.main.on(mut s, app.main.Msg.SetLoginPassword("secret1"), ui.Cmds.new<app.main.Msg>())
+    let _ = app.main.on(mut s, app.main.Msg.SignIn, ui.Cmds.new<app.main.Msg>())
+    assert s.login_error is .None
+    assert s.signed_in
+    assert s.login_email == "dev@starter.app"
+    assert s.login_password == ""
+
+    let _ = app.main.on(mut s, app.main.Msg.SignOut, ui.Cmds.new<app.main.Msg>())
+    assert !s.signed_in
+    assert s.login_email == "" && s.login_password == ""
+}
+
+test "login screen renders and rejects an empty form" {
+    let app_state = app.main.State {}
+    let w = ui.Scene.open<app.main.Msg>(160, 960.0, 700.0)
+    let sh = ui.Window.headless(.Dark)
+    let text = ui.OutlineText {}
+    let _ = w.step_with(app_state, mut sh, text, app.main.draw)
+    assert sh.core.fb.quads.len() > 0u64
+
+    let sign_in_id = ui.key("login_root").child("login_center").child("login_card").child("content").child("sign_in")
+    let .Some(btn) = w.a11y.node(sign_in_id) else { assert false; return }
+    assert btn.role is .Button
+    w.input_with(mut app_state, .Activate { id: sign_in_id }, app.main.draw, app.main.on)
+    assert !app_state.signed_in
+    assert app_state.login_error is .MissingEmail
+}
+
 test "shell renders and sidebar navigation and theme toggle route" {
     let app_state = app.main.State {}
+    app_state.signed_in = true
     let w = ui.Scene.open<app.main.Msg>(160, 960.0, 700.0)
     let sh = ui.Window.headless(.Dark)
     let text = ui.OutlineText {}

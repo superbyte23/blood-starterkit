@@ -11,6 +11,11 @@ pub fn settings(
         blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE),
         theme.foreground,
     ))
+    let user = s.login_email
+    let user_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(blood_ui.styles.typography.BASE),
+        theme.foreground,
+    ))
     v.col("settings_page", ui.Box { w: .Fill, h: .Hug, gap: 16.0 }, |mut v| {
         blood_ui.components.card.card(mut v, "prefs_card", theme, |mut v| {
             blood_ui.components.card.card_header(mut v, "header", "Preferences", "Each switch flips one pure state field; tests verify it.", theme)
@@ -49,6 +54,20 @@ pub fn settings(
                         app.main.Msg.CounterReset,
                     )
                 })
+            })
+        })
+        blood_ui.components.card.card(mut v, "account_card", theme, |mut v| {
+            blood_ui.components.card.card_header(mut v, "header", "Account", "The session is pure state; signing out clears it and returns to the login page.", theme)
+            blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                v.text("user_note", "Signed in as ${user}", user_st)
+                blood_ui.components.button.button(
+                    mut v,
+                    "sign_out",
+                    "Sign out",
+                    blood_ui.components.button.ButtonProps { variant: .Destructive },
+                    theme,
+                    app.main.Msg.SignOut,
+                )
             })
         })
     })

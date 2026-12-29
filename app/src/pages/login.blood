@@ -1,0 +1,68 @@
+/// Sign-in page, shown while `State.signed_in` is false. The session is pure
+/// demo state — see `app.auth` for the seam to a real backend.
+///
+/// Note: the engine's text field has no obscured mode, so the password is
+/// echoed; masking would be an engine feature, not a kit one.
+namespace app.pages.login
+
+pub const CARD_W: f32 = 360.0
+pub const FIELD_GAP: f32 = 10.0
+
+pub fn login(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let root_st = v.style(ui.Style {
+        bg: .Some(theme.background)
+    })
+    let title_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.semibold(blood_ui.styles.typography.LG),
+        theme.foreground,
+    ))
+    let error_st = v.style(blood_ui.styles.box.text(
+        blood_ui.styles.typography.regular(blood_ui.styles.typography.SM),
+        theme.destructive,
+    ))
+    v.stack("login_root", ui.Box { w: .Fill, h: .Fill, style: root_st }, |mut v| {
+        v.col("login_center", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }, |mut v| {
+            blood_ui.components.card.card(mut v, "login_card", theme, |mut v| {
+                blood_ui.components.card.card_header(mut v, "header", "Sign in", "Demo auth: any email with an @ and a 6+ character password.", theme)
+                blood_ui.components.card.card_content(mut v, "content", theme, |mut v| {
+                    v.col("fields", ui.Box { w: .Fixed { pt: CARD_W }, h: .Hug, gap: FIELD_GAP }, |mut v| {
+                        blood_ui.components.input.input(
+                            mut v,
+                            "email",
+                            "you@example.com",
+                            s.login_email,
+                            blood_ui.components.input.InputProps { size: .Md },
+                            theme,
+                            |move value| app.main.Msg.SetLoginEmail(value),
+                        )
+                        blood_ui.components.input.input(
+                            mut v,
+                            "password",
+                            "Password",
+                            s.login_password,
+                            blood_ui.components.input.InputProps { size: .Md },
+                            theme,
+                            |move value| app.main.Msg.SetLoginPassword(value),
+                        )
+                    })
+                    if !(s.login_error is .None) {
+                        let err_msg = s.login_error.message()
+                        v.text("error", err_msg, error_st)
+                    }
+                    blood_ui.components.button.button(
+                        mut v,
+                        "sign_in",
+                        "Sign in",
+                        blood_ui.components.button.ButtonProps { variant: .Default, full_width: true },
+                        theme,
+                        app.main.Msg.SignIn,
+                    )
+                })
+            })
+        })
+    })
+}

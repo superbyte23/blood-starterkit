@@ -66,6 +66,13 @@ Keep interaction state in `State`, never inside components.
 `main_tests.blood`. Widget keys (`nav_tasks`, `task_0`, `theme_toggle`) are stable handles for
 headless tests; keep them when renaming UI.
 
+**Authentication:** the kit ships a demo auth flow — `pages/login.blood` gates the shell via
+`State.signed_in` (see the gate at the top of `main.blood`'s `draw`), `src/auth.blood` holds the
+pure demo rules, and sign-out lives in Settings → Account. To go real, replace `app.auth.validate`
+with a backend call (Blood's `http` package — needs `.Net` caps and grants) and keep `LoginError`
+and the session `State` fields as the UI contract. Note: the engine's text field has no obscured
+mode, so the demo password echoes visibly.
+
 **Rename the package:** change `name` in `app/package.blood`, the `entry`, and sweep the `app.*`
 namespace prefixes.
 

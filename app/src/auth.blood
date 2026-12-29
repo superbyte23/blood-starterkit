@@ -1,0 +1,53 @@
+/// Demo authentication rules for the starter kit.
+///
+/// This is intentionally local and fake: it validates the shape of the form so
+/// the whole flow (login page -> gated shell -> sign out) is wired end to end
+/// and testable headlessly. To go real, replace `validate` with a backend call
+/// (the `http` package; see its caps/grants notes) and keep `LoginError` and
+/// the `State` session fields as the UI contract.
+namespace app.auth
+
+/// Minimum password length the demo validator accepts.
+pub const MIN_PASSWORD: u64 = 6u64
+
+/// Validation outcome of a sign-in attempt; `.None` means the form is valid.
+@derive(Eq, Show, Copy)
+pub enum LoginError {
+    None
+    MissingEmail
+    BadEmail
+    MissingPassword
+    ShortPassword
+}
+
+/// Human-readable message for `err` (`""` for `.None`).
+pub fn LoginError.message(err: LoginError) -> str from {} {
+    match err {
+        .None => ""
+        .MissingEmail => "Enter your email."
+        .BadEmail => "That email doesn't look right."
+        .MissingPassword => "Enter your password."
+        .ShortPassword => {
+            let n = MIN_PASSWORD
+            "Password must be at least ${n} characters."
+        }
+    }
+}
+
+/// Pure demo check: the email must contain "@", the password must reach
+/// `MIN_PASSWORD`. Replace with a real backend call when going beyond the kit.
+pub fn validate(email: str, password: str) -> LoginError {
+    if email.len() == 0u64 {
+        return .MissingEmail
+    }
+    if !std.text.contains(email, "@") {
+        return .BadEmail
+    }
+    if password.len() == 0u64 {
+        return .MissingPassword
+    }
+    if password.len() < MIN_PASSWORD {
+        return .ShortPassword
+    }
+    .None
+}

@@ -12,6 +12,10 @@ pub enum Msg {
     CounterAdd
     CounterReset
     SetDraft(str)
+    SetLoginEmail(str)
+    SetLoginPassword(str)
+    SignIn
+    SignOut
     ToggleTask(u64)
     SelectTab(u64)
     ToggleTasks
@@ -34,6 +38,12 @@ pub struct State {
     pub tasks_open: bool = true
     pub notifications: bool = true
     pub beta: bool = false
+    /// Demo session (see `app.auth`): `draw` gates the shell on `signed_in`.
+    /// The signed-in email doubles as the display identity.
+    pub signed_in: bool = false
+    pub login_email: str = ""
+    pub login_password: str = ""
+    pub login_error: app.auth.LoginError = .None
 }
 
 /// Bit mask for task `i`.
@@ -76,6 +86,21 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         }
         Msg.ToggleNotifications => s.notifications = !s.notifications
         Msg.ToggleBeta => s.beta = !s.beta
+        Msg.SetLoginEmail(email) => s.login_email = move email
+        Msg.SetLoginPassword(pw) => s.login_password = move pw
+        Msg.SignIn => {
+            s.login_error = app.auth.validate(s.login_email, s.login_password)
+            if s.login_error is .None {
+                s.signed_in = true
+                s.login_password = ""
+            }
+        }
+        Msg.SignOut => {
+            s.signed_in = false
+            s.login_email = ""
+            s.login_password = ""
+            s.login_error = .None
+        }
     }
     cmds
 }
@@ -83,6 +108,10 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 /// Render the shell: sidebar, header, and the routed page body.
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     let theme = blood_ui.styles.theme.tokens(s.mode)
+    if !s.signed_in {
+        app.pages.login.login(mut v, s, theme)
+        return
+    }
     let root_st = v.style(ui.Style {
         bg: .Some(theme.background)
     })
