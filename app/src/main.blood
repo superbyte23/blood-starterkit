@@ -14,6 +14,8 @@ pub enum Msg {
     SetDraft(str)
     ToggleTask(u64)
     SelectTab(u64)
+    ToggleTasks
+    GotoTaskTab(app.pages.routes.TaskTab)
     ToggleNotifications
     ToggleBeta
 }
@@ -28,6 +30,8 @@ pub struct State {
     /// Bitmask of completed tasks (bit `i` is task `i`).
     pub tasks_done: u64 = 0u64
     pub tabs: blood_ui.primitives.tabs.TabsState = blood_ui.primitives.tabs.TabsState { active: 0u64, count: 3u64 }
+    /// Expanded state of the Tasks sidebar group.
+    pub tasks_open: bool = true
     pub notifications: bool = true
     pub beta: bool = false
 }
@@ -64,6 +68,12 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             else { s.tasks_done = s.tasks_done + task_bit(i) }
         }
         Msg.SelectTab(i) => s.tabs.active = i
+        Msg.ToggleTasks => s.tasks_open = !s.tasks_open
+        Msg.GotoTaskTab(t) => {
+            s.route = .Tasks
+            s.tabs.active = t.index()
+            s.tasks_open = true
+        }
         Msg.ToggleNotifications => s.notifications = !s.notifications
         Msg.ToggleBeta => s.beta = !s.beta
     }

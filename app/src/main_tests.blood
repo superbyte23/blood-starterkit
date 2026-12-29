@@ -34,6 +34,13 @@ test "state transitions are pure and emit no effects" {
     let _ = app.main.on(mut s, app.main.Msg.SelectTab(2u64), ui.Cmds.new<app.main.Msg>())
     assert s.tabs.active == 2u64
 
+    let _ = app.main.on(mut s, app.main.Msg.ToggleTasks, ui.Cmds.new<app.main.Msg>())
+    assert !s.tasks_open
+    let _ = app.main.on(mut s, app.main.Msg.GotoTaskTab(.Done), ui.Cmds.new<app.main.Msg>())
+    assert s.tasks_open
+    assert s.tabs.active == 1u64
+    assert s.route is .Tasks
+
     let _ = app.main.on(mut s, app.main.Msg.ToggleNotifications, ui.Cmds.new<app.main.Msg>())
     assert !s.notifications
     let _ = app.main.on(mut s, app.main.Msg.ToggleBeta, ui.Cmds.new<app.main.Msg>())
@@ -49,11 +56,16 @@ test "shell renders and sidebar navigation and theme toggle route" {
     assert sh.core.fb.quads.len() > 0u64
     assert sh.core.fb.runs.len() > 0u64
 
-    let tasks_id = ui.key("app_root").child("shell").child("sidebar").child("nav_tasks")
-    let .Some(nav) = w.a11y.node(tasks_id) else { assert false; return }
+    let nav_id = ui.key("app_root").child("shell").child("sidebar").child("nav").child("nav_home").child("action")
+    let .Some(nav) = w.a11y.node(nav_id) else { assert false; return }
     assert nav.role is .Button
-    w.input_with(mut app_state, .Activate { id: tasks_id }, app.main.draw, app.main.on)
+
+    let sub_open_id = ui.key("app_root").child("shell").child("sidebar").child("nav").child("sub_open").child("action")
+    let .Some(sub) = w.a11y.node(sub_open_id) else { assert false; return }
+    assert sub.role is .Button
+    w.input_with(mut app_state, .Activate { id: sub_open_id }, app.main.draw, app.main.on)
     assert app_state.route is .Tasks
+    assert app_state.tabs.active == 0u64
 
     let toggle_id = ui.key("app_root").child("shell").child("main_col").child("header").child("theme_toggle").child("action")
     let .Some(toggle) = w.a11y.node(toggle_id) else { assert false; return }

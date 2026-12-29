@@ -1,16 +1,38 @@
 /// App shell pieces: the sidebar navigation column and the header row.
+///
+/// Nav rows follow blood-ui's docs-sidebar idiom: a full-width `button_box`
+/// ("action") owns hit target, hover/pressed fills, and the focus ring, while a
+/// decorative overlay row paints the icon and label. Labels are left-aligned.
 namespace app.pages.layout
 
 pub const SIDEBAR_W: f32 = 216.0
-pub const SIDEBAR_PAD: f32 = 14.0
+pub const SIDEBAR_PAD: f32 = 12.0
 /// Header insets; the routed content reuses them so page titles align under the header title.
 pub const HEADER_PAD_X: f32 = 24.0
 pub const HEADER_PAD_Y: f32 = 14.0
+/// Header height; the sidebar brand band matches it so both title rows align.
+pub const HEADER_H: f32 = 60.0
+pub const NAV_ITEM_H: f32 = 30.0
+pub const NAV_SUB_H: f32 = 26.0
+pub const NAV_ICON: f32 = 15.0
+/// Left padding of submenu rows: aligns their labels under the parent's labels.
+pub const SUB_INDENT: f32 = 35.0
 
 priv fn sidebar_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
     ui.Style {
         bg: .Some(theme.muted)
-        pad: blood_ui.styles.spacing.p(SIDEBAR_PAD)
+    }
+}
+
+priv fn brand_bar_style() -> ui.Style {
+    ui.Style {
+        pad: blood_ui.styles.spacing.sides(0.0, SIDEBAR_PAD, 0.0, SIDEBAR_PAD)
+    }
+}
+
+priv fn nav_list_style() -> ui.Style {
+    ui.Style {
+        pad: blood_ui.styles.spacing.sides(6.0, SIDEBAR_PAD, SIDEBAR_PAD, SIDEBAR_PAD)
     }
 }
 
@@ -31,59 +53,176 @@ priv fn note_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
 priv fn header_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
     ui.Style {
         bg: .Some(theme.background)
-        pad: blood_ui.styles.spacing.sides(HEADER_PAD_Y, HEADER_PAD_X, HEADER_PAD_Y, HEADER_PAD_X)
+        pad: blood_ui.styles.spacing.sides(0.0, HEADER_PAD_X, 0.0, HEADER_PAD_X)
     }
 }
 
-/// One sidebar nav button: full-width, left-aligned label, active route filled
-/// with `theme.secondary` — mirrors blood-ui's docs sidebar link.
-priv fn nav_button(
-    mut v: ui.View<app.main.Msg>,
-    r: app.pages.routes.Route,
-    active: bool,
-    theme: blood_ui.styles.theme.Theme,
-) {
-    let key = "nav_${r.slug()}"
-    let id = v.scope_id().child(key)
-    let bg = if active { theme.secondary } else { ui.Color.clear() }
-    let font = if active {
-        blood_ui.styles.typography.medium_aligned(blood_ui.styles.typography.BASE, .Left)
-    } else {
-        ui.Font.aligned(blood_ui.styles.typography.BASE, ui.FACE_REGULAR, .Left)
-    }
-    let st = v.style(ui.Style {
-        font
-        bg: .Some(bg)
+/// Invisible press surface under a nav row: owns hover/pressed/focus, zero-size label run.
+priv fn action_style(theme: blood_ui.styles.theme.Theme, id: ui.Id) -> ui.Style {
+    ui.Style {
+        font: ui.Font.sized(0.0, 0u8)
+        bg: .Some(ui.Color.clear())
         hover_bg: .Some(theme.accent)
         pressed_bg: .Some(theme.secondary)
-        color: .Some(theme.foreground)
+        color: .Some(ui.Color.clear())
         radius: blood_ui.styles.radius.MD
-        pad: blood_ui.styles.spacing.pxy(blood_ui.styles.spacing.S3, 5.0)
+        corners: .Rounded
+        pad: ui.Insets.zero()
         focus_for: id
-    })
-    v.button_box(key, r.title(), .Fill, .Fixed { pt: 30.0 }, st, app.main.Msg.Navigate(r))
+    }
 }
 
-/// Sidebar column: brand, one nav button per route, and a version note pinned low.
+priv fn item_style(active: bool, theme: blood_ui.styles.theme.Theme, pad_x: f32, pad_left: f32) -> ui.Style {
+    ui.Style {
+        bg: .Some(if active { theme.secondary } else { ui.Color.clear() })
+        hover_bg: .Some(theme.accent)
+        pressed_bg: .Some(theme.secondary)
+        radius: blood_ui.styles.radius.MD
+        corners: .Rounded
+        pad: blood_ui.styles.spacing.sides(0.0, pad_x, 0.0, pad_left)
+    }
+}
+
+priv fn label_style(active: bool, size_pt: f32, theme: blood_ui.styles.theme.Theme) -> ui.Style {
+    ui.Style {
+        font: if active {
+            blood_ui.styles.typography.medium(size_pt)
+        } else {
+            blood_ui.styles.typography.regular(size_pt)
+        }
+        color: .Some(theme.foreground)
+    }
+}
+
+/// One top-level nav row: leading icon, left-aligned label, optional trailing icon.
+priv fn nav_button(
+    mut v: ui.View<app.main.Msg>,
+    key: str,
+    label: str,
+    ic: blood_ui.components.icon.LucideIcon,
+    active: bool,
+    theme: blood_ui.styles.theme.Theme,
+    trailing: Option<blood_ui.components.icon.LucideIcon>,
+    move msg: app.main.Msg,
+) {
+    let id = v.scope_id().child(key)
+    let action_st = v.style(action_style(theme, id))
+    let item_st = v.style(item_style(active, theme, blood_ui.styles.spacing.S3, blood_ui.styles.spacing.S3))
+    let label_st = v.style(label_style(active, blood_ui.styles.typography.BASE, theme))
+    let icon_color = if active { theme.foreground } else { theme.muted_foreground }
+    v.stack(key, ui.Box { w: .Fill, h: .Hug }, |mut v| {
+        v.button_box("action", label, .Fill, .Fill, action_st, move msg)
+        v.row("content", ui.Box { w: .Fill, h: .Fixed { pt: NAV_ITEM_H }, align: .Center, gap: 8.0, style: item_st }, |mut v| {
+            v.decorative()
+            blood_ui.components.icon.icon(mut v, "icon", ic, NAV_ICON, icon_color)
+            v.text_box("label", label, .Fill, .Hug, label_st)
+            match trailing {
+                .Some(t) => blood_ui.components.icon.icon(mut v, "chevron", t, 13.0, theme.muted_foreground)
+                .None => ()
+            }
+        })
+    })
+}
+
+/// One submenu row: indented label only, smaller type, no icon.
+priv fn nav_sub_button(
+    mut v: ui.View<app.main.Msg>,
+    key: str,
+    label: str,
+    active: bool,
+    theme: blood_ui.styles.theme.Theme,
+    move msg: app.main.Msg,
+) {
+    let id = v.scope_id().child(key)
+    let action_st = v.style(action_style(theme, id))
+    let item_st = v.style(item_style(active, theme, blood_ui.styles.spacing.S3, SUB_INDENT))
+    let label_st = v.style(label_style(active, blood_ui.styles.typography.SM, theme))
+    v.stack(key, ui.Box { w: .Fill, h: .Hug }, |mut v| {
+        v.button_box("action", label, .Fill, .Fill, action_st, move msg)
+        v.row("content", ui.Box { w: .Fill, h: .Fixed { pt: NAV_SUB_H }, align: .Center, style: item_st }, |mut v| {
+            v.decorative()
+            v.text_box("label", label, .Fill, .Hug, label_st)
+        })
+    })
+}
+
+/// The Tasks group: a parent row toggling its submenu, then the child rows.
+/// Each child is a real sub-route: it opens Tasks on the matching tab.
+priv fn tasks_group(
+    mut v: ui.View<app.main.Msg>,
+    s: app.main.State,
+    theme: blood_ui.styles.theme.Theme,
+) {
+    let active = s.route == app.pages.routes.Route.Tasks
+    let chevron = if s.tasks_open {
+        blood_ui.components.icon.LucideIcon.ChevronDown
+    } else {
+        blood_ui.components.icon.LucideIcon.ChevronRight
+    }
+    nav_button(
+        mut v,
+        "nav_tasks",
+        "Tasks",
+        blood_ui.components.icon.LucideIcon.CircleCheck,
+        active,
+        theme,
+        .Some(chevron),
+        app.main.Msg.ToggleTasks,
+    )
+    if s.tasks_open {
+        for t in app.pages.routes.all_task_tabs() {
+            nav_sub_button(
+                mut v,
+                "sub_${t.slug()}",
+                t.title(),
+                active && s.tabs.active == t.index(),
+                theme,
+                app.main.Msg.GotoTaskTab(t),
+            )
+        }
+    }
+}
+
+/// Sidebar column: brand band (header height), nav list, and a version note pinned low.
 pub fn sidebar(
     mut v: ui.View<app.main.Msg>,
     s: app.main.State,
     theme: blood_ui.styles.theme.Theme,
 ) {
     let st = v.style(sidebar_style(theme))
+    let brand_bar_st = v.style(brand_bar_style())
     let brand_st = v.style(brand_style(theme))
     let note_st = v.style(note_style(theme))
-    v.col("sidebar", ui.Box { w: .Fixed { pt: SIDEBAR_W }, h: .Fill, gap: 6.0, style: st }, |mut v| {
-        v.text("brand", "Starter", brand_st)
-        for r in app.pages.routes.all_routes() {
-            nav_button(mut v, r, s.route == r, theme)
-        }
-        v.spacer("fill", .Fill, .Fill)
-        v.text("version", "BloodUI starter v0.1.0", note_st)
+    let nav_st = v.style(nav_list_style())
+    v.col("sidebar", ui.Box { w: .Fixed { pt: SIDEBAR_W }, h: .Fill, style: st }, |mut v| {
+        v.row("brand_bar", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H }, align: .Center, style: brand_bar_st }, |mut v| {
+            v.text("brand", "Starter", brand_st)
+        })
+        blood_ui.components.divider.divider(mut v, "brand_rule", theme)
+        v.col("nav", ui.Box { w: .Fill, h: .Fill, gap: 2.0, style: nav_st }, |mut v| {
+            for r in app.pages.routes.all_routes() {
+                match r {
+                    .Tasks => tasks_group(mut v, s, theme),
+                    _ => nav_button(
+                        mut v,
+                        "nav_${r.slug()}",
+                        r.title(),
+                        r.icon(),
+                        s.route == r,
+                        theme,
+                        .None,
+                        app.main.Msg.Navigate(r),
+                    ),
+                }
+            }
+            v.spacer("fill", .Fill, .Fill)
+            v.text("version", "BloodUI starter v0.1.0", note_st)
+        })
     })
 }
 
 /// Header row: the current route title plus the dark/light theme toggle.
+/// Fixed `HEADER_H` so the sidebar brand band lines up with it.
 pub fn header(
     mut v: ui.View<app.main.Msg>,
     s: app.main.State,
@@ -98,7 +237,7 @@ pub fn header(
         blood_ui.styles.typography.semibold(blood_ui.styles.typography.LG),
         theme.foreground,
     ))
-    v.row("header", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, style: st }, |mut v| {
+    v.row("header", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H }, align: .Center, justify: .SpaceBetween, style: st }, |mut v| {
         v.text("page_title", s.route.title(), title_st)
         blood_ui.components.button.icon_button(
             mut v,

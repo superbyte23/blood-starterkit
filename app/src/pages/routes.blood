@@ -32,3 +32,52 @@ pub fn Route.slug(r: Route) -> str from {} {
 pub fn all_routes() -> [Route; 3] {
     [Route.Home, Route.Tasks, Route.Settings]
 }
+
+/// Sidebar icon for each route.
+pub fn Route.icon(r: Route) -> blood_ui.components.icon.LucideIcon from {} {
+    match r {
+        .Home => blood_ui.components.icon.LucideIcon.Sparkles
+        .Tasks => blood_ui.components.icon.LucideIcon.CircleCheck
+        .Settings => blood_ui.components.icon.LucideIcon.Shield
+    }
+}
+
+/// Tasks submenu entries; each opens the Tasks page on its tab.
+@derive(Eq, Show, Copy)
+pub enum TaskTab {
+    Open
+    Done
+    All
+}
+
+/// Submenu row label.
+pub fn TaskTab.title(t: TaskTab) -> str from {} {
+    match t {
+        .Open => "Open"
+        .Done => "Done"
+        .All => "All"
+    }
+}
+
+/// Slug used for stable widget keys ("sub_open", ...).
+pub fn TaskTab.slug(t: TaskTab) -> str from {} {
+    match t {
+        .Open => "open"
+        .Done => "done"
+        .All => "all"
+    }
+}
+
+/// Tab index this submenu entry selects on the Tasks page.
+pub fn TaskTab.index(t: TaskTab) -> u64 from {} {
+    match t {
+        .Open => 0u64
+        .Done => 1u64
+        .All => 2u64
+    }
+}
+
+/// Ordered list of Tasks submenu entries.
+pub fn all_task_tabs() -> [TaskTab; 3] {
+    [TaskTab.Open, TaskTab.Done, TaskTab.All]
+}
