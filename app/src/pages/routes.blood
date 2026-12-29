@@ -33,6 +33,25 @@ pub fn all_routes() -> [Route; 3] {
     [Route.Home, Route.Tasks, Route.Settings]
 }
 
+/// Route codes for the browser host's URL sync — `web/route-meta.js` must match.
+pub fn Route.to_code(route: Route) -> u32 {
+    match route {
+        Route.Home => 0u32
+        Route.Tasks => 1u32
+        Route.Settings => 2u32
+    }
+}
+
+/// Decodes a route code from the browser host (unknown codes fall back to `Route.Home`).
+@inline
+pub fn Route.from_code(code: u32) -> Route {
+    match code {
+        1u32 => Route.Tasks
+        2u32 => Route.Settings
+        _ => Route.Home
+    }
+}
+
 /// Sidebar icon for each route.
 pub fn Route.icon(r: Route) -> blood_ui.components.icon.LucideIcon from {} {
     match r {

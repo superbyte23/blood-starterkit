@@ -61,6 +61,8 @@ app/                         # YOUR program
       settings.blood         # preferences, appearance, account / sign-out
     components/
       stat_card/             # component convention: <name>.blood + styles.blood
+web/                         # browser preview host + committed app.wasm
+scripts/                     # build-web.sh · serve-web.py
 vendor/blood-ui/             # vendored BloodUI — MIT, see its LICENSE / NOTICE
 ```
 
@@ -102,12 +104,33 @@ flag. `src/auth.blood` holds the pure demo rules (`LoginError` + `validate`). To
 routers and clients from one definition — and keep `LoginError` and the session fields as the UI
 contract. Note: the engine's text field has no obscured mode, so the demo password echoes visibly.
 
-## Web (future seam)
+## Web version
 
-This kit is native-only. To add a browser host, mirror BloodUI's pattern: a `src/web.blood` cdylib
-surface (`open_surface` / `step_surface` / … exports), a static `web/` loader, and a build step
-(`blood build app.web --cdylib --target wasm32-unknown-unknown`). See [withden/blood-ui](https://github.com/withden/blood-ui)'s
-`web/` directory and `scripts/build-web.sh`.
+The kit ships a browser preview: `app/src/web.blood` is a zero-import WASM surface bridge, and
+`web/` holds the generic host (copied from BloodUI's `web/`) plus the kit's `index.html`,
+`route-meta.js`, and `favicon.svg`. A prebuilt `web/app.wasm` is committed, so the preview runs
+without a toolchain.
+
+```sh
+# Rebuild after app changes (needs clang with the wasm32 target; BLOOD_CC / BLOOD_WASM_LD override discovery)
+sh scripts/build-web.sh
+# Serve → http://127.0.0.1:8091/
+python3 scripts/serve-web.py web 8091
+```
+
+Windows without bash — point the build at your LLVM install and compile directly:
+
+```pwsh
+$env:BLOOD_CC = 'C:\Program Files\LLVM\bin\clang.exe'
+$env:BLOOD_WASM_LD = 'C:\Program Files\LLVM\bin\wasm-ld.exe'
+blood build app.web --cdylib --target wasm32-unknown-unknown -o web/app.wasm
+```
+
+- Route codes in `web/route-meta.js` must match `Route.to_code` / `from_code` in `app/src/pages/routes.blood`.
+- The host guards optional exports: copy/link/toast are omitted until the app grows those features.
+  Add them to `web.blood` and the `ffi` symbol list in `app/package.blood` when you do.
+- The host JS files (`host.js`, `window.js`, `render.js`, `abi.js`, `editor.js`, `trap.js`, `ui.wgsl`)
+  are generic BloodUI material — treat them like `vendor/`: re-copy from upstream, don't fork casually.
 
 ## Related repositories
 

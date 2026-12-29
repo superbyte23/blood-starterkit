@@ -46,6 +46,12 @@ blood guide            # syntax/laws; `blood guide std` typed stdlib; `blood gui
   validator. For a real backend replace `validate` (keep `LoginError` + session fields as
   the UI contract). Headless shell tests set `signed_in = true` first; the login screen
   hangs off `login_root`.
+- Web: `src/web.blood` is the zero-import WASM surface bridge; rebuild `web/app.wasm` with
+  `scripts/build-web.sh` (pwsh equivalent in the README) after app changes. Keep
+  `web/route-meta.js` codes in sync with `Route.to_code/from_code`. Host JS (`host.js`,
+  `window.js`, `render.js`, `abi.js`, `editor.js`, `trap.js`, `ui.wgsl`) is generic BloodUI
+  material — re-copy from upstream rather than forking. Optional exports (copy/link/toast)
+  are guarded by the host; add them to `web.blood` + the `ffi` list only when the app needs them.
 
 ## Vendored BloodUI
 

@@ -1,0 +1,349 @@
+/// Zero-import WebAssembly surface bridge for the browser preview.
+///
+/// Mirrors blood-ui's `src/web.blood`: the JS host in `web/` calls these exported
+/// functions with a handle to `WebState`, steps the app with input events, and
+/// reads back the render planes. No imports are required by the resulting
+/// `web/app.wasm`. The host guards optional exports (copy/link/toast), so they
+/// are omitted until the app grows those features.
+namespace app.web
+
+struct WebState {
+    model: app.main.State
+    surface: ui.web.Surface<app.main.Msg>
+}
+
+priv fn block_has_unscaled_msg(b: ui.engine.Bindings<app.main.Msg>, pid_bits: u64) -> bool {
+    for a in b.actions {
+        if a.key == pid_bits {
+            let ix = a.msg.to_u64()
+            if ix < b.msgs.len() {
+                return match b.msgs[ix] {
+                    // Switch rows move thumbs positionally; press-scaling would misalign them.
+                    app.main.Msg.ToggleTask(_) => true
+                    app.main.Msg.ToggleNotifications => true
+                    app.main.Msg.ToggleBeta => true
+                    _ => false
+                }
+            }
+            return false
+        }
+    }
+    false
+}
+
+priv fn is_unscaled_control(s: WebState, pid: ui.Id) -> bool {
+    let block: Option<u64> = match s.surface.win.routing.displayed.block {
+        .Some(i) => .Some(i)
+        .None => s.surface.win.routing.current
+    }
+    match block {
+        .Some(i) => {
+            if i < s.surface.win.bindings.len() {
+                block_has_unscaled_msg(s.surface.win.bindings[i], pid.bits)
+            } else {
+                false
+            }
+        }
+        .None => false
+    }
+}
+
+priv fn pressed_button_rect(s: WebState) -> Option<(f32, f32, f32, f32)> {
+    let pid = s.surface.win.pressed()
+    if pid == ui.NO_KEY || is_unscaled_control(s, pid) { return .None }
+    for c in s.surface.controls {
+        if c.id == pid.bits && c.role == 7u8 && c.w > 0.0 && c.h > 0.0 {
+            return .Some((c.x, c.y, c.w, c.h))
+        }
+    }
+    .None
+}
+
+priv fn inside_rect(px: f32, py: f32, bx: f32, by: f32, bw: f32, bh: f32, pad: f32) -> bool {
+    px >= bx - pad && px <= bx + bw + pad && py >= by - pad && py <= by + bh + pad
+}
+
+priv fn apply_press_scale_quads(mut out: [ui.engine.QuadInst], n: u32, bx: f32, by: f32, bw: f32, bh: f32) {
+    let k = blood_ui.components.button.PRESS_SCALE
+    let cx = bx + bw * 0.5
+    let cy = by + bh * 0.5
+    let count = n.to_u64()
+    let i = 0u64
+    while i < count {
+        let r = out[i].rect.to_array()
+        let mid_x = r[0] + r[2] * 0.5
+        let mid_y = r[1] + r[3] * 0.5
+        if r[2] <= bw + 2.0 && r[3] <= bh + 2.0 && inside_rect(mid_x, mid_y, bx, by, bw, bh, 1.0) {
+            let nx = cx + (r[0] - cx) * k
+            let ny = cy + (r[1] - cy) * k
+            out[i].rect = std.simd.f32x4.from_array([nx, ny, r[2] * k, r[3] * k])
+        }
+        i += 1u64
+    }
+}
+
+priv fn apply_press_scale_runs(mut out: [ui.engine.TextRun], n: u32, bx: f32, by: f32, bw: f32, bh: f32) {
+    let k = blood_ui.components.button.PRESS_SCALE
+    let cx = bx + bw * 0.5
+    let cy = by + bh * 0.5
+    let count = n.to_u64()
+    let i = 0u64
+    while i < count {
+        let r = out[i].rect.to_array()
+        let mid_x = r[0] + r[2] * 0.5
+        let mid_y = r[1] + r[3] * 0.5
+        if r[2] <= bw + 2.0 && r[3] <= bh + 2.0 && inside_rect(mid_x, mid_y, bx, by, bw, bh, 1.0) {
+            let nx = cx + (r[0] - cx) * k
+            let ny = cy + (r[1] - cy) * k
+            out[i].rect = std.simd.f32x4.from_array([nx, ny, r[2] * k, r[3] * k])
+            out[i].size_milli = (out[i].size_milli.to_f32() * k).to_u16()
+        }
+        i += 1u64
+    }
+}
+
+priv fn apply_press_scale_strokes(mut out: [ui.engine.StrokeInst], n: u32, bx: f32, by: f32, bw: f32, bh: f32) {
+    let k = blood_ui.components.button.PRESS_SCALE
+    let cx = bx + bw * 0.5
+    let cy = by + bh * 0.5
+    let count = n.to_u64()
+    let i = 0u64
+    while i < count {
+        let ctrl = out[i].ctrl.to_array()
+        let ew = out[i].end_w.to_array()
+        let meta = out[i].meta.to_array()
+        let kind = meta[3]
+        if inside_rect(ctrl[0], ctrl[1], bx, by, bw, bh, 1.0) {
+            if kind == 2u32 {
+                // Arc: ctrl = [center_x, center_y, a0, a1], end_w = [radius, ?, hw, len]
+                let nx = cx + (ctrl[0] - cx) * k
+                let ny = cy + (ctrl[1] - cy) * k
+                out[i].ctrl = std.simd.f32x4.from_array([nx, ny, ctrl[2], ctrl[3]])
+                out[i].end_w = std.simd.f32x4.from_array([ew[0] * k, ew[1], ew[2] * k, ew[3]])
+            } else if kind == 0u32 || kind == 1u32 {
+                // Line / Bezier: ctrl = [x0, y0, ctrl_x, ctrl_y], end_w = [x1, y1, hw, len]
+                let nx0 = cx + (ctrl[0] - cx) * k
+                let ny0 = cy + (ctrl[1] - cy) * k
+                let ncx = cx + (ctrl[2] - cx) * k
+                let ncy = cy + (ctrl[3] - cy) * k
+                let nx1 = cx + (ew[0] - cx) * k
+                let ny1 = cy + (ew[1] - cy) * k
+                out[i].ctrl = std.simd.f32x4.from_array([nx0, ny0, ncx, ncy])
+                out[i].end_w = std.simd.f32x4.from_array([nx1, ny1, ew[2] * k, ew[3]])
+            }
+        }
+        i += 1u64
+    }
+}
+
+@export("open_surface")
+pub fn open_surface(width: f32, height: f32, reduced: bool) -> u64 {
+    std.hot.box_new<WebState>(WebState {
+        model: app.main.State {}
+        surface: ui.web.Surface.open<app.main.Msg>(width, height, reduced)
+    })
+}
+
+@export("close_surface")
+pub fn close_surface(handle: u64) -> bool {
+    std.hot.try_box_drop<WebState>(handle)
+}
+
+@export("set_surface_route")
+pub fn set_surface_route(handle: u64, route_code: u32) -> bool {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return false }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    s.model.route = app.pages.routes.Route.from_code(route_code)
+    s.surface.win.invalidate()
+    true
+}
+
+@export("get_surface_route")
+pub fn get_surface_route(handle: u64) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    s.model.route.to_code()
+}
+
+@export("step_surface")
+pub fn step_surface(
+    handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut header: [u32],
+) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let h = s.surface.step_with(
+        mut s.model,
+        now_ns,
+        kind,
+        mods,
+        a,
+        b,
+        app.main.draw,
+        app.main.on,
+    )
+    ui.web.write_header(h, mut header)
+}
+
+@export("edit_surface")
+pub fn edit_surface(
+    handle: u64, id: u64, time_ns: u64, basis: u64, command: u32, anchor: u32, caret: u32, data: [u8],
+) -> bool {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return false }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    s.surface.edit_with(
+        mut s.model,
+        id,
+        time_ns,
+        basis,
+        command,
+        anchor,
+        caret,
+        data,
+        app.main.draw,
+        app.main.on,
+    )
+}
+
+// Reborrow `out` as `out[0u64..len]` so its scope ends before `defer` restores `s`
+// (all `Surface.copy_*` planes hold plain `Copy` values, never views into `s`).
+@export("read_surface_text")
+pub fn read_surface_text(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_text(mut out[0u64..len])
+}
+
+@export("read_surface_quads")
+pub fn read_surface_quads(handle: u64, mut out: [ui.engine.QuadInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    let n = s.surface.copy_quads(mut out[0u64..len])
+    if pressed_button_rect(s) is .Some((bx, by, bw, bh)) {
+        apply_press_scale_quads(mut out[0u64..len], n, bx, by, bw, bh)
+    }
+    n
+}
+
+@export("read_surface_tris")
+pub fn read_surface_tris(handle: u64, mut out: [ui.engine.TriInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_tris(mut out[0u64..len])
+}
+
+@export("read_surface_icons")
+pub fn read_surface_icons(handle: u64, mut out: [ui.engine.IconRun]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_icons(mut out[0u64..len])
+}
+
+@export("read_surface_runs")
+pub fn read_surface_runs(handle: u64, mut out: [ui.engine.TextRun]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    let n = s.surface.copy_runs(mut out[0u64..len])
+    if pressed_button_rect(s) is .Some((bx, by, bw, bh)) {
+        apply_press_scale_runs(mut out[0u64..len], n, bx, by, bw, bh)
+    }
+    n
+}
+
+@export("read_surface_glyphs")
+pub fn read_surface_glyphs(handle: u64, mut out: [ui.engine.GlyphInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_glyphs(mut out[0u64..len])
+}
+
+@export("read_surface_strokes")
+pub fn read_surface_strokes(handle: u64, mut out: [ui.engine.StrokeInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    let n = s.surface.copy_strokes(mut out[0u64..len])
+    if pressed_button_rect(s) is .Some((bx, by, bw, bh)) {
+        apply_press_scale_strokes(mut out[0u64..len], n, bx, by, bw, bh)
+    }
+    n
+}
+
+@export("read_surface_images")
+pub fn read_surface_images(handle: u64, mut out: [ui.engine.ImageInst]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_images(mut out[0u64..len])
+}
+
+@export("read_surface_clips")
+pub fn read_surface_clips(handle: u64, mut out: [ui.engine.ClipRect]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_clips(mut out[0u64..len])
+}
+
+@export("read_surface_controls")
+pub fn read_surface_controls(handle: u64, mut out: [ui.engine.A11yNode]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_controls(mut out[0u64..len])
+}
+
+@export("read_surface_names")
+pub fn read_surface_names(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_names(mut out[0u64..len])
+}
+
+@export("read_surface_surfaces")
+pub fn read_surface_surfaces(handle: u64, mut out: [ui.web.SurfaceWire]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let len = out.len()
+    s.surface.copy_surfaces(mut out[0u64..len])
+}
+
+test "switch rows are excluded from web press scale while buttons keep it" {
+    let surface = ui.web.Surface.open<app.main.Msg>(1080.0, 800.0, false)
+    let model = app.main.State { signed_in: true, route: .Tasks }
+    let _ = surface.step_with(
+        mut model,
+        1_000_000_000u64,
+        0u32,
+        0u32,
+        0,
+        0,
+        app.main.draw,
+        app.main.on,
+    )
+    let tasks = WebState { model, surface }
+    let task_id = ui.key("app_root").child("shell").child("main_col").child("content").child("tabs").child("p_open").child("open_rows").child("task_0").child("control").child("action")
+    assert is_unscaled_control(tasks, task_id)
+
+    let surface = ui.web.Surface.open<app.main.Msg>(1080.0, 800.0, false)
+    let model = app.main.State { signed_in: true }
+    let _ = surface.step_with(
+        mut model,
+        1_000_000_000u64,
+        0u32,
+        0u32,
+        0,
+        0,
+        app.main.draw,
+        app.main.on,
+    )
+    let home = WebState { model, surface }
+    let btn_id = ui.key("app_root").child("shell").child("main_col").child("content").child("home_page").child("demo_card").child("content").child("add")
+    assert !is_unscaled_control(home, btn_id)
+}
