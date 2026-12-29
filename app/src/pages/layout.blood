@@ -124,7 +124,7 @@ priv fn nav_button(
     v.stack(key, ui.Box { w: .Fill, h: .Hug }, |mut v| {
         v.button_box("action", label, .Fill, .Fill, action_st, move msg)
         if collapsed {
-            v.row("content", ui.Box { w: .Fill, h: .Fixed { pt: NAV_ITEM_H }, align: .Center, style: item_st }, |mut v| {
+            v.row("content", ui.Box { w: .Fill, h: .Fixed { pt: NAV_ITEM_H }, align: .Center, justify: .Center, style: item_st }, |mut v| {
                 v.decorative()
                 blood_ui.components.icon.icon(mut v, "icon", ic, NAV_ICON, icon_color)
             })
