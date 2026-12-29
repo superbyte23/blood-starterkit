@@ -124,9 +124,11 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             app.pages.layout.HEADER_PAD_X,
         )
     })
+    let rule_st = v.style(blood_ui.styles.box.hairline(theme.border))
     v.stack("app_root", ui.Box { w: .Fill, h: .Fill }, |mut v| {
         v.row("shell", ui.Box { w: .Fill, h: .Fill, style: root_st }, |mut v| {
             app.pages.layout.sidebar(mut v, s, theme)
+            v.col("sidebar_rule", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: rule_st }, |mut _v| {})
             v.col("main_col", ui.Box { w: .Fill, h: .Fill }, |mut v| {
                 app.pages.layout.header(mut v, s, theme)
                 blood_ui.components.divider.divider(mut v, "header_rule", theme)

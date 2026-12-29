@@ -31,6 +31,8 @@ blood guide            # syntax/laws; `blood guide std` typed stdlib; `blood gui
   generic over `<Msg>`.
 - Theme: `blood_ui.styles.theme.tokens(s.mode)`; never hard-code colors in pages —
   use `theme.*` fields and `blood_ui.styles.{spacing,radius,typography,box}` helpers.
+  Palette trap: in the zinc tokens `secondary == muted == accent` — never put an
+  active/hover fill on a surface of the same token (nav active states would vanish).
 - Widget keys are stable test handles. Nav/submenu rows are stacks keyed
   `nav_<slug>` / `sub_<slug>` whose clickable node is the `action` child
   (`task_<i>` switches and `theme_toggle` likewise expose `action`); headless

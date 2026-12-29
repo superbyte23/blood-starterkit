@@ -18,9 +18,12 @@ pub const NAV_ICON: f32 = 15.0
 /// Left padding of submenu rows: aligns their labels under the parent's labels.
 pub const SUB_INDENT: f32 = 35.0
 
+/// Sidebar sits on `theme.background` like blood-ui's docs sidebar: in the zinc
+/// palette `secondary == muted == accent`, so an active `secondary` fill would be
+/// invisible on a `muted` sidebar. A 1pt border rule separates the columns instead.
 priv fn sidebar_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
     ui.Style {
-        bg: .Some(theme.muted)
+        bg: .Some(theme.background)
     }
 }
 
