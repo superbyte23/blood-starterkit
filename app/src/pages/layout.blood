@@ -3,6 +3,9 @@ namespace app.pages.layout
 
 pub const SIDEBAR_W: f32 = 216.0
 pub const SIDEBAR_PAD: f32 = 14.0
+/// Header insets; the routed content reuses them so page titles align under the header title.
+pub const HEADER_PAD_X: f32 = 24.0
+pub const HEADER_PAD_Y: f32 = 14.0
 
 priv fn sidebar_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
     ui.Style {
@@ -28,26 +31,37 @@ priv fn note_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
 priv fn header_style(theme: blood_ui.styles.theme.Theme) -> ui.Style {
     ui.Style {
         bg: .Some(theme.background)
-        pad: blood_ui.styles.spacing.sides(14.0, 24.0, 14.0, 24.0)
+        pad: blood_ui.styles.spacing.sides(HEADER_PAD_Y, HEADER_PAD_X, HEADER_PAD_Y, HEADER_PAD_X)
     }
 }
 
-/// One sidebar nav button; the active route uses the Secondary variant.
+/// One sidebar nav button: full-width, left-aligned label, active route filled
+/// with `theme.secondary` — mirrors blood-ui's docs sidebar link.
 priv fn nav_button(
     mut v: ui.View<app.main.Msg>,
     r: app.pages.routes.Route,
     active: bool,
     theme: blood_ui.styles.theme.Theme,
 ) {
-    let variant: blood_ui.components.button.ButtonVariant = if active { .Secondary } else { .Ghost }
-    blood_ui.components.button.button(
-        mut v,
-        "nav_${r.slug()}",
-        r.title(),
-        blood_ui.components.button.ButtonProps { variant: variant, full_width: true },
-        theme,
-        app.main.Msg.Navigate(r),
-    )
+    let key = "nav_${r.slug()}"
+    let id = v.scope_id().child(key)
+    let bg = if active { theme.secondary } else { ui.Color.clear() }
+    let font = if active {
+        blood_ui.styles.typography.medium_aligned(blood_ui.styles.typography.BASE, .Left)
+    } else {
+        ui.Font.aligned(blood_ui.styles.typography.BASE, ui.FACE_REGULAR, .Left)
+    }
+    let st = v.style(ui.Style {
+        font
+        bg: .Some(bg)
+        hover_bg: .Some(theme.accent)
+        pressed_bg: .Some(theme.secondary)
+        color: .Some(theme.foreground)
+        radius: blood_ui.styles.radius.MD
+        pad: blood_ui.styles.spacing.pxy(blood_ui.styles.spacing.S3, 5.0)
+        focus_for: id
+    })
+    v.button_box(key, r.title(), .Fill, .Fixed { pt: 30.0 }, st, app.main.Msg.Navigate(r))
 }
 
 /// Sidebar column: brand, one nav button per route, and a version note pinned low.

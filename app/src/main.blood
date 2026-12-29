@@ -76,17 +76,28 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     let root_st = v.style(ui.Style {
         bg: .Some(theme.background)
     })
+    // Content inset mirrors the header's padding so page titles align under the header title.
+    let content_st = v.style(ui.Style {
+        pad: blood_ui.styles.spacing.sides(
+            app.pages.layout.HEADER_PAD_Y,
+            app.pages.layout.HEADER_PAD_X,
+            app.pages.layout.HEADER_PAD_Y,
+            app.pages.layout.HEADER_PAD_X,
+        )
+    })
     v.stack("app_root", ui.Box { w: .Fill, h: .Fill }, |mut v| {
         v.row("shell", ui.Box { w: .Fill, h: .Fill, style: root_st }, |mut v| {
             app.pages.layout.sidebar(mut v, s, theme)
             v.col("main_col", ui.Box { w: .Fill, h: .Fill }, |mut v| {
                 app.pages.layout.header(mut v, s, theme)
                 blood_ui.components.divider.divider(mut v, "header_rule", theme)
-                match s.route {
-                    .Home => app.pages.home.home(mut v, s, theme)
-                    .Tasks => app.pages.tasks.tasks(mut v, s, theme)
-                    .Settings => app.pages.settings.settings(mut v, s, theme)
-                }
+                v.col("content", ui.Box { w: .Fill, h: .Fill, style: content_st }, |mut v| {
+                    match s.route {
+                        .Home => app.pages.home.home(mut v, s, theme)
+                        .Tasks => app.pages.tasks.tasks(mut v, s, theme)
+                        .Settings => app.pages.settings.settings(mut v, s, theme)
+                    }
+                })
             })
         })
     })
